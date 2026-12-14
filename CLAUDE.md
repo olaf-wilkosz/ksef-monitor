@@ -11,7 +11,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
   - `crypto-utils.js`: AES-GCM, PBKDF2 and RSA-OAEP.
   - `popup.*`: the popup UI.
   - `onboarding.*`: setup wizard opened in its own window.
-- `build-firefox.mjs`: bundles the background for Firefox (esbuild IIFE) into `dist-firefox/` plus a ZIP. Zen/Firefox loads `dist-firefox/manifest.json`.
+- `scripts/build.mjs`: builds `dist/chrome` and `dist/firefox` plus both zips. The Firefox background is bundled by esbuild into one classic script (event page). Zen/Firefox loads `dist/firefox/manifest.json`.
 - `docs/`: GitHub Pages root (`privacy-policy.html` is linked from both stores). Also:
   - `architecture.md`
   - `decisions.md`: product decision log with dates; read it before proposing UX or security changes.
@@ -21,7 +21,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 
 ## Commands
 
-- `pnpm install`, then `node build-firefox.mjs` builds the Firefox package (moving to npm and a single `scripts/build.mjs`; see the backlog).
+- `npm ci` once, then `npm run build` for both packages, or `npm run dev:firefox` to keep `dist/firefox` rebuilt while editing.
 - There are no tests or linters yet (planned: node:test, `tsc --checkJs`, ESLint, web-ext lint).
 - Release: a `v*` tag runs `.github/workflows/release.yml`, which builds both ZIPs, creates the GitHub release and signs on AMO. The Chrome Web Store upload is manual. Checklist: `docs/release.md`.
 
@@ -50,4 +50,4 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 - Test browsers:
   - Brave: daily use, unpacked from `extension/`.
   - Chrome: the store build.
-  - Zen: Firefox, from `dist-firefox/`.
+  - Zen: Firefox, from `dist/firefox/`.

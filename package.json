@@ -1,13 +1,19 @@
 {
 	"name": "ksef-monitor",
-	"version": "1.0.2",
+	"version": "1.1.1",
 	"private": true,
+	"license": "MIT",
 	"type": "module",
+	"description": "Browser extension (Manifest V3) that watches KSeF for new purchase invoices. This file only holds the build and check tooling; the extension has no runtime dependencies.",
 	"scripts": {
-		"build:firefox": "node build-firefox.mjs"
+		"build": "node scripts/build.mjs",
+		"dev:firefox": "node scripts/build.mjs firefox --watch"
 	},
 	"devDependencies": {
-		"archiver": "^7.0.1",
-		"esbuild": "^0.25.0"
+		"esbuild": "^0.25.0",
+		"fflate": "^0.8.2"
+	},
+	"engines": {
+		"node": ">=22"
 	}
 }

@@ -1,69 +1,50 @@
 name: Release
 
+# A tag like v1.2.0, pushed after the "Release v1.2.0" PR is merged, builds both packages,
+# publishes a GitHub Release with the zips and submits the Firefox package to AMO.
+# The Chrome Web Store upload is manual (docs/release.md).
 on:
     push:
-        tags:
-            - "v*"
+        tags: ["v*"]
 
 jobs:
     release:
         runs-on: ubuntu-latest
         permissions:
             contents: write
-
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-
-            - name: Setup Node
-              uses: actions/setup-node@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
               with:
-                  node-version: "24"
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
 
-            - name: Setup pnpm
-              uses: pnpm/action-setup@v4
+            - name: Build store packages
+              run: npm run build
+
+            - name: Source archive for AMO (the Firefox background is bundled)
+              run: git archive --format=zip --output=dist/ksef-monitor-source.zip HEAD
+
+            - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
               with:
-                  version: 10
-
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
-
-            - name: Odczytaj wersję z manifest.json
-              id: version
-              run: |
-                  VERSION=$(jq -r '.version' extension/manifest.json)
-                  echo "version=$VERSION" >> $GITHUB_OUTPUT
-
-            - name: Zbuduj ZIP Chrome
-              run: |
-                  cd extension
-                  zip -r ../ksef-monitor-${{ steps.version.outputs.version }}-chrome.zip . --exclude="*.DS_Store"
-
-            - name: Zbuduj ZIP Firefox
-              run: node build-firefox.mjs
-
-            - name: Zbuduj archiwum źródeł (dla AMO)
-              run: |
-                  git archive --format=zip --output=ksef-monitor-source.zip HEAD
-
-            - name: Utwórz GitHub Release
-              uses: softprops/action-gh-release@v2
-              with:
-                  name: "KSeF Monitor v${{ steps.version.outputs.version }}"
-                  files: |
-                      ksef-monitor-${{ steps.version.outputs.version }}-chrome.zip
-                      ksef-monitor-${{ steps.version.outputs.version }}-firefox.zip
+                  name: KSeF Monitor ${{ github.ref_name }}
                   generate_release_notes: true
+                  files: |
+                      dist/ksef-monitor-*-chrome.zip
+                      dist/ksef-monitor-*-firefox.zip
 
-            - name: Opublikuj na AMO (Firefox)
-              run: |
-                  pnpm dlx web-ext sign \
-                    --source-dir dist-firefox \
-                    --channel listed \
-                    --api-key ${{ secrets.AMO_ISSUER }} \
-                    --api-secret ${{ secrets.AMO_SECRET }} \
-                    --upload-source-code ksef-monitor-source.zip \
-                    --no-input
+            # A failed or slow AMO submission must not block the GitHub Release
+            - name: Submit to AMO
               continue-on-error: true
-              # continue-on-error: AMO sign może trwać długo lub wymagać ręcznej recenzji
-              # błąd tutaj nie blokuje tworzenia GitHub Release
+              env:
+                  AMO_ISSUER: ${{ secrets.AMO_ISSUER }}
+                  AMO_SECRET: ${{ secrets.AMO_SECRET }}
+              run: |
+                  npx --yes web-ext@8 sign \
+                    --source-dir dist/firefox \
+                    --channel listed \
+                    --api-key "$AMO_ISSUER" \
+                    --api-secret "$AMO_SECRET" \
+                    --upload-source-code dist/ksef-monitor-source.zip \
+                    --no-input
