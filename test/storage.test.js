@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { installChrome } from './helpers/chrome.js';
+import { invoice } from './helpers/ksef-server.js';
+
+installChrome();
+const storage = await import('../extension/storage.js');
+
+const NIP = '1234567890';
+
+test('an invoice from the API keeps its KSeF number, seller and amount', () => {
+	const raw = invoice({ nip: NIP, sellerName: 'ACME', sellerNip: '5260250274' });
+	const inv = storage.normalizeInvoice(raw);
+	assert.equal(inv.id, raw.ksefNumber);
+	assert.equal(inv.ksefRef, raw.ksefNumber);
+	assert.equal(inv.sellerName, 'ACME');
+	assert.equal(inv.sellerNip, '5260250274');
+	assert.equal(inv.grossAmount, 123);
+	assert.equal(inv.currency, 'PLN');
+});
+
+test('the invoice number comes from invoiceNumber, the field the OpenAPI defines', { todo: 'normalizeInvoice reads invoiceReferenceNumber, which the API does not return' }, () => {
+	const inv = storage.normalizeInvoice(invoice({ nip: NIP, number: 'FV/7/12/2026' }));
+	assert.equal(inv.invoiceNumber, 'FV/7/12/2026');
+});
+
+test('the invoice date is the issue date, not the date KSeF received it', { todo: 'normalizeInvoice reads invoicingDate' }, () => {
+	const inv = storage.normalizeInvoice(invoice({ nip: NIP, issueDate: '2026-11-28', invoicingDate: '2026-12-02T08:00:00Z' }));
+	assert.equal(inv.issueDate, '2026-11-28');
+});
+
+test('a poll counts only invoices it has not seen before', async () => {
+	await storage.addAccount(NIP, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Test', environment: 'production', intervalMs: 3_600_000 });
+	const first = invoice({ nip: NIP });
+	const second = invoice({ nip: NIP });
+	assert.equal(await storage.updateInvoices(NIP, [first]), 1);
+	assert.equal(await storage.updateInvoices(NIP, [first, second]), 1);
+	assert.equal(await storage.updateInvoices(NIP, [first, second]), 0);
+	const state = await storage.getInvoiceState(NIP);
+	assert.deepEqual(state.pendingInvoices.map((i) => i.id), [first.ksefNumber, second.ksefNumber]);
+});
+
+test('marking an invoice as noticed moves it to the archive and undo brings it back', async () => {
+	const { pendingInvoices } = await storage.getInvoiceState(NIP);
+	const id = pendingInvoices[0].id;
+	await storage.markNoticed(NIP, id);
+	let state = await storage.getInvoiceState(NIP);
+	assert.ok(!state.pendingInvoices.some((i) => i.id === id));
+	assert.ok(state.recentArchive.some((i) => i.id === id));
+	await storage.undoNoticed(NIP, id);
+	state = await storage.getInvoiceState(NIP);
+	assert.ok(state.pendingInvoices.some((i) => i.id === id));
+});

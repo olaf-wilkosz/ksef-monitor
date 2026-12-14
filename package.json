@@ -6,6 +6,7 @@
 	"type": "module",
 	"description": "Browser extension (Manifest V3) that watches KSeF for new purchase invoices. This file only holds the build and check tooling; the extension has no runtime dependencies.",
 	"scripts": {
+		"test": "node --test test/*.test.js",
 		"build": "node scripts/build.mjs",
 		"dev:firefox": "node scripts/build.mjs firefox --watch"
 	},
