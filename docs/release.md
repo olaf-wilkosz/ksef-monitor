@@ -1,0 +1,58 @@
+# Wydanie wersji
+
+Lista kroków do każdego wydania. Punkty oznaczone (auto) sprawdzi skrypt `check-release`, gdy powstanie w fazie 1. Do tego czasu trzeba je sprawdzić ręcznie.
+
+## 1. PR „Release vX.Y.Z”
+
+- [ ] (auto) Ta sama wersja w `extension/manifest.json`, `package.json` i nagłówku `CHANGELOG.md`.
+- [ ] (auto) Sekcja `[Niewydane]` w CHANGELOG zamieniona na `[X.Y.Z] - RRRR-MM-DD`, a link porównania na dole zaktualizowany.
+- [ ] README: wymagania, minimalne wersje przeglądarek, FAQ, zrzuty, jeśli zmienił się UI albo zachowanie.
+- [ ] Polityka prywatności (`docs/privacy-policy.html`), jeśli zmieniły się uprawnienia, hosty, przechowywane dane albo ich zabezpieczenie.
+- [ ] `store/listing.md`, jeśli zmieniły się funkcje.
+- [ ] Manifest `gecko`: `strict_min_version` i `data_collection_permissions`, jeśli zmieniło się API albo dane.
+- [ ] Nowe uprawnienie z ostrzeżeniem? Chrome wyłączy rozszerzenie u użytkowników do czasu akceptacji. Trzeba to opisać w CHANGELOG i rozważyć, czy jest konieczne.
+- [ ] Test ręczny: Brave (rozpakowane z `extension/`) i Zen (`dist-firefox/`). Po wydaniu jeszcze Chrome z wersją ze sklepu.
+
+## 2. Tag i automat
+
+Po scaleniu PR:
+
+```powershell
+git switch main
+git pull
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+Workflow `release.yml` buduje ZIP-y Chrome i Firefox, tworzy wydanie na GitHubie i wysyła paczkę do AMO (`web-ext sign`, sekrety `AMO_ISSUER` i `AMO_SECRET`).
+
+- [ ] Notatki wydania na GitHubie: wkleić sekcję z CHANGELOG.
+- [ ] AMO: workflow nie wysyła notatek wydania ani notatek dla recenzenta. Jeśli są potrzebne, trzeba je uzupełnić ręcznie w panelu. Sprawdzić, czy wersja przeszła automatyczną weryfikację (zwykle kilka godzin).
+
+## 3. Chrome Web Store (ręcznie)
+
+Panel dewelopera, Pakiet, Prześlij nowy pakiet, wybrać ZIP Chrome z wydania na GitHubie.
+
+- [ ] Opis PL/EN z `store/listing.md`, jeśli zmieniły się funkcje.
+- [ ] Zakładka Prywatność: uzasadnienia uprawnień i deklaracje danych, jeśli zmieniły się uprawnienia albo dane.
+- [ ] Grafiki, jeśli zmienił się UI: zrzuty dokładnie 1280×800, 24 bity bez kanału alfa (źródła HTML w `store/screenshots/`); kafelki 440×280 i 1400×560.
+- [ ] Wysłać do recenzji. Trwa zwykle 1–7 dni, w święta dłużej. Póki wersja jest w recenzji, nie da się wgrać kolejnej (można ją wycofać z recenzji).
+
+## 4. Po publikacji
+
+- [ ] AMO: polityka prywatności jest tam wklejona ręcznie, więc trzeba ją zaktualizować, jeśli zmieniła się w `docs/`.
+- [ ] Zgłoszenia na GitHubie naprawione w tej wersji: jeden komentarz z numerem wersji i prośbą o sprawdzenie, potem zamknięcie.
+- [ ] Wiadomości do użytkowników, którzy zgłaszali problemy mailem.
+
+## Adresy
+
+- Chrome Web Store: https://chromewebstore.google.com/detail/ksef-monitor/adfieckbhbajegaomloplmkiimcgamgk
+- Firefox Add-ons: https://addons.mozilla.org/pl/firefox/addon/ksef-monitor/ (gecko id `ksef-monitor@pm.me`)
+- Polityka prywatności: https://olaf-wilkosz.github.io/ksef-monitor/privacy-policy.html
+
+## Pułapki
+
+- Adres polityki prywatności jest wpisany w obu sklepach. Przeniesienie jej na inną stronę wymaga przekierowania ze starego adresu.
+- Workflow działa w wersji z otagowanego commitu. Zmiany w `release.yml` dodane po tagu zadziałają dopiero przy następnym wydaniu.
+- Testowy tag (np. `v1.0.3-test`) zostawia szkic wydania na GitHubie, który trzeba usunąć ręcznie.
+- Wersja w manifeście to tylko cyfry i kropki, bez `-rc1`.

@@ -1,0 +1,86 @@
+# Historia zmian
+
+Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania jest data tagu. Wpisy sprzed 1.2.0 zostały odtworzone z historii repozytorium.
+
+## [Niewydane]
+
+### Zmienione
+
+- Ustawienia zapisują się od razu po zmianie, bez przycisku „Zapisz”. Główną akcją w ustawieniach jest „Odśwież archiwum”.
+
+## [1.1.1] - 2026-04-21
+
+### Zmienione
+
+- Usunięto uprawnienia do środowisk demo i testowego KSeF, bo rozszerzenie łączy się tylko z produkcją.
+- Firefox: wymagana wersja co najmniej 142.
+- Listy w popupie są budowane bez `innerHTML`.
+- Polityka prywatności i README nie zakładają jednej przeglądarki.
+
+## [1.1.0] - 2026-04-20
+
+### Dodane
+
+- **Wiele NIP-ów:** kilka firm w jednym rozszerzeniu, z jednym PIN-em. Każdy NIP jest sprawdzany o innej porze, plakietka sumuje nowe faktury ze wszystkich. Przełącznik firm jest u góry popupu, a dodawanie i usuwanie NIP-ów w ustawieniach.
+- Numer NIP w podpowiedzi przy nazwie firmy.
+
+### Zmienione
+
+- Ustawienia zaczynają się od listy NIP-ów. Usunięto wybór środowiska i sekcję bezpieczeństwa.
+- Popup ma stałą wysokość: nie skacze przy przełączaniu widoków, a komunikaty nie przesuwają listy.
+- Usunięcie NIP-u wymaga potwierdzenia w oknie dialogowym.
+- Nieaktywne widoki są niedostępne dla klawiatury i czytników ekranu (`inert`).
+
+## [1.0.3] - 2026-04-12
+
+### Dodane
+
+- **Firefox:** wersja dla Firefoksa (i Zen) w Firefox Add-ons.
+- „Nowe” pokazują po 10 faktur, z przyciskiem „Pokaż kolejne”. „Wcześniejsze” znikają po 90 dniach zamiast po przekroczeniu limitu liczby.
+- Nagłówki grup przyklejone przy przewijaniu. Kliknięcie nagłówka przewija do grupy, strzałka zwija ją.
+- Obsługa czytników ekranu w popupie i kreatorze: etykiety, komunikaty na żywo, pułapka fokusu w oknach dialogowych, obsługa klawiaturą.
+
+## [1.0.2] - 2026-03-27
+
+### Poprawione
+
+- Sesja w KSeF odświeża się w tle. Wcześniej popup prosił o PIN mniej więcej co 15 minut.
+- Błędny PIN nie kasuje już zapisanej sesji.
+- „Sprawdź teraz” zgłasza prawdziwy wynik sprawdzenia.
+
+### Zmienione
+
+- PIN jest zawsze weryfikowany kryptograficznie. Po 5 błędnych próbach następuje 30 sekund blokady z odliczaniem.
+- Krótko żyjący token dostępu jest trzymany tylko w pamięci przeglądarki, a nie na dysku.
+- Błąd 401/403 przy odświeżaniu sesji nie jest ponawiany.
+
+## [1.0.1] - 2026-03-18
+
+### Dodane
+
+- Data wygenerowania tokenu w pierwszym kroku kreatora.
+- Nazwa firmy do edycji w kreatorze i ustawieniach.
+- Opcja włączenia powiadomień na końcu kreatora.
+
+### Poprawione
+
+- Sprawdzanie faktur zaraz po starcie przeglądarki, a nie dopiero przy następnym alarmie.
+- Sprawdzanie w tle działa po zamknięciu popupu: odszyfrowany token jest trzymany w pamięci przeglądarki do jej zamknięcia.
+- Prawidłowy czas ważności sesji.
+
+## [1.0.0] - 2026-03-10
+
+Pierwsze wydanie w Chrome Web Store:
+
+- sprawdzanie faktur zakupowych w KSeF co godzinę,
+- plakietka z liczbą nowych faktur i powiadomienia,
+- lista „Nowe” i „Wcześniejsze” z cofaniem akcji,
+- token KSeF zaszyfrowany 4-cyfrowym PIN-em.
+
+[Niewydane]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.0.3...v1.1.0
+[1.0.3]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/olaf-wilkosz/ksef-monitor/releases/tag/v1.0.0
