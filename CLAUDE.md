@@ -1,0 +1,53 @@
+# KSeF Monitor
+
+MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing system KSeF API 2.0 for new purchase invoices and shows them in a popup with a badge count. Everything runs locally in the browser; there is no backend.
+
+## Where things are
+
+- `extension/`: the extension itself, loaded unpacked as is in Chrome/Brave. ES modules, no build step for Chrome.
+  - `background.js`: service worker with per-NIP alarms, polling, auth chain, badge and notifications.
+  - `ksef-api.js`: KSeF API 2.0 client.
+  - `storage.js`: storage schema and migrations.
+  - `crypto-utils.js`: AES-GCM, PBKDF2 and RSA-OAEP.
+  - `popup.*`: the popup UI.
+  - `onboarding.*`: setup wizard opened in its own window.
+- `build-firefox.mjs`: bundles the background for Firefox (esbuild IIFE) into `dist-firefox/` plus a ZIP. Zen/Firefox loads `dist-firefox/manifest.json`.
+- `docs/`: GitHub Pages root (`privacy-policy.html` is linked from both stores). Also:
+  - `architecture.md`
+  - `decisions.md`: product decision log with dates; read it before proposing UX or security changes.
+  - `release.md`
+- `store/`: listing texts (`listing.md`), screenshot HTML sources and badges. Not shipped.
+- `CHANGELOG.md`: user-facing release notes, in Polish.
+
+## Commands
+
+- `pnpm install`, then `node build-firefox.mjs` builds the Firefox package (moving to npm and a single `scripts/build.mjs`; see the backlog).
+- There are no tests or linters yet (planned: node:test, `tsc --checkJs`, ESLint, web-ext lint).
+- Release: a `v*` tag runs `.github/workflows/release.yml`, which builds both ZIPs, creates the GitHub release and signs on AMO. The Chrome Web Store upload is manual. Checklist: `docs/release.md`.
+
+## Rules
+
+- **Source of truth for the KSeF API** is the official documentation: OpenAPI at `https://api.ksef.mf.gov.pl/docs/v2` and the repos CIRFMF/ksef-docs and CIRFMF/ksef-api. Field names and behaviour found by trial in early 2026 are not trusted until checked there (see the API table in `docs/decisions.md`).
+- **Languages:**
+  - Polish: user-facing text (UI, README, privacy policy, store listings, CHANGELOG, docs/).
+  - English: code, comments, commit messages.
+  - Talk to the maintainer in Polish.
+- **Commits** are short plain English sentences describing the technical change, with no `feat:`/`fix:` prefixes. Branch names use prefixes: `fix/`, `feat/`, `chore/`, `docs/`, `test/`.
+- **GitHub Flow:** short-lived branches off `main`, PR with green CI into a protected `main`, releases are tags (`vX.Y.Z`) made after a "Release vX.Y.Z" PR. There is no long-lived `dev`. Unreleased changes wait in `main` under "Niewydane" in the CHANGELOG. A hotfix for a released version while `main` has unreleased work goes on a branch cut from the release tag.
+- **Small PRs** of roughly 400 changed lines of code at most, one topic each, squash-merged. Do not commit, push, open PRs, comment on issues or change repo settings unless asked.
+- **Versions** must match in `extension/manifest.json`, `package.json` and `CHANGELOG.md`. Bump them only in the release PR.
+- **Security stance** (agreed with the maintainer):
+  - A 4-digit PIN protects the invoice list from casual viewing on a private computer; it is not meant to stop someone with access to the browser profile.
+  - The new-invoice badge must keep working regardless of the PIN; only the list content sits behind it.
+  - Privacy claims in README, the policy and the store listings must match what the code does, including the White List lookup at `wl-api.mf.gov.pl`.
+
+## Gotchas
+
+- The Chrome popup is capped at 600 px height. List and settings heights are computed in `popup.js` from measured constants; update them when paddings change.
+- Firefox throws on unsupported `notifications.create` options (`requireInteraction`). Keep notification calls cross-browser and never let a notification error abort a poll.
+- `chrome.storage.session` needs Chrome 102+ / Firefox 115+. Firefox's minimum in the manifest is 142.
+- KSeF limits the metadata query to 8 requests/s, 16/min and 20/h per context and IP, and to a date range of at most 3 months.
+- Test browsers:
+  - Brave: daily use, unpacked from `extension/`.
+  - Chrome: the store build.
+  - Zen: Firefox, from `dist-firefox/`.

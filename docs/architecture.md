@@ -1,0 +1,125 @@
+# Architektura
+
+Stan na wersję 1.1.1. Znane rozbieżności z dokumentacją MF są oznaczone **[do poprawki]** i opisane w backlogu v1.2.0.
+
+## Pliki
+
+| Plik | Rola |
+|---|---|
+| `extension/manifest.json` | MV3: uprawnienia `alarms`, `storage`, `notifications`; hosty `api.ksef.mf.gov.pl` i `wl-api.mf.gov.pl`; sekcja `gecko` (id, minimum 142, `data_collection_permissions`) |
+| `extension/background.js` | Service worker: alarmy per NIP, odpytywanie, łańcuch logowania, plakietka, powiadomienia, obsługa wiadomości z popupu i kreatora |
+| `extension/ksef-api.js` | Klient KSeF API 2.0: logowanie tokenem, odświeżanie sesji, zapytanie o metadane faktur |
+| `extension/storage.js` | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze” |
+| `extension/crypto-utils.js` | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES) |
+| `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
+| `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP |
+| `build-firefox.mjs` | Łączy `background.js` w IIFE przez esbuild, bo Firefox nie ładuje service workera z modułami ES; reszta plików trafia do `dist-firefox/` bez zmian |
+
+## KSeF API 2.0
+
+Adres bazowy: `https://api.ksef.mf.gov.pl/v2`. Obsługiwana jest tylko produkcja.
+
+### Logowanie tokenem KSeF
+
+1. `GET /security/public-key-certificates`: certyfikat z `usage` KsefTokenEncryption.
+2. `POST /auth/challenge`: `challenge` i `timestampMs`.
+3. RSA-OAEP (SHA-256) z tekstu `token|timestampMs`, gdzie timestamp to liczba milisekund.
+4. `POST /auth/ksef-token` z `contextIdentifier` (`nip`), zaszyfrowanym tokenem i `challenge`. Zwraca `referenceNumber` i `authenticationToken`.
+5. `GET /auth/{referenceNumber}` z nagłówkiem Bearer `authenticationToken`, ponawiane do skutku (status 200, błąd od 400).
+6. `POST /auth/token/redeem`: `accessToken` i `refreshToken`, oba jako `{token, validUntil}`.
+
+Odświeżenie sesji: `POST /auth/token/refresh` z refreshTokenem w nagłówku `Authorization: Bearer`. Odpowiedź zawiera tylko nowy `accessToken`. **refreshToken nie jest odnawiany** i wygasa najpóźniej 7 dni po pełnym logowaniu. accessToken żyje około 15 minut.
+
+Od 1.01.2027 logowanie tokenem ma zniknąć na rzecz certyfikatu KSeF (podpis XAdES, `POST /auth/xades-signature`). To zakres wersji 2.0.0.
+
+### Faktury
+
+`POST /invoices/query/metadata` z `subjectType: Subject2` (firma jako nabywca) i `dateRange`. Limity: zakres dat najwyżej 3 miesiące; 8 zapytań/s, 16/min i 20/h na podmiot i IP.
+
+- **[do poprawki]** Stronicowanie: `pageOffset` i `pageSize` (10–250) są parametrami URL. Kod wysyła `pageSize` w treści, a pętlę opiera na nieistniejącym `continuationToken`, więc dostaje tylko 10 najstarszych wyników. Trzeba czytać `hasMore` i `isTruncated`.
+- **[do poprawki]** Pobieranie przyrostowe: kod filtruje po `Issue` od `lastQueryTime`. Dokument MF o pobieraniu przyrostowym zaleca `PermanentStorage` z `permanentStorageHwmDate`.
+- **[do poprawki]** Zakres 90 dni potrafi przekroczyć 3 miesiące kalendarzowe (zgłoszenie #1).
+
+### Normalizacja faktury
+
+| Pole w rozszerzeniu | Źródło dziś | Według OpenAPI |
+|---|---|---|
+| `id`, `ksefRef` | `ksefNumber` | zgodne |
+| `invoiceNumber` | `invoiceReferenceNumber` | **[do poprawki]** to pole nie istnieje, powinno być `invoiceNumber` |
+| `issueDate` | `invoicingDate` | **[do poprawki]** `invoicingDate` to przyjęcie w KSeF, a data wystawienia to `issueDate` |
+| `sellerName`, `sellerNip` | `seller.name`, `seller.nip` | zgodne |
+| `grossAmount`, `currency` | `grossAmount`, `currency` | zgodne |
+
+## Dane
+
+### `storage.local`
+
+```js
+accounts: {
+  [nip]: {
+    encryptedToken: { ciphertext, iv, salt },   // token KSeF zaszyfrowany kluczem z PIN-u
+    companyName: string | null,                 // z Białej Listy albo wpisana ręcznie
+    environment: "production",
+    pollOffset: number,                         // przesunięcie alarmu, rozkłada zapytania NIP-ów w czasie
+    authState: { refreshToken, refreshTokenExpiry },
+    pollState: { lastPollTime, lastSuccessTime, consecutiveErrors, backoffUntil,
+                 needsPin, needsNewToken, lastError },
+    invoiceState: {
+      allSeenIds: string[],                     // deduplikacja, rośnie bez limitu (~40 B na fakturę)
+      pendingInvoices: Invoice[],               // „Nowe”, wliczane do plakietki
+      recentArchive: Invoice[],                 // „Wcześniejsze”, czas życia 90 dni
+      lastQueryTime: string | null,
+    },
+  },
+}
+activeNip: string | null
+config: { pollIntervalMinutes, pendingDaysThreshold: "month" | 7 | 14 | 30, notificationsEnabled }
+pinLockout: { attempts, lockedUntil }
+errorLog: Array<{ time, code, message }>        // najwyżej 50 wpisów
+archiveUndoBuffer: { nip, invoice } | null
+```
+
+refreshToken jest zapisany jawnie, bo musi przetrwać restart przeglądarki. Tak samo musi go opisywać polityka prywatności.
+
+### `storage.session` (pamięć, czyszczona po zamknięciu przeglądarki)
+
+```js
+accessTokenState_{nip}: { accessToken, accessTokenExpiry }
+ksefTokenPlain_{nip}: string                    // odszyfrowany token do cichego ponownego logowania
+```
+
+`migrateToMultiNip()` uruchamia się przy każdym starcie service workera i jest idempotentna.
+
+## Łańcuch logowania (per NIP)
+
+`getOrRefreshAccessToken()` w `background.js`:
+
+1. accessToken z `storage.session`, jeśli ważny jeszcze przez minutę.
+2. refreshToken z `storage.local`: odświeżenie, do 3 prób tylko przy błędach sieci i 5xx. 401/403 kończy próby.
+3. Odszyfrowany token z `storage.session`: pełne logowanie bez PIN-u.
+4. W przeciwnym razie `needsPin = true` i odpytywanie tego NIP-u staje do wpisania PIN-u.
+
+HTTP 450 (token unieważniony) czyści stan logowania i ustawia `needsNewToken` (widok podania nowego tokenu, plakietka „!”). 429 ustawia backoff według `Retry-After`.
+
+**[do poprawki]** Odblokowanie popupu PIN-em nie odnawia sesji, a stan `needsPin` nie zmienia plakietki. Po restarcie przeglądarki i 7 dniach od pełnego logowania odpytywanie staje bez widocznego sygnału.
+
+## Popup
+
+| Widok | Kiedy |
+|---|---|
+| `viewSetup` | brak NIP-ów |
+| `viewPin` | `needsPin` albo blokada UI (dziś: 4 h od ostatniego udanego odpytania) |
+| `viewNewToken` | token unieważniony (HTTP 450) |
+| `viewMain` | lista faktur aktywnego NIP-u, przełącznik NIP-ów od 2 kont |
+| `viewSettings` | NIP-y, interwał, próg „Nowe”, powiadomienia; zapis od razu po zmianie |
+| `viewLogs` | dziennik błędów |
+| `viewError` | błąd krytyczny |
+
+Wysokość jest ograniczona do 600 px (limit Chrome). Wysokość listy liczy `renderMainView` ze stałych `HEADER`, `FOOTER`, `BTN_ROW`, `WRAP_FIXED` i wysokości przełącznika NIP-ów. Po zmianie odstępów trzeba zaktualizować stałe.
+
+## Jak testować ręcznie
+
+- **Chrome / Brave:** `chrome://extensions`, tryb dewelopera, „Załaduj rozpakowane” z `extension/`. Logi tła są pod linkiem „Service worker”, logi popupu przez „Zbadaj” na otwartym popupie.
+- **Firefox / Zen:** `node build-firefox.mjs`, potem `about:debugging` → „Załaduj tymczasowy dodatek” z `dist-firefox/manifest.json`. Dodatek znika po restarcie przeglądarki.
+- **Blokada UI:** w konsoli tła ustaw `accounts[nip].pollState.lastSuccessTime` na ponad 4 h wstecz.
+- **Blokada PIN-u:** 5 błędnych PIN-ów daje 30 s blokady z odliczaniem.
