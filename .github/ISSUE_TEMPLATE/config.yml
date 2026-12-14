@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+    - name: Problem z bezpieczeństwem
+      url: https://github.com/olaf-wilkosz/ksef-monitor/security/advisories/new
+      about: Luki zgłaszaj prywatnie, nie w publicznym zgłoszeniu.

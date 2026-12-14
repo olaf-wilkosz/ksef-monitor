@@ -1,0 +1,27 @@
+name: Błąd
+description: Coś nie działa albo faktury się nie pojawiają
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: Nie wklejaj tokenu KSeF, PIN-u ani danych z faktur. Numer NIP możesz zamaskować.
+    - type: textarea
+      id: what
+      attributes:
+          label: Co się stało?
+          description: Czego się spodziewałeś, a co widzisz? Zrzut ekranu pomaga.
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: Wersja rozszerzenia i przeglądarka
+          placeholder: "1.2.0, Chrome 143 na Windows 11"
+      validations:
+          required: true
+    - type: textarea
+      id: log
+      attributes:
+          label: Log błędów (opcjonalnie)
+          description: W popupie kliknij „Logi błędów” na dole i wklej ostatnie wpisy.
+          render: text
