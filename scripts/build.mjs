@@ -80,6 +80,7 @@ async function build(target) {
 	} catch (error) {
 		throw new Error(
 			`Could not write ${relative(ROOT, zipPath)} (${error.code}). Is a browser using that file? The folder dist/${target} is up to date.`,
+			{ cause: error },
 		);
 	}
 	const kb = (statSync(zipPath).size / 1024).toFixed(1);

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+# Read-only token: this workflow only checks and builds
+permissions:
+    contents: read
+
+# A newer push to the same branch makes the running check obsolete
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - name: Tests (node:test against chrome.* and KSeF API fakes)
+              run: npm test
+            - name: Type check (tsc --checkJs on the logic modules)
+              run: npm run typecheck
+            - name: Lint (ESLint)
+              run: npm run lint
+            - name: Release checks (versions, CHANGELOG, store limits, permissions)
+              run: npm run check
+            - name: Build store packages
+              run: npm run build
+            - name: Firefox add-on lint (the AMO validator)
+              run: npx --yes web-ext@10 lint --source-dir dist/firefox --output text
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: packages
+                  path: dist/*.zip
+                  if-no-files-found: error

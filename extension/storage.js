@@ -43,31 +43,18 @@ const ARCHIVE_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 dni
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
 
+/** @returns {Promise<any>} */
 async function get(key) {
-	return new Promise((res, rej) => {
-		chrome.storage.local.get(key, (result) => {
-			if (chrome.runtime.lastError) rej(chrome.runtime.lastError);
-			else res(result[key] ?? null);
-		});
-	});
+	const result = await chrome.storage.local.get(key);
+	return result[key] ?? null;
 }
 
 async function set(key, value) {
-	return new Promise((res, rej) => {
-		chrome.storage.local.set({ [key]: value }, () => {
-			if (chrome.runtime.lastError) rej(chrome.runtime.lastError);
-			else res();
-		});
-	});
+	await chrome.storage.local.set({ [key]: value });
 }
 
 async function remove(key) {
-	return new Promise((res, rej) => {
-		chrome.storage.local.remove(key, () => {
-			if (chrome.runtime.lastError) rej(chrome.runtime.lastError);
-			else res();
-		});
-	});
+	await chrome.storage.local.remove(key);
 }
 
 // ─── Migracja v1.0.x → v1.1 ──────────────────────────────────────────────────
@@ -265,7 +252,7 @@ export async function getAuthState(nip) {
 	const local = account?.authState ?? { refreshToken: null, refreshTokenExpiry: 0 };
 	const session = await chrome.storage.session
 		.get(sessionKey(nip))
-		.then((r) => r[sessionKey(nip)] ?? { accessToken: null, accessTokenExpiry: 0 })
+		.then((r) => /** @type {any} */ (r[sessionKey(nip)]) ?? { accessToken: null, accessTokenExpiry: 0 })
 		.catch(() => ({ accessToken: null, accessTokenExpiry: 0 }));
 	return {
 		accessToken: session.accessToken,
@@ -456,7 +443,7 @@ export function normalizeInvoice(raw) {
 
 /**
  * Inicjalizuje stan po onboardingu NIP-a.
- * @returns {number} liczba faktur w pending
+ * @returns {Promise<number>} liczba faktur w pending
  */
 export async function initializeArchive(nip, rawInvoices) {
 	const cfg = await getConfig();
@@ -491,7 +478,7 @@ export async function initializeArchive(nip, rawInvoices) {
 
 /**
  * Aktualizuje stan podczas regularnego pollingu.
- * @returns {number} liczba nowych faktur
+ * @returns {Promise<number>} liczba nowych faktur
  */
 export async function updateInvoices(nip, rawInvoices) {
 	const state = await getInvoiceState(nip);
@@ -627,10 +614,5 @@ export async function clearPinLockout() {
 }
 
 export async function clearAll() {
-	return new Promise((res, rej) => {
-		chrome.storage.local.clear(() => {
-			if (chrome.runtime.lastError) rej(chrome.runtime.lastError);
-			else res();
-		});
-	});
+	await chrome.storage.local.clear();
 }

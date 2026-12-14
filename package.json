@@ -8,11 +8,19 @@
 	"scripts": {
 		"test": "node --test test/*.test.js",
 		"build": "node scripts/build.mjs",
-		"dev:firefox": "node scripts/build.mjs firefox --watch"
+		"dev:firefox": "node scripts/build.mjs firefox --watch",
+		"typecheck": "tsc -p tsconfig.json",
+		"lint": "eslint .",
+		"check": "node scripts/check-release.mjs"
 	},
 	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@types/chrome": "^0.3.10",
 		"esbuild": "^0.25.0",
-		"fflate": "^0.8.2"
+		"eslint": "^10.17.0",
+		"fflate": "^0.8.2",
+		"globals": "^17.15.0",
+		"typescript": "^7.0.2"
 	},
 	"engines": {
 		"node": ">=22"
