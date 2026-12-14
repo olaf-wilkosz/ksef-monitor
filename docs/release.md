@@ -11,7 +11,7 @@ Lista kroków do każdego wydania. Punkty oznaczone (auto) sprawdzi skrypt `chec
 - [ ] `store/listing.md`, jeśli zmieniły się funkcje.
 - [ ] Manifest `gecko`: `strict_min_version` i `data_collection_permissions`, jeśli zmieniło się API albo dane.
 - [ ] Nowe uprawnienie z ostrzeżeniem? Chrome wyłączy rozszerzenie u użytkowników do czasu akceptacji. Trzeba to opisać w CHANGELOG i rozważyć, czy jest konieczne.
-- [ ] Test ręczny: Brave (rozpakowane z `extension/`) i Zen (`dist-firefox/`). Po wydaniu jeszcze Chrome z wersją ze sklepu.
+- [ ] Test ręczny: Brave (rozpakowane z `extension/`) i Zen (`dist/firefox/`). Po wydaniu jeszcze Chrome z wersją ze sklepu.
 
 ## 2. Tag i automat
 

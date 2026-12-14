@@ -13,7 +13,7 @@ Stan na wersję 1.1.1. Znane rozbieżności z dokumentacją MF są oznaczone **[
 | `extension/crypto-utils.js` | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES) |
 | `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
 | `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP |
-| `build-firefox.mjs` | Łączy `background.js` w IIFE przez esbuild, bo Firefox nie ładuje service workera z modułami ES; reszta plików trafia do `dist-firefox/` bez zmian |
+| `scripts/build.mjs` | Buduje `dist/chrome` (manifest bez sekcji `gecko`) i `dist/firefox` (`background.js` połączony przez esbuild w jeden skrypt, bo Firefox nie uruchamia service workera z modułami ES) oraz oba ZIP-y |
 
 ## KSeF API 2.0
 
@@ -120,6 +120,6 @@ Wysokość jest ograniczona do 600 px (limit Chrome). Wysokość listy liczy `re
 ## Jak testować ręcznie
 
 - **Chrome / Brave:** `chrome://extensions`, tryb dewelopera, „Załaduj rozpakowane” z `extension/`. Logi tła są pod linkiem „Service worker”, logi popupu przez „Zbadaj” na otwartym popupie.
-- **Firefox / Zen:** `node build-firefox.mjs`, potem `about:debugging` → „Załaduj tymczasowy dodatek” z `dist-firefox/manifest.json`. Dodatek znika po restarcie przeglądarki.
+- **Firefox / Zen:** `npm run dev:firefox` (przebudowuje `dist/firefox` przy każdej zmianie), potem `about:debugging` → „Załaduj tymczasowy dodatek” z `dist/firefox/manifest.json` i „Przeładuj” po zmianie. Dodatek znika po restarcie przeglądarki.
 - **Blokada UI:** w konsoli tła ustaw `accounts[nip].pollState.lastSuccessTime` na ponad 4 h wstecz.
 - **Blokada PIN-u:** 5 błędnych PIN-ów daje 30 s blokady z odliczaniem.

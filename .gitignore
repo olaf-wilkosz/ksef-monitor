@@ -16,4 +16,5 @@ desktop.ini
 node_modules/
 
 # Build output
+dist/
 dist-firefox/
