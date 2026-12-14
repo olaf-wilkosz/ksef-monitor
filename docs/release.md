@@ -1,6 +1,6 @@
 # Wydanie wersji
 
-Lista kroków do każdego wydania. Punkty oznaczone (auto) sprawdzi skrypt `check-release`, gdy powstanie w fazie 1. Do tego czasu trzeba je sprawdzić ręcznie.
+Lista kroków do każdego wydania. Punkty oznaczone (auto) sprawdza `npm run check` w CI, a przy tagu workflow wydania sprawdza też zgodność tagu z wersją i pustą sekcję „Niewydane”.
 
 ## 1. PR „Release vX.Y.Z”
 

@@ -19,6 +19,10 @@ jobs:
                   node-version: 24
                   cache: npm
             - run: npm ci
+            - run: npm test
+
+            - name: Release checks (the tag must match the manifest version)
+              run: node scripts/check-release.mjs "${{ github.ref_name }}"
 
             - name: Build store packages
               run: npm run build
@@ -41,7 +45,7 @@ jobs:
                   AMO_ISSUER: ${{ secrets.AMO_ISSUER }}
                   AMO_SECRET: ${{ secrets.AMO_SECRET }}
               run: |
-                  npx --yes web-ext@8 sign \
+                  npx --yes web-ext@10 sign \
                     --source-dir dist/firefox \
                     --channel listed \
                     --api-key "$AMO_ISSUER" \

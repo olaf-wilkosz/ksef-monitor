@@ -77,7 +77,7 @@ export async function encryptForKSeF(ksefToken, keyMaterial, timestamp) {
 		]);
 	} catch (e) {
 		const hex = bufToHex(spkiBytes, 32);
-		throw new Error(`importKey SPKI nieudany: ${e.message} | hex[:32]: ${hex}`);
+		throw new Error(`importKey SPKI nieudany: ${e.message} | hex[:32]: ${hex}`, { cause: e });
 	}
 
 	const encrypted = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, new TextEncoder().encode(plaintext));
