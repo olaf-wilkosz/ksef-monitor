@@ -130,7 +130,7 @@ async function loadState() {
 // ─── Routing ──────────────────────────────────────────────────────────────────
 
 // UI-lock (nie crypto-lock): po 4h bezczynności popup wymaga PIN zanim pokaże dane.
-// Background nadal polluje przez refresh token – weryfikacja kryptograficzna przez VERIFY_PIN.
+// Background nadal polluje przez refresh token; PIN sprawdza tło komunikatem UNLOCK.
 const PIN_TIMEOUT_MS = 4 * 60 * 60 * 1000;
 
 function determineAndShowView() {
@@ -992,64 +992,28 @@ async function handlePinConfirm() {
 	setPinError(errEl, '');
 
 	try {
-		// Przy UI-lock (needsPin=false) background akceptuje dowolny PIN przez refresh token.
-		// Weryfikujemy kryptograficznie przed wysłaniem żeby lockout działał poprawnie.
-		const ps = activePollState();
-		if (!ps.needsPin) {
-			const verifyResponse = await chrome.runtime.sendMessage({ type: 'VERIFY_PIN', pin });
-			if (!verifyResponse.ok) {
-				const attempts = (lockout.attempts ?? 0) + 1;
-				const lockedUntil = attempts >= PIN_MAX_ATTEMPTS ? Date.now() + PIN_LOCKOUT_MS : null;
-				await chrome.storage.local.set({ pinLockout: { attempts, lockedUntil } });
-				const remaining = PIN_MAX_ATTEMPTS - attempts;
-				if (lockedUntil) {
-					showLockoutCountdown(errEl, lockedUntil);
-				} else {
-					setPinError(errEl, `Nieprawidłowy PIN. Pozostało prób: ${remaining}.`);
-				}
-				clearPinBoxes(['pinBox0', 'pinBox1', 'pinBox2', 'pinBox3']);
-				btn.disabled = false;
-				btn.textContent = 'Zaloguj ponownie';
-				return;
-			}
-		}
+		// The background verifies the PIN by decrypting the token, renews the KSeF session when
+		// needed and polls; a wrong PIN changes nothing there
+		const response = await chrome.runtime.sendMessage({ type: 'UNLOCK', pin });
 
-		const response = await chrome.runtime.sendMessage({ type: 'POLL_NOW', pin, nip: activeNip });
-
-		if (response.ok) {
+		if (response?.ok) {
 			await chrome.storage.local.remove('pinLockout');
-			['pinBox0', 'pinBox1', 'pinBox2', 'pinBox3'].forEach((id) => {
-				const b = document.getElementById(id);
-				if (b) {
-					b.value = '';
-					b.classList.remove('filled');
-				}
-			});
+			clearPinBoxes(['pinBox0', 'pinBox1', 'pinBox2', 'pinBox3']);
 			await loadState();
 			renderMainView();
 			determineAndShowView();
-		} else {
-			const err = response.error ?? '';
-			const isInvalidPin =
-				err.includes('INVALID_PIN') ||
-				err.toLowerCase().includes('pin') ||
-				err.toLowerCase().includes('invalid') ||
-				err.toLowerCase().includes('decrypt');
-
-			if (isInvalidPin) {
-				const attempts = (lockout.attempts ?? 0) + 1;
-				const lockedUntil = attempts >= PIN_MAX_ATTEMPTS ? Date.now() + PIN_LOCKOUT_MS : null;
-				await chrome.storage.local.set({ pinLockout: { attempts, lockedUntil } });
-				const remaining = PIN_MAX_ATTEMPTS - attempts;
-				if (lockedUntil) {
-					showLockoutCountdown(errEl, lockedUntil);
-				} else {
-					setPinError(errEl, `Nieprawidłowy PIN. Pozostało prób: ${remaining}.`);
-				}
-				clearPinBoxes(['pinBox0', 'pinBox1', 'pinBox2', 'pinBox3']);
+		} else if (response?.code === 'INVALID_PIN') {
+			const attempts = (lockout.attempts ?? 0) + 1;
+			const lockedUntil = attempts >= PIN_MAX_ATTEMPTS ? Date.now() + PIN_LOCKOUT_MS : null;
+			await chrome.storage.local.set({ pinLockout: { attempts, lockedUntil } });
+			if (lockedUntil) {
+				showLockoutCountdown(errEl, lockedUntil);
 			} else {
-				setPinError(errEl, `Błąd: ${err}`);
+				setPinError(errEl, `Nieprawidłowy PIN. Pozostało prób: ${PIN_MAX_ATTEMPTS - attempts}.`);
 			}
+			clearPinBoxes(['pinBox0', 'pinBox1', 'pinBox2', 'pinBox3']);
+		} else {
+			setPinError(errEl, `Błąd: ${response?.error ?? 'nieznany'}`);
 		}
 	} catch (err) {
 		setPinError(errEl, 'Błąd połączenia: ' + err.message);
@@ -1103,7 +1067,7 @@ async function handleNewTokenConfirm() {
 				}
 			});
 			await chrome.runtime.sendMessage({ type: 'CLEAR_BACKOFF', nip: activeNip });
-			const pollResp = await chrome.runtime.sendMessage({ type: 'POLL_NOW', pin, nip: activeNip });
+			const pollResp = await chrome.runtime.sendMessage({ type: 'POLL_NOW', nip: activeNip });
 			await loadState();
 			if (pollResp.ok) {
 				renderMainView();

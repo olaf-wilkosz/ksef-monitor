@@ -28,7 +28,7 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 - **refreshToken leży w `storage.local` jawnie.** To świadoma decyzja, bo musi przetrwać restart przeglądarki. Dokumentacja MF mówi, że należy go traktować jak dane poufne, więc trzeba to uczciwie opisać w polityce prywatności (2026-03-23).
 - Po błędzie 401/403 przy odświeżaniu sesja nie jest ponawiana. Ponawiane są tylko błędy sieci i 5xx. Błąd `AUTH_REQUIRED` nie czyści stanu logowania; czyści go dopiero HTTP 450 albo usunięcie tokenu (2026-03-22, 2026-03-26).
 - **Blokada UI po 4 h od ostatniego udanego sprawdzenia** działa tylko w popupie, a tło dalej sprawdza faktury (2026-03-07). Do zmiany w 1.2.0 na blokadę po bezczynności komputera (decyzja 2026-12-14).
-- **Plakietka „!” przy stanie „wymagany PIN”** była zaplanowana 26.03, ale nie została zrobiona. Dziś plakietka sygnalizuje tylko unieważniony token. Do zrobienia w 1.2.0.
+- **Plakietka „PIN” przy stanie „wymagany PIN”** (pomarańczowa; „!” zostaje dla unieważnionego tokenu). Wpisanie PIN-u odnawia sesję, gdy minął z niej ponad dzień, a dzień przed jej końcem przychodzi przypomnienie (1.2.0, projekt z 2026-12-14).
 
 ## Lista faktur
 

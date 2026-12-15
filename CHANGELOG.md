@@ -11,6 +11,9 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - Po aktualizacji pierwsze sprawdzenie przegląda ostatnie 90 dni i pokazuje jako nowe faktury, które wcześniej zostały pominięte.
 - Na liście faktur widać numer faktury, a data to data wystawienia (wcześniej numer był pusty, a data była datą przyjęcia w KSeF). Zapisane już faktury zostaną uzupełnione przy pierwszym sprawdzeniu.
 - Firefox: błąd „Unexpected property "requireInteraction"” nie przerywa już sprawdzania, a po wpisaniu PIN-u rozszerzenie nie prosi o niego w kółko (#2). Powiadomienie, którego nie da się pokazać, nie zatrzymuje pobierania faktur.
+- Sprawdzanie faktur nie staje po cichu po tygodniu. Gdy potrzebny jest PIN, plakietka pokazuje „PIN”. Wpisanie PIN-u odnawia sesję KSeF, a dzień przed jej końcem przychodzi przypomnienie.
+- Wpisanie PIN-u od razu sprawdza faktury dla wszystkich NIP-ów, a błędny PIN zawsze kończy się komunikatem o błędnym PIN-ie.
+- Nowy token po unieważnieniu musi pasować do PIN-u pozostałych NIP-ów i jest od razu sprawdzany w KSeF.
 - Liczba faktur w powiadomieniu ma poprawną polską odmianę, np. „22 nowe faktury”.
 - Błąd „'dateRange' must not exceed 3 months” (#1) nie występuje: KSeF przyjmuje teraz zakres do 100 dni, a rozszerzenie pyta najwyżej o 90.
 

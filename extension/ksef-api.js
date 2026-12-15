@@ -197,7 +197,13 @@ export class KSeFClient {
 	}
 
 	// Odświeżenie accessToken
-	async refreshAccessToken(refreshToken) {
+	/**
+	 * KSeF returns only a new access token; the refresh token and its expiry stay as they were
+	 * (docs: uwierzytelnianie.md). The expiry is kept from the login unless the server sends one.
+	 * @param {string} refreshToken
+	 * @param {number | null} [refreshTokenExpiry]  ms, as saved at login
+	 */
+	async refreshAccessToken(refreshToken, refreshTokenExpiry = null) {
 		const data = await apiRequest(this.baseUrl, '/auth/token/refresh', {
 			method: 'POST',
 			headers: { Authorization: 'Bearer ' + refreshToken },
@@ -210,7 +216,7 @@ export class KSeFClient {
 			refreshToken: refreshToken,
 			refreshTokenExpiry: data.refreshToken?.validUntil
 				? new Date(data.refreshToken.validUntil).getTime()
-				: Date.now() + 7 * 24 * 60 * 60 * 1000,
+				: (refreshTokenExpiry ?? getJWTExpiry(refreshToken)),
 		};
 	}
 
@@ -285,7 +291,7 @@ export async function authenticateWithToken(ksefToken, nip, environment) {
 	const authResponse = await apiRequest(client.baseUrl, '/auth/ksef-token', {
 		method: 'POST',
 		body: {
-			contextIdentifier: { type: 'nip', value: nip },
+			contextIdentifier: { type: 'Nip', value: nip },
 			encryptedToken,
 			challenge: challenge.challenge,
 		},
