@@ -9,6 +9,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
   - `ksef-api.js`: KSeF API 2.0 client.
   - `storage.js`: storage schema and migrations.
   - `crypto-utils.js`: AES-GCM, PBKDF2 and RSA-OAEP.
+  - `notifications.js`: cross-browser notifications that never throw.
   - `popup.*`: the popup UI.
   - `onboarding.*`: setup wizard opened in its own window.
 - `scripts/build.mjs`: builds `dist/chrome` and `dist/firefox` plus both zips. The Firefox background is bundled by esbuild into one classic script (event page). Zen/Firefox loads `dist/firefox/manifest.json`.
@@ -45,7 +46,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 ## Gotchas
 
 - The Chrome popup is capped at 600 px height. List and settings heights are computed in `popup.js` from measured constants; update them when paddings change.
-- Firefox throws on unsupported `notifications.create` options (`requireInteraction`). Keep notification calls cross-browser and never let a notification error abort a poll.
+- Firefox throws on unsupported `notifications.create` options (`requireInteraction`) and shows only basic notifications. Always go through `showNotification` in `notifications.js`, which never throws, so a notification cannot abort a poll (#2).
 - `chrome.storage.session` needs Chrome 102+ / Firefox 115+. Firefox's minimum in the manifest is 142.
 - KSeF limits the metadata query to 8 requests/s, 16/min and 20/h per context and IP, and to a date range of at most 100 days in UTC (3 months before API 2.7.1). Incremental polling follows the MF HWM guide: PermanentStorage dates, Asc, resume from `permanentStorageHwmDate`.
 - Test browsers:

@@ -54,7 +54,7 @@ export function installChrome({ firefox = false } = {}) {
 		storage: { local: storageArea(), session: storageArea(), onChanged: on('storageChanged') },
 		runtime: {
 			id: 'ksef-monitor-test',
-			getURL: (path) => `chrome-extension://ksef-monitor-test/${path}`,
+			getURL: (path) => `${firefox ? 'moz' : 'chrome'}-extension://ksef-monitor-test/${path}`,
 			sendMessage: async () => undefined,
 			onMessage: on('message'),
 			onInstalled: on('installed'),

@@ -11,6 +11,7 @@ Stan na wersję 1.1.1. Znane rozbieżności z dokumentacją MF są oznaczone **[
 | `extension/ksef-api.js` | Klient KSeF API 2.0: logowanie tokenem, odświeżanie sesji, zapytanie o metadane faktur |
 | `extension/storage.js` | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze” |
 | `extension/crypto-utils.js` | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES) |
+| `extension/notifications.js` | Powiadomienia systemowe działające w Chrome i Firefoksie; nigdy nie rzucają wyjątku |
 | `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
 | `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP |
 | `scripts/build.mjs` | Buduje `dist/chrome` (manifest bez sekcji `gecko`) i `dist/firefox` (`background.js` połączony przez esbuild w jeden skrypt, bo Firefox nie uruchamia service workera z modułami ES) oraz oba ZIP-y |
