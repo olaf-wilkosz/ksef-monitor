@@ -101,16 +101,16 @@ ksefTokenPlain_{nip}: string                    // odszyfrowany token do cichego
 
 ## Łańcuch logowania (per NIP)
 
-`getOrRefreshAccessToken()` w `background.js`:
+`getAccessToken()` w `background.js`, bez PIN-u:
 
 1. accessToken z `storage.session`, jeśli ważny jeszcze przez minutę.
-2. refreshToken z `storage.local`: odświeżenie, do 3 prób tylko przy błędach sieci i 5xx. 401/403 kończy próby.
-3. Odszyfrowany token z `storage.session`: pełne logowanie bez PIN-u.
-4. W przeciwnym razie `needsPin = true` i odpytywanie tego NIP-u staje do wpisania PIN-u.
+2. refreshToken z `storage.local`: odświeżenie, do 3 prób tylko przy błędach sieci i 5xx. KSeF nie odnawia refreshTokena, więc jego ważność zostaje taka jak przy logowaniu (do 7 dni). Odrzucenie (401/403) przechodzi do punktu 3.
+3. Odszyfrowany token z `storage.session` (od ostatniego wpisania PIN-u do zamknięcia przeglądarki): pełne logowanie bez PIN-u.
+4. W przeciwnym razie `needsPin = true`, plakietka „PIN” i jedno powiadomienie. Odpytywanie tego NIP-u czeka na PIN.
 
-HTTP 450 (token unieważniony) czyści stan logowania i ustawia `needsNewToken` (widok podania nowego tokenu, plakietka „!”). 429 ustawia backoff według `Retry-After`.
+Wpisanie PIN-u (komunikat `UNLOCK`) odszyfrowuje tokeny wszystkich NIP-ów i trzyma je w `storage.session`. Nowa sesja startuje, gdy z 7 dni zostało mniej niż 6 albo gdy był `needsPin`. Potem tło od razu sprawdza faktury. Błędny PIN niczego nie zmienia. Dzień przed końcem sesji, gdy przeglądarka była zamknięta i nie ma tokenu w pamięci, przychodzi jedno przypomnienie.
 
-**[do poprawki]** Odblokowanie popupu PIN-em nie odnawia sesji, a stan `needsPin` nie zmienia plakietki. Po restarcie przeglądarki i 7 dniach od pełnego logowania odpytywanie staje bez widocznego sygnału.
+HTTP 450 (token unieważniony) czyści stan logowania i ustawia `needsNewToken` (widok podania nowego tokenu, plakietka „!”, ważniejsza niż „PIN”). Nowy token musi otwierać się tym samym PIN-em co pozostałe NIP-y. 429 ustawia backoff według `Retry-After`.
 
 ## Popup
 

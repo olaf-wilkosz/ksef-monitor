@@ -142,7 +142,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						sendResponse({ ok: false, error: 'Brak aktywnego NIP-a' });
 						break;
 					}
-					await runPoll(nip, message.pin);
+					await runPoll(nip);
 					const psAfter = await getPollState(nip);
 					sendResponse({ ok: !psAfter.needsPin && !psAfter.needsNewToken });
 					break;
@@ -280,24 +280,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					break;
 				}
 
+				case 'UNLOCK': {
+					sendResponse(await unlock(message.pin));
+					break;
+				}
+
 				case 'VERIFY_PIN': {
-					// Weryfikacja PIN przez próbę deszyfrowania – używana przy UI-lock
-					const nip = activeNip ?? (await getNipList())[0];
-					if (!nip) {
-						sendResponse({ ok: false, error: 'Brak konta' });
-						break;
-					}
-					try {
-						const encrypted = await getEncryptedToken(nip);
-						if (!encrypted) {
-							sendResponse({ ok: false, error: 'Brak tokenu' });
-							break;
-						}
-						await decryptToken(encrypted, message.pin);
-						sendResponse({ ok: true });
-					} catch {
-						sendResponse({ ok: false, error: 'INVALID_PIN' });
-					}
+					// Check only, no side effects: onboarding confirms the shared PIN before adding a NIP
+					const matches = await pinOpensStoredToken(message.pin);
+					sendResponse(matches === false ? { ok: false, error: 'INVALID_PIN' } : { ok: true });
 					break;
 				}
 
@@ -309,9 +300,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						sendResponse({ ok: false, error: 'Brak tokenu, PIN-u lub NIP-a.' });
 						break;
 					}
-					const encrypted = await encryptToken(newKsefToken, tokenPin);
-					await saveEncryptedToken(nip, encrypted);
+					// One PIN covers every NIP: another NIP's token must open with it
+					if ((await pinOpensStoredToken(tokenPin, nip)) === false) {
+						sendResponse({ ok: false, code: 'INVALID_PIN', error: 'Nieprawidłowy PIN.' });
+						break;
+					}
 					await clearAuthState(nip);
+					try {
+						await loginWithToken(nip, newKsefToken);
+					} catch (err) {
+						const is450 = err.status === 450 || err.code === 'AUTH_FAILED_450';
+						sendResponse({ ok: false, error: is450 ? 'KSeF odrzucił ten token.' : err.message });
+						break;
+					}
+					await saveEncryptedToken(nip, await encryptToken(newKsefToken, tokenPin));
 					const ps = await getPollState(nip);
 					await savePollState(nip, { ...ps, needsNewToken: false, needsPin: false });
 					sendResponse({ ok: true });
@@ -324,7 +326,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						sendResponse({ ok: false, error: 'Brak aktywnego NIP-a' });
 						break;
 					}
-					const { count, pendingCount } = await reinitializeArchive(nip, message.pin ?? null);
+					const { count } = await reinitializeArchive(nip);
 					await updateTotalBadge();
 					sendResponse({ ok: true, count });
 					break;
@@ -429,11 +431,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 // ─── Polling ──────────────────────────────────────────────────────────────────
 
-async function runPoll(nip, pin = null) {
+async function runPoll(nip) {
 	if (!(await hasToken(nip))) return;
 
 	const ps = await getPollState(nip);
-	if (ps.needsPin && !pin) return;
+	if (ps.needsPin) return;
 	if (ps.backoffUntil && new Date(ps.backoffUntil) > new Date()) return;
 
 	const account = await getAccount(nip);
@@ -441,7 +443,7 @@ async function runPoll(nip, pin = null) {
 	const client = new KSeFClient(account.environment);
 
 	try {
-		const accessToken = await getOrRefreshAccessToken(nip, config, pin, client, ps);
+		const accessToken = await getAccessToken(nip, client);
 
 		// Start at the HWM of the previous query. Without one (first poll after 1.2.0, which
 		// switched from issue date to PermanentStorage) look back over the whole window once,
@@ -462,6 +464,7 @@ async function runPoll(nip, pin = null) {
 		}
 
 		await recordPollSuccess(nip);
+		await maybeRemindSessionEnd(nip, account.companyName);
 	} catch (err) {
 		if (err instanceof KSeFError) {
 			if (err.status === 450 || err.code === 'AUTH_FAILED_450') {
@@ -489,76 +492,147 @@ async function runPoll(nip, pin = null) {
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
-async function getOrRefreshAccessToken(nip, config, pin, client, ps) {
+// Access without the PIN, in this order: the access token, the refresh token (up to 7 days
+// after the last login; KSeF does not renew it), then the KSeF token kept in session memory
+// since the last PIN entry (lost when the browser closes). Only when all three are gone
+// does the user have to enter the PIN.
+async function getAccessToken(nip, client) {
 	const auth = await getAuthState(nip);
-	const account = await getAccount(nip);
-	const pinRequired = ps.needsPin;
 
-	if (!pin || !pinRequired) {
-		// 1. accessToken z session storage
-		if (auth.accessToken && auth.accessTokenExpiry > Date.now() + 60_000) {
-			return auth.accessToken;
+	if (auth.accessToken && auth.accessTokenExpiry > Date.now() + 60_000) {
+		return auth.accessToken;
+	}
+
+	if (auth.refreshToken && auth.refreshTokenExpiry > Date.now() + 60_000) {
+		try {
+			return await refreshWithRetries(nip, client, auth);
+		} catch (err) {
+			// A rejected refresh token is not the end: the session token below may still log in
+			if (!(err instanceof KSeFError && (err.status === 401 || err.status === 403))) throw err;
 		}
+	}
 
-		// 2. refreshToken z local storage
-		if (auth.refreshToken && auth.refreshTokenExpiry > Date.now() + 60_000) {
-			const REFRESH_RETRIES = 3;
-			const REFRESH_DELAY_MS = 5_000;
-			let lastRefreshErr;
-			for (let attempt = 1; attempt <= REFRESH_RETRIES; attempt++) {
-				try {
-					const newAuth = await client.refreshAccessToken(auth.refreshToken);
-					await saveAuthState(nip, newAuth);
-					return newAuth.accessToken;
-				} catch (err) {
-					lastRefreshErr = err;
-					const retriable = !(err instanceof KSeFError) || (err instanceof KSeFError && err.status >= 500);
-					if (retriable && attempt < REFRESH_RETRIES) {
-						await new Promise((r) => setTimeout(r, REFRESH_DELAY_MS));
-						continue;
-					}
-					break;
-				}
-			}
-			if (
-				lastRefreshErr instanceof KSeFError &&
-				(lastRefreshErr.status === 401 || lastRefreshErr.status === 403)
-			) {
-				throw new KSeFError(401, 'AUTH_REQUIRED', 'Sesja wygasła. Otwórz rozszerzenie i wprowadź PIN.');
-			}
-			throw lastRefreshErr;
-		}
-
-		// 3. ksefTokenPlain z session storage (RAM)
-		const sessionToken = await getKsefTokenPlain(nip);
-		if (sessionToken) {
-			try {
-				await clearAuthState(nip);
-				const newAuth = await authenticateWithToken(sessionToken, nip, account.environment);
-				await saveAuthState(nip, newAuth);
-				return newAuth.accessToken;
-			} catch (err) {
+	const sessionToken = await getKsefTokenPlain(nip);
+	if (sessionToken) {
+		try {
+			return await loginWithToken(nip, sessionToken);
+		} catch (err) {
+			if (err instanceof KSeFError && (err.status === 401 || err.status === 403)) {
 				await clearKsefTokenPlain(nip);
-				if (err instanceof KSeFError && (err.status === 401 || err.status === 403 || err.status === 450)) {
-					throw new KSeFError(401, 'AUTH_REQUIRED', 'Sesja wygasła. Otwórz rozszerzenie i wprowadź PIN.');
-				}
+			} else {
 				throw err;
 			}
 		}
 	}
 
-	// 4. Deszyfrowanie przez PIN
-	if (!pin) {
-		throw new KSeFError(401, 'AUTH_REQUIRED', 'Sesja wygasła. Otwórz rozszerzenie i wprowadź PIN.');
-	}
+	throw new KSeFError(401, 'AUTH_REQUIRED', 'Sesja wygasła. Otwórz rozszerzenie i wprowadź PIN.');
+}
 
-	const encrypted = await getEncryptedToken(nip);
-	const ksefToken = await decryptToken(encrypted, pin);
-	await clearAuthState(nip);
+async function refreshWithRetries(nip, client, auth) {
+	const REFRESH_RETRIES = 3;
+	const REFRESH_DELAY_MS = 5_000;
+	for (let attempt = 1; ; attempt++) {
+		try {
+			const newAuth = await client.refreshAccessToken(auth.refreshToken, auth.refreshTokenExpiry);
+			await saveAuthState(nip, newAuth);
+			return newAuth.accessToken;
+		} catch (err) {
+			const retriable = !(err instanceof KSeFError) || err.status >= 500;
+			if (!retriable || attempt >= REFRESH_RETRIES) throw err;
+			await new Promise((r) => setTimeout(r, REFRESH_DELAY_MS));
+		}
+	}
+}
+
+/** Full login with the KSeF token; starts a new 7-day session. */
+async function loginWithToken(nip, ksefToken) {
+	const account = await getAccount(nip);
 	const newAuth = await authenticateWithToken(ksefToken, nip, account.environment);
 	await saveAuthState(nip, newAuth);
 	await saveKsefTokenPlain(nip, ksefToken);
 	return newAuth.accessToken;
+}
+
+// A PIN entry renews the session when less than this is left of its 7 days, so a user who
+// enters the PIN at least every few days never sees the session run out
+const RENEW_SESSION_BELOW_MS = 6 * 24 * 3_600_000;
+
+/**
+ * One PIN covers every NIP. Decrypts each KSeF token, keeps it in session memory so polling
+ * can log in again silently until the browser closes, renews sessions that are getting old
+ * and polls. A wrong PIN changes nothing.
+ * @returns {Promise<{ ok: boolean, code?: string }>}
+ */
+async function unlock(pin) {
+	const tokens = new Map();
+	for (const nip of await getNipList()) {
+		const encrypted = await getEncryptedToken(nip);
+		if (!encrypted) continue;
+		try {
+			tokens.set(nip, await decryptToken(encrypted, pin));
+		} catch {
+			// Wrong PIN for this token
+		}
+	}
+	if (tokens.size === 0) return { ok: false, code: 'INVALID_PIN' };
+
+	for (const [nip, ksefToken] of tokens) {
+		await saveKsefTokenPlain(nip, ksefToken);
+		const auth = await getAuthState(nip);
+		const ps = await getPollState(nip);
+		const sessionLeft = (auth.refreshTokenExpiry ?? 0) - Date.now();
+		if (ps.needsPin || !auth.refreshToken || sessionLeft < RENEW_SESSION_BELOW_MS) {
+			try {
+				await loginWithToken(nip, ksefToken);
+			} catch (err) {
+				if (err instanceof KSeFError && (err.status === 450 || err.code === 'AUTH_FAILED_450')) {
+					await clearAuthState(nip);
+					await recordNeedsNewToken(nip, err.message ?? 'Token unieważniony lub błędny.');
+				} else {
+					await recordPollError(nip, err.code ?? 'UNKNOWN', err.message ?? 'Nieznany błąd');
+				}
+				continue;
+			}
+		}
+		await savePollState(nip, { ...(await getPollState(nip)), needsPin: false, backoffUntil: null });
+		await runPoll(nip);
+	}
+	await updateTotalBadge();
+	return { ok: true };
+}
+
+/**
+ * Whether the PIN decrypts a stored KSeF token of another NIP than `exceptNip`.
+ * @returns {Promise<boolean | null>} null when there is no such token to check against
+ */
+async function pinOpensStoredToken(pin, exceptNip = null) {
+	for (const nip of await getNipList()) {
+		if (nip === exceptNip) continue;
+		const encrypted = await getEncryptedToken(nip);
+		if (!encrypted) continue;
+		return decryptToken(encrypted, pin).then(
+			() => true,
+			() => false
+		);
+	}
+	return null;
+}
+
+/** Reminds once, a day ahead, when the session will end and only the PIN can renew it. */
+async function maybeRemindSessionEnd(nip, companyName) {
+	if (await getKsefTokenPlain(nip)) return;
+	const { refreshTokenExpiry } = await getAuthState(nip);
+	if (!refreshTokenExpiry || refreshTokenExpiry - Date.now() > 24 * 3_600_000) return;
+	const ps = await getPollState(nip);
+	if (ps.sessionReminderFor === refreshTokenExpiry) return;
+	await savePollState(nip, { ...ps, sessionReminderFor: refreshTokenExpiry });
+
+	const config = await getConfig();
+	if (!config.notificationsEnabled) return;
+	await showNotification('ksef-session-ending', {
+		title: companyName ? `🔑 KSeF Monitor (${companyName}): sesja kończy się jutro` : '🔑 KSeF Monitor: sesja kończy się jutro',
+		message: 'Kliknij ikonę rozszerzenia i wpisz PIN, żeby faktury dalej się sprawdzały.',
+	});
 }
 
 // ─── Test połączenia (onboarding) ─────────────────────────────────────────────
@@ -569,12 +643,10 @@ async function testConnection(nip, pin) {
 	if (!encrypted) throw new Error('Brak zapisanego tokenu.');
 
 	const ksefToken = await decryptToken(encrypted, pin);
-	const auth = await authenticateWithToken(ksefToken, nip, account.environment);
-	await saveAuthState(nip, auth);
-	await saveKsefTokenPlain(nip, ksefToken);
+	const accessToken = await loginWithToken(nip, ksefToken);
 
 	const client = new KSeFClient(account.environment);
-	const result = await client.queryInvoiceMetadata(auth.accessToken, new Date(0));
+	const result = await client.queryInvoiceMetadata(accessToken, new Date(0));
 
 	const pendingCount = await initializeArchive(nip, result.invoices, result.hwm);
 	await updateTotalBadge();
@@ -592,19 +664,22 @@ async function testConnection(nip, pin) {
 async function updateTotalBadge() {
 	const nips = await getNipList();
 	let total = 0;
-	let hasAnyNeedsNewToken = false;
+	let needsNewToken = false;
+	let needsPin = false;
 
 	for (const nip of nips) {
 		const account = await getAccount(nip);
-		if (account?.pollState?.needsNewToken) {
-			hasAnyNeedsNewToken = true;
-			break;
-		}
+		needsNewToken ||= Boolean(account?.pollState?.needsNewToken);
+		needsPin ||= Boolean(account?.pollState?.needsPin);
 		total += account?.invoiceState?.pendingInvoices?.length ?? 0;
 	}
 
-	if (hasAnyNeedsNewToken) {
+	// A token KSeF rejected needs action most; then a PIN, without which no new invoice can arrive
+	if (needsNewToken) {
 		await setBadge(-1);
+	} else if (needsPin) {
+		await chrome.action.setBadgeText({ text: 'PIN' });
+		await chrome.action.setBadgeBackgroundColor({ color: '#ef6c00' });
 	} else {
 		await setBadge(total);
 	}
@@ -668,12 +743,10 @@ async function notifyError(title, message) {
 
 // ─── Alarm helpers ────────────────────────────────────────────────────────────
 
-async function reinitializeArchive(nip, pin = null) {
+async function reinitializeArchive(nip) {
 	const account = await getAccount(nip);
-	const config = await getConfig();
 	const client = new KSeFClient(account.environment);
-	const ps = await getPollState(nip);
-	const token = await getOrRefreshAccessToken(nip, config, pin, client, ps);
+	const token = await getAccessToken(nip, client);
 	const result = await client.queryInvoiceMetadata(token, new Date(0));
 	const pendingCount = await initializeArchive(nip, result.invoices, result.hwm);
 	return { count: result.invoices.length, pendingCount };

@@ -32,7 +32,7 @@ test('a wrong KSeF token ends in AUTH_FAILED_450', async () => {
 	await assert.rejects(authenticateWithToken('revoked-token', NIP, 'production'), { status: 450, code: 'AUTH_FAILED_450' });
 });
 
-test('the context identifier type uses the spelling from the OpenAPI enum ("Nip")', { todo: 'the extension sends "nip"; production accepts it, the spec lists "Nip"' }, async () => {
+test('the context identifier type uses the spelling from the OpenAPI enum ("Nip")', async () => {
 	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	await login();
 	assert.equal(server.calls.find((c) => c.path === '/auth/ksef-token').body.contextIdentifier.type, 'Nip');
@@ -49,12 +49,12 @@ test('refreshing sends the refresh token as a Bearer header and returns a new ac
 	assert.equal(refreshed.refreshToken, auth.refreshToken);
 });
 
-test('refreshing does not move the refresh token expiry (KSeF does not renew it)', { todo: 'refreshAccessToken sets the expiry to now + 7 days on every refresh' }, async () => {
+test('refreshing does not move the refresh token expiry (KSeF does not renew it)', async () => {
 	installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	const { auth, client } = await login();
 	mock.timers.enable({ apis: ['Date'], now: Date.now() + 3 * DAY });
 	try {
-		const refreshed = await client.refreshAccessToken(auth.refreshToken);
+		const refreshed = await client.refreshAccessToken(auth.refreshToken, auth.refreshTokenExpiry);
 		assert.equal(refreshed.refreshTokenExpiry, auth.refreshTokenExpiry);
 	} finally {
 		mock.timers.reset();
