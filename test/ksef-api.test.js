@@ -86,15 +86,28 @@ test('a query returns the purchase invoices from the requested period', async ()
 	assert.equal(invoices.length, 1);
 });
 
-test('a query returns every invoice, not only the first page of 10', { todo: 'pageOffset/pageSize must go in the URL and the loop must follow hasMore' }, async () => {
-	const many = Array.from({ length: 25 }, (_, i) => invoice({ nip: NIP, issueDate: daysAgo(30 - i) }));
-	installKsefServer({ ksefToken: TOKEN, nip: NIP, invoices: many });
+test('a query returns every invoice, not only the first page', async () => {
+	const many = Array.from({ length: 600 }, (_, i) => invoice({ nip: NIP, issueDate: daysAgo(60 - (i % 60)) }));
+	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP, invoices: many });
 	const { auth, client } = await login();
-	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 60 * DAY));
-	assert.equal(invoices.length, 25);
+	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 80 * DAY));
+	assert.equal(invoices.length, 600);
+	const queries = server.calls.filter((c) => c.path === '/invoices/query/metadata');
+	assert.deepEqual(queries.map((c) => c.query.pageOffset), ['0', '250', '500']);
+	assert.ok(queries.every((c) => c.query.pageSize === '250' && c.query.sortOrder === 'Asc'));
 });
 
-test('the date range never exceeds 3 calendar months, also on 13 May (#1)', { todo: '90 days back from 13 May is 12 February, one day more than 3 months' }, async () => {
+test('a truncated result restarts from the last record instead of paging past the cap', async () => {
+	const many = Array.from({ length: 30 }, (_, i) => invoice({ nip: NIP, issueDate: daysAgo(40 - i) }));
+	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP, invoices: many, truncateAt: 20 });
+	const { auth, client } = await login();
+	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 50 * DAY));
+	assert.equal(invoices.length, 30);
+	const restarted = server.calls.filter((c) => c.path === '/invoices/query/metadata' && c.query.pageOffset === '0');
+	assert.ok(restarted.length >= 2, 'the range was narrowed and paging started again');
+});
+
+test('the date range stays within the KSeF limit, also on 13 May (#1)', async () => {
 	installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	const { auth, client } = await login();
 	mock.timers.enable({ apis: ['Date'], now: new Date('2026-05-13T12:00:00Z') });
@@ -105,9 +118,19 @@ test('the date range never exceeds 3 calendar months, also on 13 May (#1)', { to
 	}
 });
 
-test('incremental polling filters by PermanentStorage date, as the MF incremental-download guide requires', { todo: 'the query uses dateType Issue' }, async () => {
+test('incremental polling filters by PermanentStorage date and returns the HWM to resume from', async () => {
 	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	const { auth, client } = await login();
-	await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - DAY));
+	const { hwm } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - DAY));
 	assert.equal(server.calls.at(-1).body.dateRange.dateType, 'PermanentStorage');
+	assert.ok(hwm && Date.parse(hwm) <= Date.now());
+});
+
+test('an invoice issued days ago but sent to KSeF after the last poll is found', async () => {
+	const lastPoll = new Date(Date.now() - 3_600_000);
+	const late = invoice({ nip: NIP, issueDate: daysAgo(5), invoicingDate: new Date(Date.now() - 600_000).toISOString() });
+	installKsefServer({ ksefToken: TOKEN, nip: NIP, invoices: [late] });
+	const { auth, client } = await login();
+	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, lastPoll);
+	assert.deepEqual(invoices.map((i) => i.ksefNumber), [late.ksefNumber]);
 });

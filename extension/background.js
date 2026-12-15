@@ -442,14 +442,14 @@ async function runPoll(nip, pin = null) {
 	try {
 		const accessToken = await getOrRefreshAccessToken(nip, config, pin, client, ps);
 
+		// Start at the HWM of the previous query. Without one (first poll after 1.2.0, which
+		// switched from issue date to PermanentStorage) look back over the whole window once,
+		// so invoices missed by the old query show up as new.
 		const invState = await getInvoiceState(nip);
-		const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 3_600_000);
-		const since = invState.lastQueryTime
-			? new Date(Math.max(new Date(invState.lastQueryTime).getTime(), ninetyDaysAgo.getTime()))
-			: ninetyDaysAgo;
+		const since = invState.syncCursor ? new Date(invState.syncCursor) : new Date(0);
 
-		const { invoices } = await client.queryInvoiceMetadata(accessToken, since);
-		const newCount = await updateInvoices(nip, invoices);
+		const { invoices, hwm } = await client.queryInvoiceMetadata(accessToken, since);
+		const newCount = await updateInvoices(nip, invoices, hwm);
 
 		await ensureArchiveBackfill(nip, invoices);
 		const updated = await getInvoiceState(nip);
@@ -573,10 +573,9 @@ async function testConnection(nip, pin) {
 	await saveKsefTokenPlain(nip, ksefToken);
 
 	const client = new KSeFClient(account.environment);
-	const since = new Date(Date.now() - 90 * 24 * 3_600_000);
-	const result = await client.queryInvoiceMetadata(auth.accessToken, since);
+	const result = await client.queryInvoiceMetadata(auth.accessToken, new Date(0));
 
-	const pendingCount = await initializeArchive(nip, result.invoices);
+	const pendingCount = await initializeArchive(nip, result.invoices, result.hwm);
 	await updateTotalBadge();
 	await recordPollSuccess(nip);
 
@@ -684,9 +683,8 @@ async function reinitializeArchive(nip, pin = null) {
 	const client = new KSeFClient(account.environment);
 	const ps = await getPollState(nip);
 	const token = await getOrRefreshAccessToken(nip, config, pin, client, ps);
-	const since = new Date(Date.now() - 90 * 24 * 3_600_000);
-	const result = await client.queryInvoiceMetadata(token, since);
-	const pendingCount = await initializeArchive(nip, result.invoices);
+	const result = await client.queryInvoiceMetadata(token, new Date(0));
+	const pendingCount = await initializeArchive(nip, result.invoices, result.hwm);
 	return { count: result.invoices.length, pendingCount };
 }
 

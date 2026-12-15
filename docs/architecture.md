@@ -34,11 +34,14 @@ Od 1.01.2027 logowanie tokenem ma zniknąć na rzecz certyfikatu KSeF (podpis XA
 
 ### Faktury
 
-`POST /invoices/query/metadata` z `subjectType: Subject2` (firma jako nabywca) i `dateRange`. Limity: zakres dat najwyżej 3 miesiące; 8 zapytań/s, 16/min i 20/h na podmiot i IP.
+`POST /invoices/query/metadata` z `subjectType: Subject2` (firma jako nabywca). Limity: zakres dat najwyżej 100 dni w UTC (od API 2.7.1, na produkcji od 23.09.2026; wcześniej 3 miesiące, stąd zgłoszenie #1); 8 zapytań/s, 16/min i 20/h na podmiot i IP.
 
-- **[do poprawki]** Stronicowanie: `pageOffset` i `pageSize` (10–250) są parametrami URL. Kod wysyła `pageSize` w treści, a pętlę opiera na nieistniejącym `continuationToken`, więc dostaje tylko 10 najstarszych wyników. Trzeba czytać `hasMore` i `isTruncated`.
-- **[do poprawki]** Pobieranie przyrostowe: kod filtruje po `Issue` od `lastQueryTime`. Dokument MF o pobieraniu przyrostowym zaleca `PermanentStorage` z `permanentStorageHwmDate`.
-- **[do poprawki]** Zakres 90 dni potrafi przekroczyć 3 miesiące kalendarzowe (zgłoszenie #1).
+Pobieranie przyrostowe według dokumentów MF (opis endpointu w OpenAPI i `pobieranie-faktur/hwm.md`, scenariusz „do Teraz”):
+
+- Filtr `dateType: PermanentStorage` (data trwałego zapisu w KSeF), `sortOrder=Asc`, bez `dateRange.to`.
+- Stronicowanie parametrami URL `pageOffset` i `pageSize=250`, dopóki `hasMore`. Przy `isTruncated` (limit 10 000 wyników) zapytanie zaczyna się od nowa od daty ostatniego rekordu.
+- Kolejne zapytanie zaczyna się od `permanentStorageHwmDate` z poprzedniego (`syncCursor`). Faktury powyżej HWM mogą przyjść ponownie i są odrzucane po numerze KSeF.
+- Zakres sięga najwyżej 90 dni wstecz. Pierwsze sprawdzenie po aktualizacji do 1.2.0 nie ma kursora, więc przegląda całe 90 dni i pokazuje faktury pominięte przez dawne zapytanie po dacie wystawienia.
 
 ### Normalizacja faktury
 
@@ -68,7 +71,8 @@ accounts: {
       allSeenIds: string[],                     // deduplikacja, rośnie bez limitu (~40 B na fakturę)
       pendingInvoices: Invoice[],               // „Nowe”, wliczane do plakietki
       recentArchive: Invoice[],                 // „Wcześniejsze”, czas życia 90 dni
-      lastQueryTime: string | null,
+      lastQueryTime: string | null,             // czas ostatniego udanego zapytania
+      syncCursor: string | null,                // HWM, od którego startuje następne zapytanie
     },
   },
 }

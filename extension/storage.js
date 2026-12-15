@@ -11,7 +11,8 @@
  *       pollOffset:      number   – ms offset od pełnej godziny (rozłożenie pollingu)
  *       authState:       { refreshToken, refreshTokenExpiry }
  *       pollState:       { lastPollTime, lastSuccessTime, consecutiveErrors, backoffUntil, needsPin, needsNewToken, lastError }
- *       invoiceState:    { allSeenIds, pendingInvoices, recentArchive, lastQueryTime }
+ *       invoiceState:    { allSeenIds, pendingInvoices, recentArchive, lastQueryTime, syncCursor }
+ *                        syncCursor: PermanentStorage HWM from the last query, where the next one starts
  *     }
  *   }
  *   activeNip:   string | null
@@ -443,9 +444,12 @@ export function normalizeInvoice(raw) {
 
 /**
  * Inicjalizuje stan po onboardingu NIP-a.
+ * @param {string} nip
+ * @param {object[]} rawInvoices
+ * @param {string | null} [syncCursor]  HWM returned by the query
  * @returns {Promise<number>} liczba faktur w pending
  */
-export async function initializeArchive(nip, rawInvoices) {
+export async function initializeArchive(nip, rawInvoices, syncCursor = null) {
 	const cfg = await getConfig();
 	const threshold = cfg.pendingDaysThreshold ?? 'month';
 	const cutoff =
@@ -461,16 +465,12 @@ export async function initializeArchive(nip, rawInvoices) {
 	const pending = normalized.filter((inv) => inv.issueDate && new Date(inv.issueDate) >= cutoff);
 	const older = normalized.filter((inv) => !inv.issueDate || new Date(inv.issueDate) < cutoff);
 
-	const oldestDate =
-		normalized.length > 0
-			? normalized[normalized.length - 1].issueDate || new Date(Date.now() - 90 * 24 * 3_600_000).toISOString()
-			: new Date(Date.now() - 90 * 24 * 3_600_000).toISOString();
-
 	await saveInvoiceState(nip, {
 		allSeenIds: [...new Set(normalized.map((inv) => inv.id))],
 		pendingInvoices: pending,
 		recentArchive: older,
-		lastQueryTime: oldestDate,
+		lastQueryTime: new Date().toISOString(),
+		syncCursor,
 	});
 
 	return pending.length;
@@ -478,9 +478,12 @@ export async function initializeArchive(nip, rawInvoices) {
 
 /**
  * Aktualizuje stan podczas regularnego pollingu.
+ * @param {string} nip
+ * @param {object[]} rawInvoices
+ * @param {string | null} [syncCursor]  HWM returned by the query; null keeps the previous one
  * @returns {Promise<number>} liczba nowych faktur
  */
-export async function updateInvoices(nip, rawInvoices) {
+export async function updateInvoices(nip, rawInvoices, syncCursor = null) {
 	const state = await getInvoiceState(nip);
 	const seenSet = new Set(state.allSeenIds);
 
@@ -499,6 +502,7 @@ export async function updateInvoices(nip, rawInvoices) {
 		pendingInvoices: [...state.pendingInvoices, ...trulyNew],
 		recentArchive: prunedArchive,
 		lastQueryTime: new Date().toISOString(),
+		syncCursor: syncCursor ?? state.syncCursor ?? null,
 	});
 
 	return trulyNew.length;
