@@ -45,13 +45,17 @@ Pobieranie przyrostowe według dokumentów MF (opis endpointu w OpenAPI i `pobie
 
 ### Normalizacja faktury
 
-| Pole w rozszerzeniu | Źródło dziś | Według OpenAPI |
+Pola według `InvoiceMetadata` w OpenAPI, takie same dla JDG i spółek.
+
+| Pole w rozszerzeniu | Pole w API | Uwagi |
 |---|---|---|
-| `id`, `ksefRef` | `ksefNumber` | zgodne |
-| `invoiceNumber` | `invoiceReferenceNumber` | **[do poprawki]** to pole nie istnieje, powinno być `invoiceNumber` |
-| `issueDate` | `invoicingDate` | **[do poprawki]** `invoicingDate` to przyjęcie w KSeF, a data wystawienia to `issueDate` |
-| `sellerName`, `sellerNip` | `seller.name`, `seller.nip` | zgodne |
-| `grossAmount`, `currency` | `grossAmount`, `currency` | zgodne |
+| `id`, `ksefRef` | `ksefNumber` | |
+| `invoiceNumber` | `invoiceNumber` | numer nadany przez wystawcę; do 1.1.1 czytany z nieistniejącego `invoiceReferenceNumber` |
+| `issueDate` | `issueDate` | sama data; do 1.1.1 brana z `invoicingDate` (przyjęcie w KSeF) |
+| `sellerName`, `sellerNip` | `seller.name`, `seller.nip` | `name` może być puste, wtedy „Nieznany wystawca” |
+| `grossAmount`, `currency` | `grossAmount`, `currency` | |
+
+Faktury zapisane przed 1.2.0 dostają poprawny numer i datę, gdy API zwróci je ponownie (pierwsze sprawdzenie po aktualizacji przegląda 90 dni).
 
 ## Dane
 

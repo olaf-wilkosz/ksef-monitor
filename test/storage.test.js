@@ -19,12 +19,12 @@ test('an invoice from the API keeps its KSeF number, seller and amount', () => {
 	assert.equal(inv.currency, 'PLN');
 });
 
-test('the invoice number comes from invoiceNumber, the field the OpenAPI defines', { todo: 'normalizeInvoice reads invoiceReferenceNumber, which the API does not return' }, () => {
+test('the invoice number comes from invoiceNumber, the field the OpenAPI defines', () => {
 	const inv = storage.normalizeInvoice(invoice({ nip: NIP, number: 'FV/7/12/2026' }));
 	assert.equal(inv.invoiceNumber, 'FV/7/12/2026');
 });
 
-test('the invoice date is the issue date, not the date KSeF received it', { todo: 'normalizeInvoice reads invoicingDate' }, () => {
+test('the invoice date is the issue date, not the date KSeF received it', () => {
 	const inv = storage.normalizeInvoice(invoice({ nip: NIP, issueDate: '2026-11-28', invoicingDate: '2026-12-02T08:00:00Z' }));
 	assert.equal(inv.issueDate, '2026-11-28');
 });
@@ -57,4 +57,17 @@ test('a poll stores the HWM as the next start and keeps the old one when the que
 	assert.equal((await storage.getInvoiceState(NIP)).syncCursor, '2026-12-01T10:00:00.000Z');
 	await storage.updateInvoices(NIP, [], null);
 	assert.equal((await storage.getInvoiceState(NIP)).syncCursor, '2026-12-01T10:00:00.000Z');
+});
+
+test('invoices saved before the field fix get their number and issue date on the next poll', async () => {
+	const nip = '5555555555';
+	await storage.addAccount(nip, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Stara', environment: 'production', intervalMs: 3_600_000 });
+	const raw = invoice({ nip, number: 'FV/1/12/2026', issueDate: '2026-11-28', invoicingDate: '2026-12-02T08:00:00Z' });
+	const saved = { ...storage.normalizeInvoice(raw), invoiceNumber: '', issueDate: '2026-12-02T08:00:00Z', fetchedAt: '2026-12-02T09:00:00.000Z' };
+	await storage.saveInvoiceState(nip, { allSeenIds: [saved.id], pendingInvoices: [saved], recentArchive: [], lastQueryTime: null });
+	assert.equal(await storage.updateInvoices(nip, [raw]), 0);
+	const [inv] = (await storage.getInvoiceState(nip)).pendingInvoices;
+	assert.equal(inv.invoiceNumber, 'FV/1/12/2026');
+	assert.equal(inv.issueDate, '2026-11-28');
+	assert.equal(inv.fetchedAt, '2026-12-02T09:00:00.000Z');
 });
