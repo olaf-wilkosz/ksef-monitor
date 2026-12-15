@@ -113,8 +113,8 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 | Limit zapytań o metadane: 8/s, 16/min, 20/h na podmiot i IP | zgodne |
 | `pageSize: 100` w treści zapytania | **niezgodne**: `pageOffset` i `pageSize` (10–250) to parametry URL, a domyślnie przychodzi 10 wyników. Poprawione w 1.2.0 |
 | Pobieranie przyrostowe po dacie wystawienia (`Issue`) | **niezgodne** z dokumentem MF o pobieraniu przyrostowym, który wymaga `PermanentStorage` i HWM. Poprawione w 1.2.0 |
-| Numer faktury w polu `invoiceReferenceNumber` | **niezgodne**: w OpenAPI jest `invoiceNumber`, a `invoiceReferenceNumber` nie istnieje |
-| Data faktury z `invoicingDate` | **niezgodne** z intencją: `invoicingDate` to przyjęcie w KSeF, a data wystawienia to `issueDate` |
+| Numer faktury w polu `invoiceReferenceNumber` | **niezgodne**: w OpenAPI jest `invoiceNumber`, a `invoiceReferenceNumber` nie istnieje. Poprawione w 1.2.0 |
+| Data faktury z `invoicingDate` | **niezgodne** z intencją: `invoicingDate` to przyjęcie w KSeF, a data wystawienia to `issueDate`. Poprawione w 1.2.0 |
 | Zakres dat w zapytaniu najwyżej 3 miesiące (błąd 21405, zgłoszenie #1) | **nieaktualne**: od API 2.7.1 (produkcja 23.09.2026) limit to 100 dni w UTC |
 | Format tokenu `…\|nip-NNNNNNNNNN\|…` | **niepotwierdzone** w dokumentacji, ale ten sam format mają tokeny JDG i spółki |
 | Tokeny działają do 31.12.2026 | **niepotwierdzone** w dokumentacji MF, a potwierdzone przez źródła branżowe |

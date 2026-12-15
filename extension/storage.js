@@ -411,14 +411,12 @@ export async function saveInvoiceState(nip, state) {
 
 /** Normalizuje surowy obiekt faktury z KSeF API.
  *
- * Pola zweryfikowane na produkcji (KSeF API 2.0):
+ * Fields per InvoiceMetadata in the official OpenAPI (the same for every context type):
  *   ID:      ksefNumber
- *   Seller:  seller.name, seller.nip
- *   Numer:   invoiceReferenceNumber
- *   Data:    invoicingDate
- *   Kwota:   grossAmount
- *
- * TODO: zweryfikować pola dla tokenów spółek/pieczęci – możliwy inny schemat seller.
+ *   Seller:  seller.name (nullable), seller.nip
+ *   Numer:   invoiceNumber (assigned by the seller)
+ *   Data:    issueDate (date only; invoicingDate is when KSeF received it)
+ *   Kwota:   grossAmount, currency
  */
 export function normalizeInvoice(raw) {
 	const ref = raw.ksefNumber || '';
@@ -426,8 +424,8 @@ export function normalizeInvoice(raw) {
 	const sellerName = raw.seller?.name || 'Nieznany wystawca';
 	const sellerNip = raw.seller?.nip || '';
 
-	const invoiceNumber = raw.invoiceReferenceNumber || '';
-	const issueDate = raw.invoicingDate || '';
+	const invoiceNumber = raw.invoiceNumber || '';
+	const issueDate = raw.issueDate || '';
 
 	return {
 		id: ref,
@@ -492,14 +490,22 @@ export async function updateInvoices(nip, rawInvoices, syncCursor = null) {
 
 	const newAllIds = [...new Set([...state.allSeenIds, ...normalized.map((inv) => inv.id)])];
 
+	// Invoices saved before 1.2.0 lack the number and carry the receipt date; when the API
+	// returns them again, take the fields from the fresh copy and keep when we first saw them
+	const fresh = new Map(normalized.map((inv) => [inv.id, inv]));
+	const refresh = (inv) => {
+		const update = fresh.get(inv.id);
+		return update ? { ...inv, ...update, fetchedAt: inv.fetchedAt } : inv;
+	};
+
 	const cutoff = Date.now() - ARCHIVE_TTL_MS;
-	const prunedArchive = state.recentArchive.filter(
-		(inv) => new Date(inv.fetchedAt || inv.issueDate || 0).getTime() > cutoff
-	);
+	const prunedArchive = state.recentArchive
+		.filter((inv) => new Date(inv.fetchedAt || inv.issueDate || 0).getTime() > cutoff)
+		.map(refresh);
 
 	await saveInvoiceState(nip, {
 		allSeenIds: newAllIds,
-		pendingInvoices: [...state.pendingInvoices, ...trulyNew],
+		pendingInvoices: [...state.pendingInvoices.map(refresh), ...trulyNew],
 		recentArchive: prunedArchive,
 		lastQueryTime: new Date().toISOString(),
 		syncCursor: syncCursor ?? state.syncCursor ?? null,
