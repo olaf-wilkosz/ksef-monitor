@@ -49,6 +49,7 @@ import {
 	dismissFromArchive,
 	undoDismissArchive,
 } from './storage.js';
+import { showNotification, newInvoicesText } from './notifications.js';
 
 const ALARM_PREFIX = 'ksef-poll-';
 const RESTORE_ALARM = 'ksef-poll-restore';
@@ -634,20 +635,17 @@ async function maybeNotify(count, invoices, companyName) {
 	const config = await getConfig();
 	if (!config.notificationsEnabled) return;
 
-	const noun = count === 1 ? 'nowa faktura' : count < 5 ? 'nowe faktury' : 'nowych faktur';
-	const title = companyName ? `📄 ${companyName}: ${count} ${noun}` : `📄 KSeF: ${count} ${noun}`;
+	const text = newInvoicesText(count);
+	const title = companyName ? `📄 ${companyName}: ${text}` : `📄 KSeF: ${text}`;
 	const items = invoices.slice(0, 4).map((inv) => ({
 		title: truncate(inv.sellerName, 40),
 		message: inv.invoiceNumber || inv.issueDate?.substring(0, 10) || '',
 	}));
 
-	await chrome.notifications.create(`ksef-new-invoices-${Date.now()}`, {
-		type: items.length > 1 ? 'list' : 'basic',
-		iconUrl: 'icons/icon48.png',
+	await showNotification(`ksef-new-invoices-${Date.now()}`, {
 		title,
 		message: items[0]?.title ?? 'Otwórz rozszerzenie, aby zobaczyć',
-		items: items.length > 1 ? items : undefined,
-		requireInteraction: false,
+		items,
 	});
 }
 
@@ -657,22 +655,15 @@ async function maybeNotifyNeedsPin(companyName) {
 	const title = companyName
 		? `🔑 KSeF Monitor (${companyName}): wymagane zalogowanie`
 		: '🔑 KSeF Monitor: wymagane zalogowanie';
-	await chrome.notifications.create(`ksef-needs-pin-${Date.now()}`, {
-		type: 'basic',
-		iconUrl: 'icons/icon48.png',
+	await showNotification(`ksef-needs-pin-${Date.now()}`, {
 		title,
 		message: 'Sesja wygasła. Kliknij ikonę rozszerzenia i wprowadź PIN.',
-		requireInteraction: true,
+		sticky: true,
 	});
 }
 
 async function notifyError(title, message) {
-	await chrome.notifications.create('ksef-error', {
-		type: 'basic',
-		iconUrl: 'icons/icon48.png',
-		title,
-		message,
-	});
+	await showNotification('ksef-error', { title, message });
 }
 
 // ─── Alarm helpers ────────────────────────────────────────────────────────────
