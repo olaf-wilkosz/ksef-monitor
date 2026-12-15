@@ -4,8 +4,10 @@
 import { readFileSync } from 'node:fs';
 
 const BASE = 'https://api.ksef.mf.gov.pl/v2';
-const MONTH_LIMIT = 3;
-const TRUNCATE_AT = 10_000;
+// dateRange limit since API 2.7.1 (production 23.09.2026); it was 3 months before
+const RANGE_LIMIT_DAYS = 100;
+// HWM trails the current time: invoices stored in the last moment may still be written
+const HWM_LAG_MS = 60_000;
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/test-certificate.json', import.meta.url), 'utf8'));
 const fromB64 = (b64) => Uint8Array.from(Buffer.from(b64, 'base64'));
 
@@ -26,12 +28,6 @@ const json = (status, body, headers = {}) =>
 const exception = (status, code, description) =>
 	json(status, { exception: { exceptionDetailList: [{ exceptionCode: code, exceptionDescription: description }], serviceCode: 'test', timestamp: new Date().toISOString() } });
 
-function addMonths(date, months) {
-	const d = new Date(date);
-	d.setUTCMonth(d.getUTCMonth() + months);
-	return d;
-}
-
 const DATE_FIELD = { Issue: 'issueDate', Invoicing: 'invoicingDate', PermanentStorage: 'permanentStorageDate' };
 
 /**
@@ -39,8 +35,9 @@ const DATE_FIELD = { Issue: 'issueDate', Invoicing: 'invoicingDate', PermanentSt
  * @param {string} options.ksefToken  the token the server accepts
  * @param {string} options.nip
  * @param {object[]} [options.invoices]  InvoiceMetadata objects (see invoice())
+ * @param {number} [options.truncateAt]  result cap per filter set; the real one is 10 000
  */
-export function installKsefServer({ ksefToken, nip, invoices = [] }) {
+export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 10_000 }) {
 	const state = {
 		invoices,
 		calls: [],
@@ -120,18 +117,19 @@ export function installKsefServer({ ksefToken, nip, invoices = [] }) {
 			if (!subjectType || !field || !dateRange.from) return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
 			const from = new Date(dateRange.from);
 			const to = dateRange.to ? new Date(dateRange.to) : new Date();
-			if (to > addMonths(from, MONTH_LIMIT)) return exception(400, 21405, "'dateRange' must not exceed 3 months.");
+			if (to - from > RANGE_LIMIT_DAYS * 24 * 3_600_000) return exception(400, 21405, `'dateRange' must not exceed ${RANGE_LIMIT_DAYS} days.`);
 
-			const hwm = new Date().toISOString();
+			const hwm = dateRange.dateType === 'PermanentStorage' ? new Date(Math.min(to.getTime(), Date.now() - HWM_LAG_MS)).toISOString() : null;
 			const matching = state.invoices
 				.filter((inv) => subjectType !== 'Subject2' || inv.buyer.identifier.value === nip)
 				.filter((inv) => new Date(inv[field]) >= from && new Date(inv[field]) <= to)
 				.sort((a, b) => (sortOrder === 'Desc' ? -1 : 1) * (new Date(a[field]) - new Date(b[field])));
-			const reachable = matching.slice(0, TRUNCATE_AT);
+			const reachable = matching.slice(0, truncateAt);
 			const page = reachable.slice(pageOffset, pageOffset + pageSize);
 			return json(200, {
-				hasMore: pageOffset + pageSize < reachable.length,
-				isTruncated: matching.length > TRUNCATE_AT,
+				// Past the cap there are more results, but only a narrower dateRange reaches them
+				hasMore: pageOffset + pageSize < reachable.length || matching.length > truncateAt,
+				isTruncated: matching.length > truncateAt,
 				permanentStorageHwmDate: hwm,
 				invoices: page,
 			});

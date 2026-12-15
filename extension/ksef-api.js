@@ -25,6 +25,14 @@ const BASE_URLS = {
 	test: 'https://api-test.ksef.mf.gov.pl/v2',
 };
 
+// KSeF accepts a dateRange of at most 100 days in UTC (API 2.7.1, production since 23.09.2026;
+// before that 3 months). 90 days keeps a margin and matches the archive window.
+export const MAX_RANGE_DAYS = 90;
+// The largest page the API allows (10–250)
+const PAGE_SIZE = 250;
+// One query stays within the 8/s and 16/min limits; 10 pages of 250 cover any realistic poll
+const MAX_REQUESTS_PER_QUERY = 10;
+
 // ── Klasa błędu ───────────────────────────────────────────────────────────────
 
 export class KSeFError extends Error {
@@ -207,41 +215,58 @@ export class KSeFClient {
 	}
 
 	// 7. Metadane faktur zakupowych (Subject2 = nabywca)
+	//
+	// Incremental download as the MF describes it (OpenAPI for POST /invoices/query/metadata,
+	// ksef-docs pobieranie-faktur/hwm.md, "scenario 2: up to now"): filter by PermanentStorage
+	// date sorted Asc, follow hasMore page by page, and when the 10 000 record cap truncates the
+	// result, restart from the last record's date. The caller keeps the returned HWM and starts
+	// the next query there; invoices above the HWM may come again and are deduplicated by KSeF number.
+	/**
+	 * @param {string} accessToken
+	 * @param {Date} since  start of the range; clamped to MAX_RANGE_DAYS back
+	 * @returns {Promise<{ invoices: object[], totalCount: number, hwm: string | null }>}
+	 */
 	async queryInvoiceMetadata(accessToken, since) {
-		const now = new Date();
-		const threeMonAgo = new Date(now.getTime() - 90 * 24 * 3_600_000);
-		const from = since > threeMonAgo ? since : threeMonAgo;
+		const oldest = new Date(Date.now() - MAX_RANGE_DAYS * 24 * 3_600_000);
+		let from = since > oldest ? since : oldest;
+		let pageOffset = 0;
+		let hwm = null;
+		let lastStored = null;
+		let complete = false;
+		const byNumber = new Map();
 
-		const allInvoices = [];
-		let continuationToken = null;
-		let page = 0;
-
-		do {
-			const body = {
-				subjectType: 'Subject2',
-				dateRange: {
-					from: from.toISOString(),
-					to: now.toISOString(),
-					dateType: 'Issue',
-				},
-				pageSize: 100,
-			};
-			if (continuationToken) body.continuationToken = continuationToken;
-
-			const data = await apiRequest(this.baseUrl, '/invoices/query/metadata', {
+		for (let request = 0; request < MAX_REQUESTS_PER_QUERY; request++) {
+			const params = new URLSearchParams({ sortOrder: 'Asc', pageOffset: String(pageOffset), pageSize: String(PAGE_SIZE) });
+			const data = await apiRequest(this.baseUrl, `/invoices/query/metadata?${params}`, {
 				method: 'POST',
 				headers: { Authorization: 'Bearer ' + accessToken },
-				body,
+				body: {
+					subjectType: 'Subject2',
+					dateRange: { dateType: 'PermanentStorage', from: from.toISOString() },
+				},
 			});
 
-			if (data?.invoices) allInvoices.push(...data.invoices);
-			else if (data?.items) allInvoices.push(...data.items);
+			const invoices = data?.invoices ?? [];
+			for (const inv of invoices) byNumber.set(inv.ksefNumber, inv);
+			hwm = data?.permanentStorageHwmDate ?? hwm;
+			lastStored = invoices.at(-1)?.permanentStorageDate ?? lastStored;
 
-			continuationToken = data?.continuationToken || null;
-			if (++page > 20) break;
-		} while (continuationToken);
+			if (!data?.hasMore || invoices.length === 0) {
+				complete = true;
+				break;
+			}
+			if (data.isTruncated) {
+				from = new Date(invoices.at(-1).permanentStorageDate);
+				pageOffset = 0;
+			} else {
+				pageOffset += PAGE_SIZE;
+			}
+		}
 
-		return { invoices: allInvoices, totalCount: allInvoices.length };
+		// Stopped at the request cap: the next query must resume after the last record, not at the HWM
+		if (!complete) hwm = lastStored;
+		const invoices = [...byNumber.values()];
+		return { invoices, totalCount: invoices.length, hwm };
 	}
 }
 

@@ -51,3 +51,10 @@ test('marking an invoice as noticed moves it to the archive and undo brings it b
 	state = await storage.getInvoiceState(NIP);
 	assert.ok(state.pendingInvoices.some((i) => i.id === id));
 });
+
+test('a poll stores the HWM as the next start and keeps the old one when the query returns none', async () => {
+	await storage.updateInvoices(NIP, [], '2026-12-01T10:00:00.000Z');
+	assert.equal((await storage.getInvoiceState(NIP)).syncCursor, '2026-12-01T10:00:00.000Z');
+	await storage.updateInvoices(NIP, [], null);
+	assert.equal((await storage.getInvoiceState(NIP)).syncCursor, '2026-12-01T10:00:00.000Z');
+});

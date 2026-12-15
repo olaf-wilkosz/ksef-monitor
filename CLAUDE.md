@@ -47,7 +47,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 - The Chrome popup is capped at 600 px height. List and settings heights are computed in `popup.js` from measured constants; update them when paddings change.
 - Firefox throws on unsupported `notifications.create` options (`requireInteraction`). Keep notification calls cross-browser and never let a notification error abort a poll.
 - `chrome.storage.session` needs Chrome 102+ / Firefox 115+. Firefox's minimum in the manifest is 142.
-- KSeF limits the metadata query to 8 requests/s, 16/min and 20/h per context and IP, and to a date range of at most 3 months.
+- KSeF limits the metadata query to 8 requests/s, 16/min and 20/h per context and IP, and to a date range of at most 100 days in UTC (3 months before API 2.7.1). Incremental polling follows the MF HWM guide: PermanentStorage dates, Asc, resume from `permanentStorageHwmDate`.
 - Test browsers:
   - Brave: daily use, unpacked from `extension/`.
   - Chrome: the store build.

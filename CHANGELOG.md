@@ -4,6 +4,13 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+### Poprawione
+
+- Rozszerzenie pobiera wszystkie faktury, a nie tylko pierwszych 10 z każdego sprawdzenia. Przy wielu fakturach część z nich nie pojawiała się w popupie.
+- Faktura wystawiona kilka dni wcześniej, a wysłana do KSeF po ostatnim sprawdzeniu, nie jest już pomijana. Rozszerzenie sprawdza datę zapisu faktury w KSeF zamiast daty wystawienia, tak jak zaleca Ministerstwo Finansów.
+- Po aktualizacji pierwsze sprawdzenie przegląda ostatnie 90 dni i pokazuje jako nowe faktury, które wcześniej zostały pominięte.
+- Błąd „'dateRange' must not exceed 3 months” (#1) nie występuje: KSeF przyjmuje teraz zakres do 100 dni, a rozszerzenie pyta najwyżej o 90.
+
 ### Zmienione
 
 - Ustawienia zapisują się od razu po zmianie, bez przycisku „Zapisz”. Główną akcją w ustawieniach jest „Odśwież archiwum”.
