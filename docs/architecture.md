@@ -6,7 +6,7 @@ Stan na wersję 1.1.1. Znane rozbieżności z dokumentacją MF są oznaczone **[
 
 | Plik | Rola |
 |---|---|
-| `extension/manifest.json` | MV3: uprawnienia `alarms`, `storage`, `notifications`; host `api.ksef.mf.gov.pl`; sekcja `gecko` (id, minimum 142, `data_collection_permissions`) |
+| `extension/manifest.json` | MV3: uprawnienia `alarms`, `idle`, `notifications`, `storage`; host `api.ksef.mf.gov.pl`; sekcja `gecko` (id, minimum 142, `data_collection_permissions`) |
 | `extension/background.js` | Service worker: alarmy per NIP, odpytywanie, łańcuch logowania, plakietka, powiadomienia, obsługa wiadomości z popupu i kreatora |
 | `extension/ksef-api.js` | Klient KSeF API 2.0: logowanie tokenem, odświeżanie sesji, zapytanie o metadane faktur |
 | `extension/storage.js` | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze” |
@@ -118,7 +118,7 @@ HTTP 450 (token unieważniony) czyści stan logowania i ustawia `needsNewToken` 
 | Widok | Kiedy |
 |---|---|
 | `viewSetup` | brak NIP-ów |
-| `viewPin` | `needsPin` albo blokada UI (dziś: 4 h od ostatniego udanego odpytania) |
+| `viewPin` | `needsPin` („Sesja wygasła”) albo blokada listy („Lista faktur jest zablokowana”): brak `contentUnlocked` w `storage.session` |
 | `viewNewToken` | token unieważniony (HTTP 450) |
 | `viewMain` | lista faktur aktywnego NIP-u, przełącznik NIP-ów od 2 kont |
 | `viewSettings` | NIP-y, interwał, próg „Nowe”, powiadomienia; zapis od razu po zmianie |

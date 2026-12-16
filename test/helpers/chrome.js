@@ -47,6 +47,7 @@ export function installChrome({ firefox = false } = {}) {
 		badge: { text: '', color: null },
 		notifications: [],
 		alarms: new Map(),
+		idleInterval: null,
 		windowsCreated: [],
 	};
 
@@ -67,6 +68,11 @@ export function installChrome({ firefox = false } = {}) {
 			get: async (name) => (state.alarms.has(name) ? { name, ...state.alarms.get(name) } : undefined),
 			getAll: async () => [...state.alarms].map(([name, info]) => ({ name, ...info })),
 			onAlarm: on('alarm'),
+		},
+		idle: {
+			setDetectionInterval: (seconds) => void (state.idleInterval = seconds),
+			queryState: async () => 'active',
+			onStateChanged: on('idle'),
 		},
 		action: {
 			setBadgeText: async ({ text }) => void (state.badge.text = text),

@@ -18,6 +18,10 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - Błąd „'dateRange' must not exceed 3 months” (#1) nie występuje: KSeF przyjmuje teraz zakres do 100 dni i tyle rozszerzenie pobiera.
 - Nazwa firmy znów uzupełnia się sama przy dodawaniu NIP-u. Ministerstwo Finansów przeniosło Białą Listę pod nowy adres i wyłączyło stary. Rozszerzenie nie potrzebuje już do tego osobnego uprawnienia.
 
+### Dodane
+
+- Lista faktur blokuje się PIN-em, gdy komputer jest bezczynny przez 30 minut (w ustawieniach do wyboru 15 minut, 30 minut, 1 godzina lub 4 godziny), po zablokowaniu ekranu (Chrome) i po zamknięciu przeglądarki. Licznik na ikonie i sprawdzanie faktur działają bez PIN-u. Powiadomienie przy zablokowanej liście podaje samą liczbę nowych faktur. Wymaga uprawnienia `idle`, przeglądarka nie pyta o nie osobno.
+
 ### Zmienione
 
 - Ustawienia zapisują się od razu po zmianie, bez przycisku „Zapisz”. Główną akcją w ustawieniach jest „Odśwież archiwum”.

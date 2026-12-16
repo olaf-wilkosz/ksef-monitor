@@ -1099,8 +1099,8 @@
 		<!-- VIEW: PIN -->
 		<div class="view" id="viewPin">
 			<div class="pin-wrap">
-				<div class="pin-title">🔑 Sesja wygasła</div>
-				<div class="pin-hint">Wprowadź PIN, aby ponownie odszyfrować token KSeF.</div>
+				<div class="pin-title" id="pinTitle">🔑 Sesja wygasła</div>
+				<div class="pin-hint" id="pinHint">Wpisz PIN, aby ponownie połączyć się z KSeF.</div>
 				<div class="pin-controls">
 					<div class="otp-row" role="group" aria-labelledby="pinGroupLabel">
 						<span id="pinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
@@ -1329,7 +1329,7 @@
 				<div class="setting-row">
 					<span class="setting-label"
 						>Interwał sprawdzania
-						<span class="setting-sub">Minimum: 1 godzina (limit Chrome)</span>
+						<span class="setting-sub">Działa w tle, bez PIN-u</span>
 					</span>
 					<select class="setting-select" id="selectInterval" aria-label="Interwał sprawdzania">
 						<option value="60">Co 1 godzinę</option>
@@ -1344,13 +1344,28 @@
 				<div class="setting-row">
 					<span class="setting-label"
 						>Nowe przez ostatnie
-						<span class="setting-sub">Faktury starsze trafiają do "Wcześniejszych"</span>
+						<span class="setting-sub">Starsze są we „Wcześniejszych”</span>
 					</span>
 					<select class="setting-select" id="selectPendingDays" aria-label="Próg nowych faktur">
 						<option value="month">Bieżący miesiąc</option>
 						<option value="7">7 dni</option>
 						<option value="14">14 dni</option>
 						<option value="30">30 dni</option>
+					</select>
+				</div>
+
+				<hr class="sep" />
+				<div class="section-title">Prywatność</div>
+				<div class="setting-row">
+					<span class="setting-label"
+						>Blokuj listę PIN-em
+						<span class="setting-sub">Po bezczynności komputera</span>
+					</span>
+					<select class="setting-select" id="selectLockAfter" aria-label="Blokuj listę PIN-em po bezczynności">
+						<option value="15">15 minut</option>
+						<option value="30">30 minut</option>
+						<option value="60">1 godzina</option>
+						<option value="240">4 godziny</option>
 					</select>
 				</div>
 

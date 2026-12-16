@@ -13,7 +13,7 @@
 			}
 		}
 	},
-	"permissions": ["alarms", "storage", "notifications"],
+	"permissions": ["alarms", "idle", "notifications", "storage"],
 	"host_permissions": ["https://api.ksef.mf.gov.pl/*"],
 	"background": {
 		"service_worker": "background.js",

@@ -48,6 +48,9 @@ import {
 	markAllNoticed,
 	dismissFromArchive,
 	undoDismissArchive,
+	isContentUnlocked,
+	unlockContent,
+	lockContent,
 } from './storage.js';
 import { showNotification, newInvoicesText } from './notifications.js';
 
@@ -76,7 +79,23 @@ chrome.runtime.onStartup.addListener(async () => {
 (async () => {
 	await migrateToMultiNip();
 	await setupAlarms();
+	await applyLockInterval();
 })();
+
+// ─── Blokada treści ───────────────────────────────────────────────────────────
+
+const DEFAULT_LOCK_AFTER_MINUTES = 30;
+
+// "idle": no mouse or keyboard input for the configured time, in any program.
+// "locked": the screen was locked (Chrome only; Firefox does not report it).
+chrome.idle.onStateChanged.addListener(async (state) => {
+	if (state !== 'active') await lockContent();
+});
+
+async function applyLockInterval() {
+	const { lockAfterMinutes = DEFAULT_LOCK_AFTER_MINUTES } = await getConfig();
+	chrome.idle.setDetectionInterval(lockAfterMinutes * 60);
+}
 
 // ─── Alarm helpers ────────────────────────────────────────────────────────────
 
@@ -249,9 +268,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				}
 
 				case 'UPDATE_INTERVAL': {
-					const cfg = await getConfig();
-					cfg.pollIntervalMinutes = message.minutes;
-					await saveConfig(cfg);
+					// Sent after every settings change; the config itself is already saved by the popup
+					await applyLockInterval();
+					if (!message.intervalChanged) {
+						sendResponse({ ok: true });
+						break;
+					}
 					// Przelicz alarmy dla wszystkich NIP-ów
 					const nips = await getNipList();
 					for (const nip of nips) {
@@ -314,6 +336,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						break;
 					}
 					await saveEncryptedToken(nip, await encryptToken(newKsefToken, tokenPin));
+					await unlockContent();
 					const ps = await getPollState(nip);
 					await savePollState(nip, { ...ps, needsNewToken: false, needsPin: false });
 					sendResponse({ ok: true });
@@ -556,6 +579,7 @@ async function loginWithToken(nip, ksefToken) {
 // A PIN entry renews the session when less than this is left of its 7 days, so a user who
 // enters the PIN at least every few days never sees the session run out
 const RENEW_SESSION_BELOW_MS = 6 * 24 * 3_600_000;
+const MIN_POLL_GAP_MS = 15 * 60_000;
 
 /**
  * One PIN covers every NIP. Decrypts each KSeF token, keeps it in session memory so polling
@@ -575,13 +599,15 @@ async function unlock(pin) {
 		}
 	}
 	if (tokens.size === 0) return { ok: false, code: 'INVALID_PIN' };
+	await unlockContent();
 
 	for (const [nip, ksefToken] of tokens) {
 		await saveKsefTokenPlain(nip, ksefToken);
 		const auth = await getAuthState(nip);
 		const ps = await getPollState(nip);
 		const sessionLeft = (auth.refreshTokenExpiry ?? 0) - Date.now();
-		if (ps.needsPin || !auth.refreshToken || sessionLeft < RENEW_SESSION_BELOW_MS) {
+		const renewed = ps.needsPin || !auth.refreshToken || sessionLeft < RENEW_SESSION_BELOW_MS;
+		if (renewed) {
 			try {
 				await loginWithToken(nip, ksefToken);
 			} catch (err) {
@@ -594,6 +620,9 @@ async function unlock(pin) {
 				continue;
 			}
 		}
+		// The list is unlocked many times a day; KSeF recommends at least 15 minutes between queries
+		const sinceSuccess = Date.now() - (Date.parse(ps.lastSuccessTime) || 0);
+		if (!renewed && sinceSuccess < MIN_POLL_GAP_MS) continue;
 		await savePollState(nip, { ...(await getPollState(nip)), needsPin: false, backoffUntil: null });
 		await runPoll(nip);
 	}
@@ -643,6 +672,7 @@ async function testConnection(nip, pin) {
 	if (!encrypted) throw new Error('Brak zapisanego tokenu.');
 
 	const ksefToken = await decryptToken(encrypted, pin);
+	await unlockContent();
 	const accessToken = await loginWithToken(nip, ksefToken);
 
 	const client = new KSeFClient(account.environment);
@@ -712,12 +742,18 @@ async function maybeNotify(count, invoices, companyName) {
 
 	const text = newInvoicesText(count);
 	const title = companyName ? `📄 ${companyName}: ${text}` : `📄 KSeF: ${text}`;
+	const id = `ksef-new-invoices-${Date.now()}`;
+	// Behind the lock the user learns that invoices came, not from whom
+	if (!(await isContentUnlocked())) {
+		await showNotification(id, { title, message: 'Otwórz rozszerzenie i wpisz PIN, żeby zobaczyć szczegóły.' });
+		return;
+	}
 	const items = invoices.slice(0, 4).map((inv) => ({
 		title: truncate(inv.sellerName, 40),
 		message: inv.invoiceNumber || inv.issueDate?.substring(0, 10) || '',
 	}));
 
-	await showNotification(`ksef-new-invoices-${Date.now()}`, {
+	await showNotification(id, {
 		title,
 		message: items[0]?.title ?? 'Otwórz rozszerzenie, aby zobaczyć',
 		items,

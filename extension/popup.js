@@ -15,6 +15,7 @@
 let config = {};
 let accounts = []; // [{ nip, companyName, environment, pendingCount, pollState }]
 let activeNip = null;
+let contentLocked = true;
 
 // Skróty do danych aktywnego konta
 const activeAccount = () => accounts.find((a) => a.nip === activeNip) ?? null;
@@ -29,6 +30,12 @@ let toastBulkSnapshot = null;
 
 // Reaguj na zmiany storage gdy popup jest otwarty
 chrome.storage.onChanged.addListener(async (changes, area) => {
+	// The computer went idle or its screen was locked while the popup was open
+	if (area === 'session' && changes.contentUnlocked && !changes.contentUnlocked.newValue) {
+		contentLocked = true;
+		determineAndShowView();
+		return;
+	}
 	if (area !== 'local') return;
 	if (!changes.accounts) return;
 
@@ -87,6 +94,8 @@ window.addEventListener('focus', async () => {
 });
 
 async function loadState() {
+	contentLocked = !(await chrome.storage.session.get('contentUnlocked')).contentUnlocked;
+
 	// Globalna konfiguracja
 	const cfgResult = await chrome.storage.local.get('config');
 	config = cfgResult.config ?? {
@@ -129,9 +138,8 @@ async function loadState() {
 
 // ─── Routing ──────────────────────────────────────────────────────────────────
 
-// UI-lock (nie crypto-lock): po 4h bezczynności popup wymaga PIN zanim pokaże dane.
-// Background nadal polluje przez refresh token; PIN sprawdza tło komunikatem UNLOCK.
-const PIN_TIMEOUT_MS = 4 * 60 * 60 * 1000;
+// The list locks after the computer has been idle, its screen was locked (Chrome) or the browser
+// was closed. The background sets the lock and goes on polling; UNLOCK checks the PIN there.
 
 function determineAndShowView() {
 	if (accounts.length === 0) {
@@ -145,14 +153,7 @@ function determineAndShowView() {
 		showView('viewNewToken');
 		return;
 	}
-	if (ps.needsPin) {
-		showView('viewPin');
-		return;
-	}
-
-	// Nieaktywność > 4h → wymagaj PIN zanim pokażemy dane
-	const lastSuccess = ps.lastSuccessTime ? new Date(ps.lastSuccessTime).getTime() : 0;
-	if (lastSuccess && Date.now() - lastSuccess > PIN_TIMEOUT_MS) {
+	if (ps.needsPin || contentLocked) {
 		showView('viewPin');
 		return;
 	}
@@ -160,7 +161,7 @@ function determineAndShowView() {
 	// accessToken jest w session storage – sprawdzamy tylko refreshToken
 	const authState = activeAccount()?.authState ?? {};
 	const validRefresh = authState.refreshToken && authState.refreshTokenExpiry > Date.now() + 30_000;
-	if (!validRefresh && !lastSuccess) {
+	if (!validRefresh && !ps.lastSuccessTime) {
 		showView('viewPin');
 		return;
 	}
@@ -168,7 +169,18 @@ function determineAndShowView() {
 	renderMainView();
 }
 
+/** The PIN view serves two cases: an ended KSeF session and a list that is only locked. */
+function renderPinView() {
+	const ended = Boolean(activePollState().needsPin);
+	document.getElementById('pinTitle').textContent = ended ? '🔑 Sesja wygasła' : '🔒 Lista faktur jest zablokowana';
+	document.getElementById('pinHint').textContent = ended
+		? 'Wpisz PIN, aby ponownie połączyć się z KSeF.'
+		: 'Wpisz PIN, aby zobaczyć faktury. Nowe faktury sprawdzają się cały czas.';
+	document.getElementById('btnPinConfirm').textContent = ended ? 'Zaloguj ponownie' : 'Odblokuj';
+}
+
 function showView(id) {
+	if (id === 'viewPin') renderPinView();
 	document.querySelectorAll('.view').forEach((v) => {
 		v.classList.remove('active');
 		v.inert = true;
@@ -802,6 +814,7 @@ function bindEvents() {
 	document.getElementById('btnSettings').addEventListener('click', showSettingsView);
 	document.getElementById('selectInterval').addEventListener('change', autoSaveConfig);
 	document.getElementById('selectPendingDays').addEventListener('change', autoSaveConfig);
+	document.getElementById('selectLockAfter').addEventListener('change', autoSaveConfig);
 	document.getElementById('toggleNotifications').addEventListener('change', autoSaveConfig);
 	document.getElementById('btnBackFromSettings').addEventListener('click', async () => {
 		await loadState();
@@ -1000,8 +1013,10 @@ async function handlePinConfirm() {
 			await chrome.storage.local.remove('pinLockout');
 			clearPinBoxes(['pinBox0', 'pinBox1', 'pinBox2', 'pinBox3']);
 			await loadState();
-			renderMainView();
 			determineAndShowView();
+			if (activePollState().needsPin) {
+				setPinError(errEl, 'PIN jest poprawny, ale nie udało się połączyć z KSeF. Spróbuj za chwilę.');
+			}
 		} else if (response?.code === 'INVALID_PIN') {
 			const attempts = (lockout.attempts ?? 0) + 1;
 			const lockedUntil = attempts >= PIN_MAX_ATTEMPTS ? Date.now() + PIN_LOCKOUT_MS : null;
@@ -1019,7 +1034,7 @@ async function handlePinConfirm() {
 		setPinError(errEl, 'Błąd połączenia: ' + err.message);
 	} finally {
 		btn.disabled = false;
-		btn.textContent = 'Zaloguj ponownie';
+		renderPinView();
 	}
 }
 
@@ -1156,6 +1171,7 @@ async function handleReinitArchive() {
 function showSettingsView() {
 	document.getElementById('selectInterval').value = String(config.pollIntervalMinutes ?? 60);
 	document.getElementById('selectPendingDays').value = String(config.pendingDaysThreshold ?? 'month');
+	document.getElementById('selectLockAfter').value = String(config.lockAfterMinutes ?? 30);
 	document.getElementById('toggleNotifications').checked = !!config.notificationsEnabled;
 	renderNipList();
 
@@ -1262,14 +1278,19 @@ function renderNipList() {
 }
 
 async function autoSaveConfig() {
+	const previousInterval = config.pollIntervalMinutes;
 	config.pollIntervalMinutes = parseInt(document.getElementById('selectInterval').value, 10);
 	config.pendingDaysThreshold = (() => {
 		const v = document.getElementById('selectPendingDays').value;
 		return v === 'month' ? 'month' : parseInt(v, 10);
 	})();
+	config.lockAfterMinutes = parseInt(document.getElementById('selectLockAfter').value, 10);
 	config.notificationsEnabled = document.getElementById('toggleNotifications').checked;
 	await chrome.storage.local.set({ config });
-	await chrome.runtime.sendMessage({ type: 'UPDATE_INTERVAL', minutes: config.pollIntervalMinutes });
+	await chrome.runtime.sendMessage({
+		type: 'UPDATE_INTERVAL',
+		intervalChanged: config.pollIntervalMinutes !== previousInterval,
+	});
 }
 
 async function handleRemoveNip(nip) {
