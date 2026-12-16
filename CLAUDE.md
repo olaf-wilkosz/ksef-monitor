@@ -10,6 +10,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
   - `storage.js`: storage schema and migrations.
   - `crypto-utils.js`: AES-GCM, PBKDF2 and RSA-OAEP.
   - `notifications.js`: cross-browser notifications that never throw.
+  - `company-lookup.js`: company name from the White List (VAT taxpayers register), used only in onboarding.
   - `popup.*`: the popup UI.
   - `onboarding.*`: setup wizard opened in its own window.
 - `scripts/build.mjs`: builds `dist/chrome` and `dist/firefox` plus both zips. The Firefox background is bundled by esbuild into one classic script (event page). Zen/Firefox loads `dist/firefox/manifest.json`.
@@ -41,7 +42,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 - **Security stance** (agreed with the maintainer):
   - A 4-digit PIN protects the invoice list from casual viewing on a private computer; it is not meant to stop someone with access to the browser profile.
   - The new-invoice badge must keep working regardless of the PIN; only the list content sits behind it.
-  - Privacy claims in README, the policy and the store listings must match what the code does, including the White List lookup at `wl-api.mf.gov.pl`.
+  - Privacy claims in README, the policy and the store listings must match what the code does, including the White List lookup at `wykazpodatnikowvat.mf.gov.pl`.
 
 ## Gotchas
 

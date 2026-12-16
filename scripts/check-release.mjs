@@ -18,7 +18,7 @@ const tag = process.argv[2];
 
 // Changing these is a decision: the privacy policy, the store privacy tabs and docs/release.md must follow
 const ALLOWED_PERMISSIONS = ['alarms', 'notifications', 'storage'];
-const ALLOWED_HOSTS = ['https://api.ksef.mf.gov.pl/*', 'https://wl-api.mf.gov.pl/*'];
+const ALLOWED_HOSTS = ['https://api.ksef.mf.gov.pl/*'];
 
 const problems = [];
 const check = (ok, message) => ok || problems.push(message);

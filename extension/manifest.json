@@ -14,7 +14,7 @@
 		}
 	},
 	"permissions": ["alarms", "storage", "notifications"],
-	"host_permissions": ["https://api.ksef.mf.gov.pl/*", "https://wl-api.mf.gov.pl/*"],
+	"host_permissions": ["https://api.ksef.mf.gov.pl/*"],
 	"background": {
 		"service_worker": "background.js",
 		"type": "module"

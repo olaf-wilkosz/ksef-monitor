@@ -26,8 +26,8 @@ const BASE_URLS = {
 };
 
 // KSeF accepts a dateRange of at most 100 days in UTC (API 2.7.1, production since 23.09.2026;
-// before that 3 months). 90 days keeps a margin and matches the archive window.
-export const MAX_RANGE_DAYS = 90;
+// before that 3 months). The hour of margin covers a computer clock that runs behind.
+export const MAX_RANGE_MS = 100 * 24 * 3_600_000 - 3_600_000;
 // The largest page the API allows (10–250)
 const PAGE_SIZE = 250;
 // One query stays within the 8/s and 16/min limits; 10 pages of 250 cover any realistic poll
@@ -229,11 +229,11 @@ export class KSeFClient {
 	// the next query there; invoices above the HWM may come again and are deduplicated by KSeF number.
 	/**
 	 * @param {string} accessToken
-	 * @param {Date} since  start of the range; clamped to MAX_RANGE_DAYS back
+	 * @param {Date} since  start of the range; clamped to MAX_RANGE_MS back
 	 * @returns {Promise<{ invoices: object[], totalCount: number, hwm: string | null }>}
 	 */
 	async queryInvoiceMetadata(accessToken, since) {
-		const oldest = new Date(Date.now() - MAX_RANGE_DAYS * 24 * 3_600_000);
+		const oldest = new Date(Date.now() - MAX_RANGE_MS);
 		let from = since > oldest ? since : oldest;
 		let pageOffset = 0;
 		let hwm = null;

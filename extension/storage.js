@@ -40,7 +40,7 @@ const KEYS = {
 	_INVOICE_STATE: 'invoiceState',
 };
 
-const ARCHIVE_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 dni
+const ARCHIVE_TTL_MS = 100 * 24 * 60 * 60 * 1000; // as far back as KSeF lets one query reach
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
 

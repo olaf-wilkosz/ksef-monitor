@@ -8,7 +8,7 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 
 - Rozszerzenie **powiadamia o fakturach zakupowych**, a nie jest archiwum ani menedżerem zadań. Nie ma statusów typu „do zapłaty”, podglądu XML ani faktur sprzedażowych (2026-03-02, 2026-03-29).
 - Pobierane są tylko faktury, w których firma jest nabywcą (`Subject2`). Pomijane są faktury sprzedażowe, wystawione przez inne podmioty i takie, w których firma jest podmiotem upoważnionym (2026-03-29).
-- **Zakres pobierania jest ograniczony do ostatnich ~3 miesięcy.** To świadoma decyzja: monitor, nie archiwum, i mały rozmiar danych. Ustawienie „Nowe przez ostatnie” decyduje tylko o tym, do której grupy trafia faktura, a nie o zakresie pobierania (2026-03-04, 2026-04-21).
+- **Zakres pobierania to 100 dni, czyli maksimum, na które pozwala API.** Wcześniej ok. 3 miesiące, zmiana razem z limitem MF (2026-12-16). To świadoma decyzja: monitor, nie archiwum, i mały rozmiar danych. Ustawienie „Nowe przez ostatnie” decyduje tylko o tym, do której grupy trafia faktura, a nie o zakresie pobierania (2026-03-04, 2026-04-21).
 - Domyślnie rozszerzenie sprawdza KSeF co godzinę (`chrome.alarms`). MF zaleca odstęp co najmniej 15 minut na podmiot (2026-03-02).
 - Obsługiwane jest tylko środowisko produkcyjne. Środowiska demo i test są dla integratorów, a nie dla podatników. Wybór środowiska usunięto z UI (2026-04-19), a uprawnienia do tych hostów z manifestu (2026-04-20).
 - Wydajemy wtedy, gdy działa, a nie gdy jest perfekcyjne. Przed sklepem odbywa się beta wśród znajomych (2026-03-04).
@@ -47,7 +47,7 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
   2. test połączenia, potem PIN,
   3. pobranie faktur i podsumowanie.
 - NIP jest odczytywany z tokenu, bo token zawsze jest powiązany z NIP-em. Ręczne pole NIP usunięto (2026-03-07).
-- Nazwa firmy przychodzi z Białej Listy (`wl-api.mf.gov.pl`) i jest opcjonalna, bo usługa bywa niedostępna. Dla JDG zwraca imię i nazwisko właściciela, więc nazwę można edytować (2026-03-06/11).
+- Nazwa firmy przychodzi z Białej Listy (`wykazpodatnikowvat.mf.gov.pl`; stary adres `wl-api.mf.gov.pl` MF wyłączyło 1.12.2026) i jest opcjonalna, bo usługa bywa niedostępna. Dla JDG zwraca imię i nazwisko właściciela, więc nazwę można edytować (2026-03-06/11).
 - `openPopup()` po onboardingu nie działa, bo brakuje gestu użytkownika. Zamiast tego jest podpowiedź na ostatnim ekranie (2026-03-07).
 - Powiadomienia są domyślnie wyłączone. Włącza się je na końcu onboardingu. Uprawnienie jest w manifeście, więc przeglądarka nie pyta osobno (2026-03-13).
 
