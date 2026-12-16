@@ -17,7 +17,7 @@ const changelog = read('CHANGELOG.md');
 const tag = process.argv[2];
 
 // Changing these is a decision: the privacy policy, the store privacy tabs and docs/release.md must follow
-const ALLOWED_PERMISSIONS = ['alarms', 'notifications', 'storage'];
+const ALLOWED_PERMISSIONS = ['alarms', 'idle', 'notifications', 'storage'];
 const ALLOWED_HOSTS = ['https://api.ksef.mf.gov.pl/*'];
 
 const problems = [];

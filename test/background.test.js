@@ -76,3 +76,45 @@ test('when the session has ended the badge says PIN, and the PIN starts a new 7-
 	assert.ok((await storage.getAuthState(NIP)).refreshTokenExpiry > Date.now() + 6 * 24 * HOUR);
 	assert.equal(chrome.badge.text, '1');
 });
+
+test('an idle computer, a locked screen and a browser restart lock the list, but not polling or the badge', async () => {
+	for (const lock of [() => chrome.listeners.idle('idle'), () => chrome.listeners.idle('locked'), restartBrowser]) {
+		await send({ type: 'UNLOCK', pin: PIN });
+		assert.equal(await storage.isContentUnlocked(), true);
+		await lock();
+		assert.equal(await storage.isContentUnlocked(), false);
+	}
+	await chrome.listeners.idle('active');
+	assert.equal(await storage.isContentUnlocked(), false, 'coming back does not unlock');
+
+	server.invoices.push(invoice({ nip: NIP, sellerName: 'Tajny Dostawca', invoicingDate: new Date().toISOString() }));
+	await poll();
+	assert.equal(chrome.badge.text, '2');
+});
+
+test('a notification names the seller only while the list is unlocked', async () => {
+	const last = () => JSON.stringify(chrome.notifications.filter((n) => n.id.startsWith('ksef-new-invoices')).at(-1));
+	assert.match(last(), /1 nowa faktura/);
+	assert.doesNotMatch(last(), /Tajny Dostawca/);
+
+	await send({ type: 'UNLOCK', pin: PIN });
+	server.invoices.push(invoice({ nip: NIP, sellerName: 'Jawny Dostawca', invoicingDate: new Date().toISOString() }));
+	await poll();
+	assert.match(last(), /Jawny Dostawca/);
+});
+
+test('unlocking again within 15 minutes does not query KSeF', async () => {
+	const queries = () => server.calls.filter((c) => c.path === '/invoices/query/metadata').length;
+	const before = queries();
+	await send({ type: 'UNLOCK', pin: PIN });
+	assert.equal(queries(), before);
+});
+
+test('the lock time comes from the settings and changing it does not restart the poll alarm', async () => {
+	assert.equal(chrome.idleInterval, 30 * 60);
+	const alarm = chrome.alarms.get(`ksef-poll-${NIP}`);
+	await storage.saveConfig({ ...(await storage.getConfig()), lockAfterMinutes: 15 });
+	await send({ type: 'UPDATE_INTERVAL', intervalChanged: false });
+	assert.equal(chrome.idleInterval, 15 * 60);
+	assert.equal(chrome.alarms.get(`ksef-poll-${NIP}`), alarm);
+});

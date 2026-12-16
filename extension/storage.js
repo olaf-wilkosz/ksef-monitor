@@ -16,7 +16,7 @@
  *     }
  *   }
  *   activeNip:   string | null
- *   config:      { pollIntervalMinutes, notificationsEnabled, pendingDaysThreshold }
+ *   config:      { pollIntervalMinutes, notificationsEnabled, pendingDaysThreshold, lockAfterMinutes }
  *   pinLockout:  { attempts, lockedUntil }
  *   errorLog:    Array<{ time, code, message }>
  *   archiveUndoBuffer: { nip, invoice } | null
@@ -225,6 +225,22 @@ export async function getConfig() {
 }
 export async function saveConfig(config) {
 	await set(KEYS.CONFIG, config);
+}
+
+// ─── Blokada treści ───────────────────────────────────────────────────────────
+
+// Session storage, so closing the browser locks the list too. Only the popup content is
+// behind the lock; polling and the badge never depend on it.
+const CONTENT_UNLOCKED = 'contentUnlocked';
+
+export async function isContentUnlocked() {
+	return Boolean((await chrome.storage.session.get(CONTENT_UNLOCKED))[CONTENT_UNLOCKED]);
+}
+export async function unlockContent() {
+	await chrome.storage.session.set({ [CONTENT_UNLOCKED]: true });
+}
+export async function lockContent() {
+	await chrome.storage.session.remove(CONTENT_UNLOCKED);
 }
 
 // ─── Token KSeF (per NIP) ─────────────────────────────────────────────────────

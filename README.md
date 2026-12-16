@@ -106,6 +106,7 @@ Otwórz rozszerzenie → ikona ⚙️ w prawym górnym rogu.
 | Podpięte NIP-y       | Lista kont; edycja nazwy firmy, dodawanie i usuwanie NIP-ów |
 | Interwał sprawdzania | Co ile godzin rozszerzenie odpytuje KSeF (min. 1h)          |
 | Nowe przez ostatnie  | Faktury młodsze niż X dni trafiają do sekcji „Nowe"         |
+| Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u         |
 | Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze   |
 | Odśwież archiwum     | Pobiera faktury od nowa (np. po przerwie)                   |
 
