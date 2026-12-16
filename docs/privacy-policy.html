@@ -42,7 +42,7 @@
 	</head>
 	<body>
 		<h1>Polityka prywatności – KSeF Monitor</h1>
-		<p class="meta">Ostatnia aktualizacja: marzec 2026</p>
+		<p class="meta">Ostatnia aktualizacja: 16 grudnia 2026</p>
 
 		<p>
 			KSeF Monitor to rozszerzenie przeglądarki do monitorowania faktur zakupowych w Krajowym Systemie e-Faktur.
@@ -51,37 +51,56 @@
 
 		<h2>1. Jakie dane są przechowywane</h2>
 		<p>
-			Wszystkie dane przechowywane są wyłącznie lokalnie w pamięci przeglądarki użytkownika
-			(<code>browser.storage.local</code>). Nie są wysyłane do żadnych zewnętrznych serwerów poza KSeF API
-			Ministerstwa Finansów.
+			Dane są przechowywane wyłącznie lokalnie, w profilu przeglądarki użytkownika
+			(<code>storage.local</code>), a część tylko w pamięci do zamknięcia przeglądarki
+			(<code>storage.session</code>). Twórca rozszerzenia nie ma do nich dostępu.
 		</p>
 		<ul>
 			<li>
-				<strong>Token KSeF</strong> – zaszyfrowany algorytmem AES-256-GCM. Klucz szyfrowania pochodzi z PIN-u
-				ustawionego przez użytkownika i nie jest nigdzie przechowywany.
+				<strong>Token KSeF</strong> – zapisany na dysku w postaci zaszyfrowanej algorytmem AES-256-GCM. Klucz
+				szyfrowania pochodzi z PIN-u ustawionego przez użytkownika; ani PIN, ani klucz nie są zapisywane. Po
+				wpisaniu PIN-u odszyfrowany token pozostaje w pamięci do zamknięcia przeglądarki, żeby rozszerzenie
+				mogło samo odnowić połączenie z KSeF.
+			</li>
+			<li>
+				<strong>Tokeny sesji KSeF</strong> – wydawane przez KSeF po zalogowaniu. Token dostępowy (ok. 15 minut)
+				jest tylko w pamięci. Token odświeżania (do 7 dni) jest zapisany lokalnie bez szyfrowania, bo dzięki
+				niemu faktury sprawdzają się po ponownym uruchomieniu przeglądarki bez wpisywania PIN-u.
 			</li>
 			<li>
 				<strong>Metadane faktur</strong> – numer faktury, data, nazwa i NIP wystawcy, kwota brutto, waluta.
-				Pobierane z KSeF API i przechowywane lokalnie jako lista do wyświetlenia.
+				Pobierane z KSeF API i przechowywane lokalnie, bez szyfrowania, jako lista do wyświetlenia. Przejrzane
+				faktury znikają z niej po ok. 3 miesiącach; numery KSeF już widzianych faktur zostają, żeby nie
+				zgłaszać ich ponownie. Treść faktur nie jest pobierana.
 			</li>
 			<li>
-				<strong>Konfiguracja</strong> – NIP firmy, wybrane środowisko KSeF, interwał sprawdzania, preferencje
-				powiadomień.
+				<strong>Konfiguracja</strong> – NIP i nazwa firmy, interwał sprawdzania, preferencje powiadomień i
+				blokady listy.
 			</li>
 			<li>
 				<strong>Log błędów</strong> – ostatnie 50 komunikatów błędów technicznych (kody i opisy). Służy
 				wyłącznie do diagnostyki przez użytkownika.
 			</li>
 		</ul>
+		<p>
+			PIN chroni listę faktur przed przypadkowym podglądem na komputerze użytkownika. Nie zabezpiecza danych
+			przed osobą lub programem, które mają dostęp do profilu przeglądarki na tym komputerze.
+		</p>
 
 		<h2>2. Z jakimi serwerami komunikuje się rozszerzenie</h2>
-		<p>Rozszerzenie komunikuje się wyłącznie z oficjalnym KSeF API Ministerstwa Finansów:</p>
+		<p>Rozszerzenie komunikuje się wyłącznie z dwoma serwerami Ministerstwa Finansów:</p>
 		<ul>
-			<li><code>https://api.ksef.mf.gov.pl</code> – środowisko produkcyjne</li>
+			<li>
+				<code>api.ksef.mf.gov.pl</code> (KSeF API) – logowanie tokenem i pobieranie listy faktur zakupowych.
+			</li>
+			<li>
+				<code>wykazpodatnikowvat.mf.gov.pl</code> (wykaz podatników VAT, tzw. Biała Lista; do wersji 1.1.1 pod
+				adresem <code>wl-api.mf.gov.pl</code>) – jedno zapytanie o nazwę firmy przy dodawaniu NIP-u. Wysyłany
+				jest tylko ten NIP.
+			</li>
 		</ul>
 		<p>
-			Żadne dane użytkownika nie są wysyłane do zewnętrznych serwerów, serwerów analitycznych ani serwerów twórcy
-			rozszerzenia.
+			Żadne dane nie są wysyłane do serwerów twórcy rozszerzenia, serwerów analitycznych ani innych podmiotów.
 		</p>
 
 		<h2>3. Czego rozszerzenie nie robi</h2>
@@ -89,8 +108,8 @@
 			<li>Nie zbiera danych analitycznych ani telemetrycznych.</li>
 			<li>Nie śledzi aktywności użytkownika w przeglądarce.</li>
 			<li>
-				Nie przesyła żadnych danych poza urządzenie użytkownika (z wyjątkiem zapytań do KSeF API wymaganych do
-				działania).
+				Nie przesyła żadnych danych poza urządzenie użytkownika (z wyjątkiem zapytań do serwerów Ministerstwa
+				Finansów opisanych w punkcie 2).
 			</li>
 			<li>Nie wyświetla reklam.</li>
 			<li>Nie udostępnia danych podmiotom trzecim.</li>
@@ -106,15 +125,15 @@
 			</li>
 			<li><strong>notifications</strong> – opcjonalne powiadomienia systemowe o nowych fakturach.</li>
 			<li>
-				<strong>host_permissions</strong> (<code>api.ksef.mf.gov.pl</code> i odpowiedniki) – komunikacja z KSeF
+				<strong>host_permissions</strong> (<code>api.ksef.mf.gov.pl</code>) – komunikacja z KSeF
 				API.
 			</li>
 		</ul>
 
 		<h2>5. Usuwanie danych</h2>
 		<p>
-			Wszystkie dane można usunąć w dowolnym momencie przez opcję <strong>Usuń token</strong> w ustawieniach
-			rozszerzenia. Powoduje to usunięcie zaszyfrowanego tokenu, listy faktur i całej konfiguracji z pamięci
+			Wszystkie dane można usunąć w dowolnym momencie w ustawieniach rozszerzenia, usuwając wszystkie NIP-y
+			(ikona kosza przy NIP-ie). Powoduje to usunięcie zaszyfrowanego tokenu, listy faktur i całej konfiguracji z pamięci
 			przeglądarki. Odinstalowanie rozszerzenia również usuwa wszystkie dane.
 		</p>
 

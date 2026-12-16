@@ -31,11 +31,11 @@ Po jednorazowej konfiguracji (wklejenie tokenu KSeF, ustawienie PIN-u) rozszerze
 
 **Bezpieczeństwo**
 
-Token KSeF jest szyfrowany lokalnie algorytmem AES-256-GCM. Klucz pochodzi z Twojego PIN-u i nigdy nie jest przechowywany. Rozszerzenie komunikuje się wyłącznie z api.ksef.mf.gov.pl – żadne dane nie trafiają do zewnętrznych serwerów.
+Token KSeF jest szyfrowany lokalnie algorytmem AES-256-GCM. Klucz pochodzi z Twojego PIN-u i nigdy nie jest zapisywany. Lista faktur blokuje się PIN-em, gdy komputer jest bezczynny, a licznik nowych faktur działa dalej. Rozszerzenie łączy się tylko z serwerami Ministerstwa Finansów: KSeF (faktury) i Białą Listą podatników VAT (nazwa firmy przy dodawaniu NIP-u). Żadne dane nie trafiają do twórcy rozszerzenia ani innych podmiotów.
 
 **Wymagania**
 
-• Przeglądarka Chrome 88+ lub Firefox 142+
+• Przeglądarka Chrome 103+ lub Firefox 142+
 • Token KSeF z uprawnieniem „przeglądanie faktur" (do wygenerowania w portalu ksef.podatki.gov.pl)
 
 **Kontakt i zgłaszanie błędów**
@@ -64,11 +64,11 @@ After a one-time setup (paste your KSeF token, set a PIN), the extension works o
 
 **Security**
 
-Your KSeF token is encrypted locally using AES-256-GCM. The encryption key is derived from your PIN and is never stored. The extension communicates only with api.ksef.mf.gov.pl – no data is sent to any third-party servers.
+Your KSeF token is encrypted locally using AES-256-GCM. The encryption key is derived from your PIN and is never stored. The invoice list locks with the PIN when the computer is idle, while the new-invoice counter keeps working. The extension connects only to servers of the Polish Ministry of Finance: KSeF (invoices) and the VAT taxpayers register (company name when you add a tax number). No data goes to the developer or any other party.
 
 **Requirements**
 
-• Chrome 88+ or Firefox 142+
+• Chrome 103+ or Firefox 142+
 • A KSeF token with "invoice viewing" permission (generated at ksef.podatki.gov.pl)
 
 **Contact and bug reports**
