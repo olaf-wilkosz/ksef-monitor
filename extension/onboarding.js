@@ -8,6 +8,7 @@
  */
 
 import { encryptToken } from './crypto-utils.js';
+import { fetchCompanyName } from './company-lookup.js';
 
 const isAddMode = new URLSearchParams(window.location.search).get('mode') === 'add';
 
@@ -234,22 +235,11 @@ function bindCollapsible(triggerId, bodyId, arrowId) {
 
 async function lookupCompanyName(nip) {
 	setCompanyBadge('loading');
-	try {
-		const date = new Date().toISOString().slice(0, 10);
-		const res = await fetch(`https://wl-api.mf.gov.pl/api/search/nip/${nip}?date=${date}`, {
-			headers: { Accept: 'application/json' },
-		});
-		if (!res.ok) {
-			setCompanyBadge(null);
-			return;
-		}
-		const data = await res.json();
-		const name = data?.result?.subject?.name ?? null;
-		pendingConfig.companyName = name;
-		setCompanyBadge(name);
-	} catch {
-		setCompanyBadge(null);
-	}
+	const name = await fetchCompanyName(nip);
+	// The token may have been changed or cleared while waiting
+	if (pendingConfig.nip !== nip) return;
+	pendingConfig.companyName = name;
+	setCompanyBadge(name);
 }
 
 function setCompanyBadge(state) {

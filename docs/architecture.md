@@ -6,11 +6,12 @@ Stan na wersję 1.1.1. Znane rozbieżności z dokumentacją MF są oznaczone **[
 
 | Plik | Rola |
 |---|---|
-| `extension/manifest.json` | MV3: uprawnienia `alarms`, `storage`, `notifications`; hosty `api.ksef.mf.gov.pl` i `wl-api.mf.gov.pl`; sekcja `gecko` (id, minimum 142, `data_collection_permissions`) |
+| `extension/manifest.json` | MV3: uprawnienia `alarms`, `storage`, `notifications`; host `api.ksef.mf.gov.pl`; sekcja `gecko` (id, minimum 142, `data_collection_permissions`) |
 | `extension/background.js` | Service worker: alarmy per NIP, odpytywanie, łańcuch logowania, plakietka, powiadomienia, obsługa wiadomości z popupu i kreatora |
 | `extension/ksef-api.js` | Klient KSeF API 2.0: logowanie tokenem, odświeżanie sesji, zapytanie o metadane faktur |
 | `extension/storage.js` | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze” |
 | `extension/crypto-utils.js` | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES) |
+| `extension/company-lookup.js` | Nazwa firmy z Białej Listy (`wykazpodatnikowvat.mf.gov.pl`), tylko w kreatorze; bez uprawnienia do hosta, bo API pozwala na CORS |
 | `extension/notifications.js` | Powiadomienia systemowe działające w Chrome i Firefoksie; nigdy nie rzucają wyjątku |
 | `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
 | `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP |
@@ -42,7 +43,7 @@ Pobieranie przyrostowe według dokumentów MF (opis endpointu w OpenAPI i `pobie
 - Filtr `dateType: PermanentStorage` (data trwałego zapisu w KSeF), `sortOrder=Asc`, bez `dateRange.to`.
 - Stronicowanie parametrami URL `pageOffset` i `pageSize=250`, dopóki `hasMore`. Przy `isTruncated` (limit 10 000 wyników) zapytanie zaczyna się od nowa od daty ostatniego rekordu.
 - Kolejne zapytanie zaczyna się od `permanentStorageHwmDate` z poprzedniego (`syncCursor`). Faktury powyżej HWM mogą przyjść ponownie i są odrzucane po numerze KSeF.
-- Zakres sięga najwyżej 90 dni wstecz. Pierwsze sprawdzenie po aktualizacji do 1.2.0 nie ma kursora, więc przegląda całe 90 dni i pokazuje faktury pominięte przez dawne zapytanie po dacie wystawienia.
+- Zakres sięga 100 dni wstecz, czyli tyle, na ile pozwala API (minus godzina zapasu na spóźniony zegar). Pierwsze sprawdzenie po aktualizacji do 1.2.0 nie ma kursora, więc przegląda całe 100 dni i pokazuje faktury pominięte przez dawne zapytanie po dacie wystawienia.
 
 ### Normalizacja faktury
 
@@ -56,7 +57,7 @@ Pola według `InvoiceMetadata` w OpenAPI, takie same dla JDG i spółek.
 | `sellerName`, `sellerNip` | `seller.name`, `seller.nip` | `name` może być puste, wtedy „Nieznany wystawca” |
 | `grossAmount`, `currency` | `grossAmount`, `currency` | |
 
-Faktury zapisane przed 1.2.0 dostają poprawny numer i datę, gdy API zwróci je ponownie (pierwsze sprawdzenie po aktualizacji przegląda 90 dni).
+Faktury zapisane przed 1.2.0 dostają poprawny numer i datę, gdy API zwróci je ponownie (pierwsze sprawdzenie po aktualizacji przegląda 100 dni).
 
 ## Dane
 
@@ -75,7 +76,7 @@ accounts: {
     invoiceState: {
       allSeenIds: string[],                     // deduplikacja, rośnie bez limitu (~40 B na fakturę)
       pendingInvoices: Invoice[],               // „Nowe”, wliczane do plakietki
-      recentArchive: Invoice[],                 // „Wcześniejsze”, czas życia 90 dni
+      recentArchive: Invoice[],                 // „Wcześniejsze”, czas życia 100 dni
       lastQueryTime: string | null,             // czas ostatniego udanego zapytania
       syncCursor: string | null,                // HWM, od którego startuje następne zapytanie
     },
