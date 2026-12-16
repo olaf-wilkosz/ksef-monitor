@@ -56,6 +56,21 @@ for (const host of manifest.host_permissions ?? []) {
 	check(ALLOWED_HOSTS.includes(host), `host permission "${host}" is new: update the privacy policy, the store privacy tabs and ALLOWED_HOSTS`);
 }
 
+// Claims in user-facing texts
+for (const file of ['README.md', 'store/listing.md']) {
+	const minimum = manifest.minimum_chrome_version;
+	const claims = [...read(file).matchAll(/Chrome[^\n\d]{0,40}?(\d{2,3})(?:\+|%2B)/g)].map((m) => m[1]);
+	check(claims.length && claims.every((v) => v === minimum), `${file} states Chrome ${claims.join(', ') || '(nothing)'}, the manifest requires ${minimum}`);
+}
+// Every server the code talks to must be named in the privacy policy
+const policy = read('docs/privacy-policy.html');
+for (const host of ['api.ksef.mf.gov.pl', new URL(read('extension/company-lookup.js').match(/WHITE_LIST_URL = '([^']+)'/)[1]).host]) {
+	check(policy.includes(host), `docs/privacy-policy.html does not mention ${host}`);
+}
+for (const permission of manifest.permissions ?? []) {
+	check(policy.includes(`<strong>${permission}</strong>`), `docs/privacy-policy.html does not explain the "${permission}" permission`);
+}
+
 // Firefox (AMO)
 const gecko = manifest.browser_specific_settings?.gecko;
 check(gecko?.id, 'browser_specific_settings.gecko.id is missing (AMO needs a stable id)');

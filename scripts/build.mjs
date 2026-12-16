@@ -22,13 +22,14 @@ const TARGETS = ['chrome', 'firefox'];
 
 const readManifest = () => JSON.parse(readFileSync(join(SRC, 'manifest.json'), 'utf8'));
 
-/** Per-browser manifest: Chrome drops the Gecko block, Firefox gets an event page. */
+/** Per-browser manifest: Chrome drops the Gecko block, Firefox gets an event page and no Chrome version. */
 function manifestFor(target, manifest) {
 	if (target === 'chrome') {
 		const { browser_specific_settings: _geckoOnly, ...rest } = manifest;
 		return rest;
 	}
-	return { ...manifest, background: { scripts: [manifest.background.service_worker] } };
+	const { minimum_chrome_version: _chromeOnly, ...rest } = manifest;
+	return { ...rest, background: { scripts: [manifest.background.service_worker] } };
 }
 
 function listFiles(dir) {

@@ -30,6 +30,8 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ### Zmienione
 
+- Wymagany Chrome 103 lub nowszy (wcześniej opis podawał 88, ale rozszerzenie na tak starej wersji nie działało).
+- Polityka prywatności, README i opisy w sklepach mówią dokładnie, co jest szyfrowane, co chroni PIN i z jakimi serwerami łączy się rozszerzenie, także o Białej Liście.
 - Ustawienia zapisują się od razu po zmianie, bez przycisku „Zapisz”. Główną akcją w ustawieniach jest „Odśwież archiwum”.
 
 ## [1.1.1] - 2026-04-21
