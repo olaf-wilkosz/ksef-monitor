@@ -15,7 +15,6 @@ const isAddMode = new URLSearchParams(window.location.search).get('mode') === 'a
 const pendingConfig = {
 	nip: null,
 	companyName: null,
-	environment: 'production',
 	pollIntervalMinutes: 60,
 	ksefToken: '',
 	pin: '',
@@ -312,12 +311,7 @@ function resetTestUI() {
 }
 
 async function runTokenTest() {
-	const envUrls = {
-		production: 'https://api.ksef.mf.gov.pl/v2',
-		demo: 'https://api-demo.ksef.mf.gov.pl/v2',
-		test: 'https://api-test.ksef.mf.gov.pl/v2',
-	};
-	const baseUrl = envUrls[pendingConfig.environment] || envUrls.production;
+	const baseUrl = 'https://api.ksef.mf.gov.pl/v2';
 
 	setPanel('testPanel', 'loading', 'Pobieranie klucza publicznego MF...', '');
 	try {
@@ -328,7 +322,6 @@ async function runTokenTest() {
 		if (!probe.ok) {
 			setIcon('iconKey', '❌');
 			showError(`Serwer KSeF zwrócił HTTP ${probe.status}`, `URL: ${baseUrl}/security/public-key-certificates`, [
-				'Sprawdź czy wybrane środowisko zgadza się z tokenem',
 				'Serwery KSeF mogą być chwilowo niedostępne – sprawdź ksef.podatki.gov.pl',
 			]);
 			return;
@@ -349,7 +342,6 @@ async function runTokenTest() {
 			type: 'TEST_TOKEN_PLAIN',
 			token: pendingConfig.ksefToken,
 			nip: pendingConfig.nip,
-			environment: pendingConfig.environment,
 		});
 
 		if (response?.ok) {
@@ -372,7 +364,6 @@ async function runTokenTest() {
 					[
 						'Upewnij się, że token ma uprawnienie "przeglądanie faktur"',
 						'Sprawdź czy NIP odpowiada właścicielowi tokenu',
-						'Sprawdź czy wybrane środowisko zgadza się z tokenem',
 					],
 					'back'
 				);
@@ -532,7 +523,6 @@ async function confirmPin() {
 			nip: pendingConfig.nip,
 			encryptedToken: encrypted,
 			companyName: pendingConfig.companyName ?? null,
-			environment: pendingConfig.environment,
 		});
 
 		if (!addResponse?.ok) {

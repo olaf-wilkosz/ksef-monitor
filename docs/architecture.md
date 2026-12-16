@@ -68,10 +68,9 @@ accounts: {
   [nip]: {
     encryptedToken: { ciphertext, iv, salt },   // token KSeF zaszyfrowany kluczem z PIN-u
     companyName: string | null,                 // z Białej Listy albo wpisana ręcznie
-    environment: "production",
     pollOffset: number,                         // przesunięcie alarmu, rozkłada zapytania NIP-ów w czasie
     authState: { refreshToken, refreshTokenExpiry },
-    pollState: { lastPollTime, lastSuccessTime, consecutiveErrors, backoffUntil,
+    pollState: { lastPollTime, lastSuccessTime, consecutiveErrors, transientErrors, backoffUntil,
                  needsPin, needsNewToken, lastError },
     invoiceState: {
       allSeenIds: string[],                     // deduplikacja, rośnie bez limitu (~40 B na fakturę)

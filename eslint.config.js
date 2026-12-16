@@ -12,8 +12,7 @@ export default [
 			globals: { ...globals.browser, ...globals.serviceworker, ...globals.webextensions },
 		},
 		rules: {
-			// Unused code is cleaned up in 1.2.0; then this becomes an error
-			'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
+			'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
 			// Best-effort calls (window placement, badge reset) deliberately swallow errors
 			'no-empty': ['error', { allowEmptyCatch: true }],
 		},

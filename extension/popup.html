@@ -42,13 +42,6 @@
 				align-items: center;
 				gap: 7px;
 			}
-			.header-env {
-				font-size: 10px;
-				background: rgba(255, 255, 255, 0.2);
-				padding: 2px 7px;
-				border-radius: 10px;
-				text-transform: uppercase;
-			}
 
 			/* ── Views ── */
 			.view {
@@ -1082,7 +1075,6 @@
 				<img src="icons/icon48.png" alt="" height="18" style="border-radius: 3px; vertical-align: middle" />
 				<span>KSeF Monitor</span>
 			</div>
-			<span class="header-env" id="envLabel">PRD</span>
 		</div>
 
 		<!-- VIEW: setup -->
@@ -1266,7 +1258,7 @@
 				<div class="counter-row">
 					<div>
 						<span class="counter-num zero" id="invoiceCount">0</span>
-						<span class="counter-sub">nieprzejrzanych</span>
+						<span class="counter-sub" id="counterSub">nieprzejrzanych</span>
 					</div>
 				</div>
 

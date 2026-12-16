@@ -7,7 +7,6 @@
  *     [nip: string]: {
  *       encryptedToken:  { ciphertext, iv, salt }
  *       companyName:     string | null
- *       environment:     "production" | "demo" | "test"
  *       pollOffset:      number   – ms offset od pełnej godziny (rozłożenie pollingu)
  *       authState:       { refreshToken, refreshTokenExpiry }
  *       pollState:       { lastPollTime, lastSuccessTime, consecutiveErrors, transientErrors, backoffUntil, needsPin, needsNewToken, lastError }
@@ -83,7 +82,6 @@ export async function migrateToMultiNip() {
 		[nip]: {
 			encryptedToken: oldToken,
 			companyName: oldConfig?.companyName ?? null,
-			environment: oldConfig?.environment ?? 'production',
 			pollOffset: 0,
 			authState: oldAuth ?? { refreshToken: null, refreshTokenExpiry: 0 },
 			pollState: oldPoll ?? defaultPollState(),
@@ -179,7 +177,7 @@ export async function hasAnyAccount() {
 }
 
 /** Dodaje nowe konto. Oblicza pollOffset na podstawie pozycji w kolejce. */
-export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, environment, intervalMs }) => {
+export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, intervalMs }) => {
 	const accounts = await getAccounts();
 	const count = Object.keys(accounts).length;
 	const pollOffset = count * Math.floor(intervalMs / (count + 1));
@@ -187,7 +185,6 @@ export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, 
 	accounts[nip] = {
 		encryptedToken,
 		companyName: companyName ?? null,
-		environment: environment ?? 'production',
 		pollOffset,
 		authState: { refreshToken: null, refreshTokenExpiry: 0 },
 		pollState: defaultPollState(),

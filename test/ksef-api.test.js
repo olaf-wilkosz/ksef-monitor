@@ -13,7 +13,7 @@ const daysAgo = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10)
 
 async function login(server) {
 	const auth = await authenticateWithToken(TOKEN, NIP, 'production');
-	return { auth, client: new KSeFClient('production'), server };
+	return { auth, client: new KSeFClient(), server };
 }
 
 test('logging in with a KSeF token returns an access token and a 7-day refresh token', async () => {
