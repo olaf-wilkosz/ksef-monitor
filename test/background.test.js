@@ -14,7 +14,7 @@ const chrome = installChrome();
 const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 const storage = await import('../extension/storage.js');
 const { encryptToken } = await import('../extension/crypto-utils.js');
-await storage.addAccount(NIP, { encryptedToken: await encryptToken(TOKEN, PIN), companyName: 'Test', environment: 'production', intervalMs: HOUR });
+await storage.addAccount(NIP, { encryptedToken: await encryptToken(TOKEN, PIN), companyName: 'Test', intervalMs: HOUR });
 await import('../extension/background.js');
 
 const send = (message) => new Promise((resolve) => chrome.listeners.message(message, {}, resolve));
@@ -160,4 +160,19 @@ test('a token KSeF rejects shows "!" at once and polling waits for a new token',
 	const calls = server.calls.length;
 	await poll();
 	assert.equal(server.calls.length, calls);
+});
+
+test('a click on a notification opens the popup at its company, or a window where the popup cannot open', async () => {
+	const other = '7777777777';
+	await storage.addAccount(other, { encryptedToken: null, companyName: 'Druga', intervalMs: HOUR });
+	await storage.setActiveNip(other);
+	await chrome.listeners.notificationClicked(`ksef-new-invoices-${NIP}-${Date.now()}`);
+	assert.equal(await storage.getActiveNip(), NIP);
+	assert.equal(chrome.popupsOpened, 1);
+
+	chrome.canOpenPopup = false;
+	await chrome.listeners.notificationClicked('ksef-error');
+	assert.equal(await storage.getActiveNip(), NIP);
+	assert.match(chrome.windowsCreated.at(-1).url, /popup\.html$/);
+	await storage.removeAccount(other);
 });

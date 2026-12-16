@@ -30,7 +30,7 @@ test('the invoice date is the issue date, not the date KSeF received it', () => 
 });
 
 test('a poll counts only invoices it has not seen before', async () => {
-	await storage.addAccount(NIP, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Test', environment: 'production', intervalMs: 3_600_000 });
+	await storage.addAccount(NIP, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Test', intervalMs: 3_600_000 });
 	const first = invoice({ nip: NIP });
 	const second = invoice({ nip: NIP });
 	assert.equal(await storage.updateInvoices(NIP, [first]), 1);
@@ -61,7 +61,7 @@ test('a poll stores the HWM as the next start and keeps the old one when the que
 
 test('invoices saved before the field fix get their number and issue date on the next poll', async () => {
 	const nip = '5555555555';
-	await storage.addAccount(nip, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Stara', environment: 'production', intervalMs: 3_600_000 });
+	await storage.addAccount(nip, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Stara', intervalMs: 3_600_000 });
 	const raw = invoice({ nip, number: 'FV/1/12/2026', issueDate: '2026-11-28', invoicingDate: '2026-12-02T08:00:00Z' });
 	const saved = { ...storage.normalizeInvoice(raw), invoiceNumber: '', issueDate: '2026-12-02T08:00:00Z', fetchedAt: '2026-12-02T09:00:00.000Z' };
 	await storage.saveInvoiceState(nip, { allSeenIds: [saved.id], pendingInvoices: [saved], recentArchive: [], lastQueryTime: null });
@@ -74,7 +74,7 @@ test('invoices saved before the field fix get their number and issue date on the
 
 test('changes made at the same time do not overwrite each other', async () => {
 	const nip = '6666666666';
-	await storage.addAccount(nip, { encryptedToken: null, companyName: 'Stara nazwa', environment: 'production', intervalMs: 3_600_000 });
+	await storage.addAccount(nip, { encryptedToken: null, companyName: 'Stara nazwa', intervalMs: 3_600_000 });
 	const [a, b] = [invoice({ nip }), invoice({ nip })];
 	await storage.updateInvoices(nip, [a]);
 	await Promise.all([

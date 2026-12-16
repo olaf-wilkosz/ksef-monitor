@@ -49,6 +49,8 @@ export function installChrome({ firefox = false } = {}) {
 		alarms: new Map(),
 		idleInterval: null,
 		windowsCreated: [],
+		popupsOpened: 0,
+		canOpenPopup: true,
 	};
 
 	globalThis.chrome = {
@@ -79,7 +81,10 @@ export function installChrome({ firefox = false } = {}) {
 			setBadgeBackgroundColor: async ({ color }) => void (state.badge.color = color),
 			setBadgeTextColor: async () => {},
 			setTitle: async () => {},
-			openPopup: async () => {},
+			openPopup: async () => {
+				if (!state.canOpenPopup) throw new Error('openPopup requires a user gesture');
+				state.popupsOpened++;
+			},
 		},
 		notifications: {
 			create: async (id, options) => {

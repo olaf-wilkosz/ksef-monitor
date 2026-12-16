@@ -1,11 +1,6 @@
 /**
  * ksef-api.js – Klient KSeF API 2.0
  *
- * Środowiska:
- *   production → https://api.ksef.mf.gov.pl/v2
- *   demo       → https://api-demo.ksef.mf.gov.pl/v2
- *   test       → https://api-test.ksef.mf.gov.pl/v2
- *
  * Przepływ autoryzacji tokenem KSeF:
  *   1. GET  /security/public-key-certificates  → certyfikat DER (KsefTokenEncryption)
  *   2. POST /auth/challenge                    → challenge + timestampMs
@@ -19,11 +14,7 @@
 
 import { encryptForKSeF } from './crypto-utils.js';
 
-const BASE_URLS = {
-	production: 'https://api.ksef.mf.gov.pl/v2',
-	demo: 'https://api-demo.ksef.mf.gov.pl/v2',
-	test: 'https://api-test.ksef.mf.gov.pl/v2',
-};
+const BASE_URL = 'https://api.ksef.mf.gov.pl/v2';
 
 // KSeF accepts a dateRange of at most 100 days in UTC (API 2.7.1, production since 23.09.2026;
 // before that 3 months). The hour of margin covers a computer clock that runs behind.
@@ -103,10 +94,7 @@ async function apiRequest(baseUrl, path, options = {}) {
 // ── Klient KSeF ───────────────────────────────────────────────────────────────
 
 export class KSeFClient {
-	constructor(environment = 'production') {
-		this.baseUrl = BASE_URLS[environment] || BASE_URLS.production;
-		this.environment = environment;
-	}
+	baseUrl = BASE_URL;
 
 	// 1. Klucz publiczny MF
 	async getPublicKey() {
@@ -278,8 +266,8 @@ export class KSeFClient {
 
 // ── Pełny przepływ autoryzacji ────────────────────────────────────────────────
 
-export async function authenticateWithToken(ksefToken, nip, environment) {
-	const client = new KSeFClient(environment);
+export async function authenticateWithToken(ksefToken, nip) {
+	const client = new KSeFClient();
 	const derB64 = await client.getPublicKey();
 	const challenge = await client.getChallenge();
 

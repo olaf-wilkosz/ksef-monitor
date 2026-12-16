@@ -20,6 +20,7 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - Błędy z KSeF są w dzienniku czytelne: opis zamiast surowej odpowiedzi serwera.
 - Nowa faktura nie pojawia się już jednocześnie w „Nowych” i „Wcześniejszych”, a ukryte faktury nie wracają na listę.
 - Oznaczenie faktury w trakcie sprawdzania nie ginie, a „Sprawdź teraz” nie dubluje trwającego sprawdzania.
+- Licznik na ikonie nie znika po aktualizacji rozszerzenia.
 - Plakietka „!” pojawia się od razu po odrzuceniu tokenu przez KSeF.
 - Powiadomienie o błędzie połączenia przychodzi tylko przy włączonych powiadomieniach i raz, a nie przy każdej próbie.
 - Nazwa firmy znów uzupełnia się sama przy dodawaniu NIP-u. Ministerstwo Finansów przeniosło Białą Listę pod nowy adres i wyłączyło stary. Rozszerzenie nie potrzebuje już do tego osobnego uprawnienia.
@@ -31,6 +32,8 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 ### Zmienione
 
 - Wymagany Chrome 103 lub nowszy (wcześniej opis podawał 88, ale rozszerzenie na tak starej wersji nie działało).
+- Kliknięcie powiadomienia otwiera listę faktur firmy, której dotyczy.
+- Liczby faktur odmieniają się poprawnie („2 nieprzejrzane”, „22 nowe faktury”). Z nagłówka zniknął napis „PRD”.
 - Polityka prywatności, README i opisy w sklepach mówią dokładnie, co jest szyfrowane, co chroni PIN i z jakimi serwerami łączy się rozszerzenie, także o Białej Liście.
 - Ustawienia zapisują się od razu po zmianie, bez przycisku „Zapisz”. Główną akcją w ustawieniach jest „Odśwież archiwum”.
 

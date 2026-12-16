@@ -13,7 +13,7 @@
 // ─── Stan ─────────────────────────────────────────────────────────────────────
 
 let config = {};
-let accounts = []; // [{ nip, companyName, environment, pendingCount, pollState }]
+let accounts = []; // [{ nip, companyName, pendingCount, pollState }]
 let activeNip = null;
 let contentLocked = true;
 
@@ -116,7 +116,6 @@ async function loadState() {
 		accounts = Object.entries(storedAccounts).map(([nip, account]) => ({
 			nip,
 			companyName: account.companyName,
-			environment: account.environment,
 			pendingCount: account.invoiceState?.pendingInvoices?.length ?? 0,
 			pollState: account.pollState ?? {},
 			authState: account.authState ?? {},
@@ -129,11 +128,6 @@ async function loadState() {
 		}));
 		activeNip = raw.activeNip ?? accounts[0]?.nip ?? null;
 	}
-
-	// envLabel w headerze: środowisko aktywnego konta
-	const env = activeAccount()?.environment ?? 'production';
-	const labels = { production: 'PRD', demo: 'DEMO', test: 'TEST' };
-	document.getElementById('envLabel').textContent = labels[env] ?? 'PRD';
 }
 
 // ─── Routing ──────────────────────────────────────────────────────────────────
@@ -207,7 +201,6 @@ function showView(id) {
 function renderMainView() {
 	// Upewnij się że viewMain jest widoczny zanim zmierzymy layout (getBoundingClientRect)
 	showView('viewMain');
-	const account = activeAccount();
 	const inv = activeInvoices();
 	const ps = activePollState();
 	const pending = inv.pendingInvoices ?? [];
@@ -221,6 +214,7 @@ function renderMainView() {
 	const countEl = document.getElementById('invoiceCount');
 	countEl.textContent = count;
 	countEl.className = 'counter-num' + (count === 0 ? ' zero' : '');
+	document.getElementById('counterSub').textContent = plural(count, 'nieprzejrzana', 'nieprzejrzane', 'nieprzejrzanych');
 
 	// Czas ostatniego sprawdzenia
 	const qt = ps.lastSuccessTime;
@@ -233,10 +227,6 @@ function renderMainView() {
 				minute: '2-digit',
 			})
 		: 'Nigdy nie sprawdzono';
-
-	// envLabel – środowisko aktywnego konta
-	const labels = { production: 'PRD', demo: 'DEMO', test: 'TEST' };
-	document.getElementById('envLabel').textContent = labels[account?.environment ?? 'production'] ?? 'PRD';
 
 	renderStatusBadge();
 
@@ -290,7 +280,7 @@ function renderNipSelector() {
 				badgeSpan.textContent = account.pendingCount;
 				btn.appendChild(badgeSpan);
 			}
-			btn.setAttribute('aria-label', `${name}, ${account.pendingCount} nowych`);
+			btn.setAttribute('aria-label', `${name}, ${newCountText(account.pendingCount)}`);
 			btn.setAttribute('title', account.nip);
 			btn.addEventListener('click', () => switchNip(account.nip));
 			container.appendChild(btn);
@@ -306,7 +296,7 @@ function renderNipSelector() {
 			const label = account.companyName
 				? `${trunc(account.companyName, 20)} (${account.nip})`
 				: `NIP ${account.nip}`;
-			opt.textContent = account.pendingCount > 0 ? `${label} · ${account.pendingCount} nowych` : label;
+			opt.textContent = account.pendingCount > 0 ? `${label} · ${newCountText(account.pendingCount)}` : label;
 			if (account.nip === activeNip) opt.selected = true;
 			select.appendChild(opt);
 		});
@@ -574,7 +564,7 @@ function buildInvoiceRow(inv, type) {
 	portal.title = portalTitle;
 	portal.addEventListener('click', (e) => {
 		e.stopPropagation();
-		handleOpenInPortal(inv.ksefRef, activeAccount()?.environment ?? 'production');
+		handleOpenInPortal(inv.ksefRef);
 	});
 
 	const meta = document.createElement('div');
@@ -720,7 +710,7 @@ function showBulkToast(snapshot) {
 	toastBulkSnapshot = snapshot;
 	const n = snapshot.length;
 	document.getElementById('toastMsg').textContent =
-		`✓ Oznaczono ${n} ${n === 1 ? 'fakturę' : n < 5 ? 'faktury' : 'faktur'}`;
+		`✓ Oznaczono ${n} ${plural(n, 'fakturę', 'faktury', 'faktur')}`;
 	document.getElementById('toastUndo').style.display = '';
 	document.getElementById('toast').classList.add('visible');
 	toastTimer = setTimeout(dismissToast, 4000);
@@ -1150,7 +1140,8 @@ async function handleReinitArchive() {
 		if (response.ok) {
 			await loadState();
 			renderMainView();
-			showInfoToast(`✓ Pobrano ${response.count ?? 0} faktur`);
+			const count = response.count ?? 0;
+			showInfoToast(`✓ Pobrano ${count} ${plural(count, 'fakturę', 'faktury', 'faktur')}`);
 		} else if (response.status === 401 || response.error?.includes('PIN') || response.error?.includes('Sesja')) {
 			errEl.textContent = 'Sesja wygasła. Wróć i użyj \u201eSprawdź teraz\u201d żeby ponownie się zalogować.';
 		} else if (
@@ -1434,27 +1425,27 @@ function showError(title, message) {
 
 // ─── Utils ────────────────────────────────────────────────────────────────────
 
+const pluralRules = new Intl.PluralRules('pl');
+
+/** plural(22, 'fakturę', 'faktury', 'faktur') → 'faktury' */
+function plural(n, one, few, many) {
+	return { one, few }[pluralRules.select(n)] ?? many;
+}
+
+const newCountText = (n) => `${n} ${plural(n, 'nowa', 'nowe', 'nowych')}`;
+
 function trunc(str, max) {
 	if (!str) return '';
 	return str.length <= max ? str : str.substring(0, max - 1) + '…';
-}
-
-function escHtml(str) {
-	return String(str ?? '')
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;');
 }
 
 /**
  * Kopiuje numer KSeF do schowka i otwiera portal.
  * Nie istnieją publiczne deep linki do konkretnych faktur w portalu MF.
  */
-function handleOpenInPortal(ksefRef, environment) {
-	const portalUrl = environment === 'production' ? 'https://ap.ksef.mf.gov.pl' : 'https://ap-demo.ksef.mf.gov.pl';
+function handleOpenInPortal(ksefRef) {
 	if (ksefRef) {
 		navigator.clipboard.writeText(ksefRef).catch(() => {});
 	}
-	chrome.tabs.create({ url: portalUrl });
+	chrome.tabs.create({ url: 'https://ap.ksef.mf.gov.pl' });
 }

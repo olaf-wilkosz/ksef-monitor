@@ -201,50 +201,6 @@
 				background: #e8f0f8;
 			}
 
-			/* Environment radios */
-			.radio-group {
-				display: flex;
-				gap: 8px;
-			}
-			.radio-option {
-				flex: 1;
-				border: 1.5px solid #dde0ea;
-				border-radius: 8px;
-				padding: 9px 8px;
-				cursor: pointer;
-				transition:
-					border-color 0.15s,
-					background 0.15s;
-				text-align: center;
-				background: #fafbff;
-				position: relative;
-			}
-			.radio-option.selected {
-				border-color: #013f71;
-				background: #e8f0f8;
-			}
-			.radio-option input[type='radio'] {
-				position: absolute;
-				opacity: 0;
-				width: 0;
-				height: 0;
-				pointer-events: none;
-			}
-			.radio-option:has(input:focus-visible) {
-				outline: 2px solid #013f71;
-				outline-offset: 1px;
-			}
-			.radio-label {
-				font-weight: 600;
-				font-size: 12px;
-				display: block;
-			}
-			.radio-desc {
-				font-size: 10px;
-				color: #888;
-				margin-top: 1px;
-			}
-
 			/* Collapsible */
 			.collapsible {
 				margin-bottom: 14px;

@@ -14,7 +14,6 @@ import { KSeFClient, KSeFError, authenticateWithToken } from './ksef-api.js';
 import {
 	migrateToMultiNip,
 	getConfig,
-	saveConfig,
 	getAccount,
 	saveAccount,
 	addAccount,
@@ -60,28 +59,22 @@ const RETRY_ALARM_PREFIX = 'ksef-retry-';
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 
-chrome.runtime.onInstalled.addListener(async () => {
-	await migrateToMultiNip();
-	await setupAlarms();
-});
-
-chrome.runtime.onStartup.addListener(async () => {
-	await migrateToMultiNip();
-	await restoreBadgeFromState();
-	await setupAlarms();
-	// Poll wszystkich NIP-ów przy starcie
-	const nips = await getNipList();
-	for (const nip of nips) {
-		await runPoll(nip);
-	}
-});
-
-// Uruchom migrację przy pierwszym załadowaniu SW (np. po aktualizacji)
-(async () => {
+// Runs every time the background starts. The browser forgets the badge when the extension is
+// reloaded or updated, so it is set here and not only at browser startup.
+const ready = (async () => {
 	await migrateToMultiNip();
 	await setupAlarms();
 	await applyLockInterval();
+	await updateTotalBadge();
 })();
+
+// The listener makes the browser start the background after an install or update
+chrome.runtime.onInstalled.addListener(() => ready);
+
+chrome.runtime.onStartup.addListener(async () => {
+	await ready;
+	for (const nip of await getNipList()) await runPoll(nip);
+});
 
 // ─── Blokada treści ───────────────────────────────────────────────────────────
 
@@ -167,8 +160,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 				case 'TEST_TOKEN_PLAIN': {
 					try {
-						const { token: plainToken, environment, nip } = message;
-						await authenticateWithToken(plainToken, nip, environment);
+						await authenticateWithToken(message.token, message.nip);
 						sendResponse({ ok: true, message: 'Token prawidłowy. Możesz ustawić PIN.' });
 					} catch (err) {
 						const is450 = err.status === 450 || err.code === 'AUTH_FAILED_450';
@@ -184,13 +176,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				}
 
 				case 'SETUP_TOKEN': {
-					// Onboarding: zaszyfruj token, dodaj konto, zainicjalizuj archiwum
-					const { pin, nip, environment, companyName } = message;
+					// Last onboarding step; ADD_ACCOUNT has already saved the encrypted token
 					try {
-						const cfg = await getConfig();
-						const encrypted = await getEncryptedToken(nip);
-						// encryptedToken już zapisany przez onboarding.js przed wysłaniem wiadomości
-						const result = await testConnection(nip, pin);
+						const result = await testConnection(message.nip, message.pin);
 						sendResponse({ ok: true, ...result });
 					} catch (err) {
 						sendResponse({ ok: false, error: err.message });
@@ -200,7 +188,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 				case 'ADD_ACCOUNT': {
 					// Dodaje nowe konto i uruchamia dla niego alarm
-					const { nip, encryptedToken, companyName, environment } = message;
+					const { nip, encryptedToken, companyName } = message;
 					// Blokuj duplikaty
 					const existing = await getAccount(nip);
 					if (existing) {
@@ -211,7 +199,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					await addAccount(nip, {
 						encryptedToken,
 						companyName,
-						environment,
 						intervalMs: cfg.pollIntervalMinutes * 60_000,
 					});
 					// Ustaw ten NIP jako aktywny jeśli to pierwszy
@@ -234,7 +221,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					if (remaining.length === 0) {
 						await chrome.action.setBadgeText({ text: '' });
 					} else {
-						await restoreBadgeFromState();
+						await updateTotalBadge();
 					}
 					sendResponse({ ok: true, remaining });
 					break;
@@ -424,7 +411,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						.map(([nip, account]) => ({
 							nip,
 							companyName: account.companyName ?? null,
-							environment: account.environment ?? 'production',
 							pendingCount: account.invoiceState?.pendingInvoices?.length ?? 0,
 							pollState: account.pollState ?? {},
 							authState: account.authState ?? {},
@@ -480,7 +466,7 @@ async function pollOnce(nip) {
 	if (ps.backoffUntil && new Date(ps.backoffUntil) > new Date()) return;
 
 	const account = await getAccount(nip);
-	const client = new KSeFClient(account.environment);
+	const client = new KSeFClient();
 
 	try {
 		const accessToken = await getAccessToken(nip, client);
@@ -499,7 +485,7 @@ async function pollOnce(nip) {
 		await updateTotalBadge();
 
 		if (newCount > 0) {
-			await maybeNotify(newCount, updated.pendingInvoices.slice(-newCount), account.companyName);
+			await maybeNotify(nip, newCount, updated.pendingInvoices.slice(-newCount), account.companyName);
 		}
 
 		await recordPollSuccess(nip);
@@ -522,7 +508,7 @@ async function handlePollError(nip, err, companyName) {
 		await recordNeedsNewToken(nip, message);
 	} else if (status === 401 || status === 403) {
 		await recordNeedsPin(nip);
-		await maybeNotifyNeedsPin(companyName);
+		await maybeNotifyNeedsPin(nip, companyName);
 	} else if (status === 429) {
 		await recordRateLimit(nip, err.retryAfter ?? 3600);
 		await rescheduleAlarmAfterBackoff(nip, err.retryAfter ?? 3600);
@@ -582,8 +568,7 @@ async function getAccessToken(nip, client) {
 
 /** Full login with the KSeF token; starts a new 7-day session. */
 async function loginWithToken(nip, ksefToken) {
-	const account = await getAccount(nip);
-	const newAuth = await authenticateWithToken(ksefToken, nip, account.environment);
+	const newAuth = await authenticateWithToken(ksefToken, nip);
 	await saveAuthState(nip, newAuth);
 	await saveKsefTokenPlain(nip, ksefToken);
 	return newAuth.accessToken;
@@ -675,7 +660,6 @@ async function maybeRemindSessionEnd(nip, companyName) {
 // ─── Test połączenia (onboarding) ─────────────────────────────────────────────
 
 async function testConnection(nip, pin) {
-	const account = await getAccount(nip);
 	const encrypted = await getEncryptedToken(nip);
 	if (!encrypted) throw new Error('Brak zapisanego tokenu.');
 
@@ -683,7 +667,7 @@ async function testConnection(nip, pin) {
 	await unlockContent();
 	const accessToken = await loginWithToken(nip, ksefToken);
 
-	const client = new KSeFClient(account.environment);
+	const client = new KSeFClient();
 	const result = await client.queryInvoiceMetadata(accessToken, new Date(0));
 
 	const pendingCount = await initializeArchive(nip, result.invoices, result.hwm);
@@ -723,11 +707,6 @@ async function updateTotalBadge() {
 	}
 }
 
-async function restoreBadgeFromState() {
-	if (!(await hasAnyAccount())) return;
-	await updateTotalBadge();
-}
-
 async function setBadge(count) {
 	if (count < 0) {
 		await chrome.action.setBadgeText({ text: '!' });
@@ -744,13 +723,13 @@ async function setBadge(count) {
 
 // ─── Powiadomienia ────────────────────────────────────────────────────────────
 
-async function maybeNotify(count, invoices, companyName) {
+async function maybeNotify(nip, count, invoices, companyName) {
 	const config = await getConfig();
 	if (!config.notificationsEnabled) return;
 
 	const text = newInvoicesText(count);
 	const title = companyName ? `📄 ${companyName}: ${text}` : `📄 KSeF: ${text}`;
-	const id = `ksef-new-invoices-${Date.now()}`;
+	const id = `ksef-new-invoices-${nip}-${Date.now()}`;
 	// Behind the lock the user learns that invoices came, not from whom
 	if (!(await isContentUnlocked())) {
 		await showNotification(id, { title, message: 'Otwórz rozszerzenie i wpisz PIN, żeby zobaczyć szczegóły.' });
@@ -768,18 +747,31 @@ async function maybeNotify(count, invoices, companyName) {
 	});
 }
 
-async function maybeNotifyNeedsPin(companyName) {
+async function maybeNotifyNeedsPin(nip, companyName) {
 	const config = await getConfig();
 	if (!config.notificationsEnabled) return;
 	const title = companyName
 		? `🔑 KSeF Monitor (${companyName}): wymagane zalogowanie`
 		: '🔑 KSeF Monitor: wymagane zalogowanie';
-	await showNotification(`ksef-needs-pin-${Date.now()}`, {
+	await showNotification(`ksef-needs-pin-${nip}-${Date.now()}`, {
 		title,
 		message: 'Sesja wygasła. Kliknij ikonę rozszerzenia i wprowadź PIN.',
 		sticky: true,
 	});
 }
+
+// A click on a notification opens the popup at the company it was about
+chrome.notifications.onClicked.addListener(async (id) => {
+	chrome.notifications.clear(id);
+	const nip = id.match(/\b\d{10}\b/)?.[0];
+	if (nip && (await getAccount(nip))) await setActiveNip(nip);
+	try {
+		await chrome.action.openPopup();
+	} catch {
+		// Older browsers, no browser window in front, or no user gesture (Firefox)
+		await chrome.windows.create({ url: chrome.runtime.getURL('popup.html'), type: 'popup', width: 340, height: 640 });
+	}
+});
 
 async function notifyError(title, message) {
 	await showNotification('ksef-error', { title, message });
@@ -788,8 +780,7 @@ async function notifyError(title, message) {
 // ─── Alarm helpers ────────────────────────────────────────────────────────────
 
 async function reinitializeArchive(nip) {
-	const account = await getAccount(nip);
-	const client = new KSeFClient(account.environment);
+	const client = new KSeFClient();
 	const token = await getAccessToken(nip, client);
 	const result = await client.queryInvoiceMetadata(token, new Date(0));
 	const pendingCount = await initializeArchive(nip, result.invoices, result.hwm);
