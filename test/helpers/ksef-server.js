@@ -46,6 +46,8 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 		accessTokens: new Set(),
 		refreshTokens: new Set(),
 		offline: false,
+		unavailable: false,
+		tokenRevoked: false,
 		rateLimited: false,
 	};
 
@@ -80,7 +82,7 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 			} catch {
 				/* the status check reports it */
 			}
-			const ok = state.challenges.has(challenge) && plain === `${ksefToken}|${state.challenges.get(challenge)}` && contextIdentifier.value === nip;
+			const ok = !state.tokenRevoked && state.challenges.has(challenge) && plain === `${ksefToken}|${state.challenges.get(challenge)}` && contextIdentifier.value === nip;
 			const referenceNumber = `20260101-AU-${crypto.randomUUID().slice(0, 18).toUpperCase()}`;
 			const authenticationToken = tokenInfo('OperationToken', 15 * 60_000);
 			state.authOperations.set(referenceNumber, { ok, token: authenticationToken.token, contextType: contextIdentifier.type, redeemed: false });
@@ -143,6 +145,8 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 		const body = init.body ? JSON.parse(init.body) : undefined;
 		state.calls.push({ method: req.method, path, query: Object.fromEntries(url.searchParams), body });
 		if (state.offline) throw new TypeError('Failed to fetch');
+		// The proxy in front of KSeF answers with a web page, not JSON
+		if (state.unavailable) return new Response('<html><head><META NAME="ROBOTS"></head></html>', { status: 503, headers: { 'Content-Type': 'text/html' } });
 		if (!req.url.startsWith(BASE)) return json(404, { error: 'unknown host' });
 		const statusMatch = path.match(/^\/auth\/([^/]+)$/);
 		if (req.method === 'GET' && statusMatch && state.authOperations.has(statusMatch[1])) {

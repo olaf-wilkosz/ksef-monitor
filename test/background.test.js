@@ -33,6 +33,7 @@ test('the PIN logs in, polls at once and the badge shows the new invoice', async
 	assert.deepEqual(await send({ type: 'UNLOCK', pin: PIN }), { ok: true });
 	assert.equal((await pollState()).needsPin, false);
 	assert.equal((await storage.getInvoiceState(NIP)).pendingInvoices.length, 1);
+	assert.equal((await storage.getInvoiceState(NIP)).recentArchive.length, 0, 'a new invoice is not listed twice');
 	assert.equal(chrome.badge.text, '1');
 });
 
@@ -117,4 +118,46 @@ test('the lock time comes from the settings and changing it does not restart the
 	await send({ type: 'UPDATE_INTERVAL', intervalChanged: false });
 	assert.equal(chrome.idleInterval, 15 * 60);
 	assert.equal(chrome.alarms.get(`ksef-poll-${NIP}`), alarm);
+});
+
+test('without network the poll is tried again after 1, 5 and 15 minutes, logged once and recovers by itself', async () => {
+	const retry = () => chrome.alarms.get(`ksef-retry-${NIP}`)?.delayInMinutes;
+	const logged = (await storage.getErrorLog()).length;
+	server.offline = true;
+	const delays = [];
+	for (let i = 0; i < 4; i++) {
+		await chrome.listeners.alarm({ name: `ksef-retry-${NIP}` });
+		delays.push(retry());
+	}
+	assert.deepEqual(delays, [1, 5, 15, 60]);
+	const ps = await pollState();
+	assert.equal(ps.needsPin, false);
+	assert.equal(ps.backoffUntil, null);
+	assert.equal((await storage.getErrorLog()).length, logged + 1);
+
+	server.offline = false;
+	await chrome.listeners.alarm({ name: `ksef-retry-${NIP}` });
+	assert.equal((await pollState()).transientErrors, 0);
+	assert.equal(retry(), undefined);
+});
+
+test('an alarm and "Sprawdź teraz" at the same time make one query', async () => {
+	const queries = () => server.calls.filter((c) => c.path === '/invoices/query/metadata').length;
+	const before = queries();
+	await Promise.all([poll(), send({ type: 'POLL_NOW' }), poll()]);
+	assert.equal(queries(), before + 1);
+});
+
+test('a token KSeF rejects shows "!" at once and polling waits for a new token', async () => {
+	server.tokenRevoked = true;
+	server.refreshTokens.clear();
+	server.accessTokens.clear();
+	const auth = await storage.getAuthState(NIP);
+	await storage.saveAuthState(NIP, { ...auth, accessToken: null, accessTokenExpiry: 0 });
+	await poll();
+	assert.equal((await pollState()).needsNewToken, true);
+	assert.equal(chrome.badge.text, '!');
+	const calls = server.calls.length;
+	await poll();
+	assert.equal(server.calls.length, calls);
 });

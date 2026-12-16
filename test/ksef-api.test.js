@@ -134,3 +134,11 @@ test('an invoice issued days ago but sent to KSeF after the last poll is found',
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, lastPoll);
 	assert.deepEqual(invoices.map((i) => i.ksefNumber), [late.ksefNumber]);
 });
+
+test('an error page instead of JSON gives only the status, a KSeF error gives its code and details', async () => {
+	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
+	const { client } = await login();
+	await assert.rejects(client.queryInvoiceMetadata('bad token', new Date()), { status: 401, code: 401, message: 'Wymagane jest uwierzytelnienie.' });
+	server.unavailable = true;
+	await assert.rejects(client.getChallenge(), { status: 503, code: 'HTTP_503', message: 'Błąd HTTP 503' });
+});

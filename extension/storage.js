@@ -10,7 +10,7 @@
  *       environment:     "production" | "demo" | "test"
  *       pollOffset:      number   – ms offset od pełnej godziny (rozłożenie pollingu)
  *       authState:       { refreshToken, refreshTokenExpiry }
- *       pollState:       { lastPollTime, lastSuccessTime, consecutiveErrors, backoffUntil, needsPin, needsNewToken, lastError }
+ *       pollState:       { lastPollTime, lastSuccessTime, consecutiveErrors, transientErrors, backoffUntil, needsPin, needsNewToken, lastError }
  *       invoiceState:    { allSeenIds, pendingInvoices, recentArchive, lastQueryTime, syncCursor }
  *                        syncCursor: PermanentStorage HWM from the last query, where the next one starts
  *     }
@@ -118,6 +118,29 @@ function migrateInvoiceStateSchema(raw) {
 	};
 }
 
+// ─── Kolejka zapisów ──────────────────────────────────────────────────────────
+
+/**
+ * All accounts live under one storage key, so every write is read-modify-write of the whole
+ * object. Run those one after another, or a poll saving its result would undo a click on ✓
+ * made in the meantime, and two NIPs polled together would overwrite each other.
+ */
+function queue() {
+	let last = Promise.resolve();
+	/** @template {(...args: any[]) => Promise<any>} F @param {F} fn @returns {F} */
+	return (fn) =>
+		/** @type {any} */ (
+			(...args) => {
+				const run = last.then(() => fn(...args));
+				last = run.catch(() => {});
+				return run;
+			}
+		);
+}
+const oneAtATime = queue();
+// Invoice changes read the state, then save it through saveAccount, so they need their own queue
+const oneInvoiceChangeAtATime = queue();
+
 // ─── Accounts ─────────────────────────────────────────────────────────────────
 
 async function getAccounts() {
@@ -135,11 +158,13 @@ export async function getAccount(nip) {
 }
 
 /** Zapisuje dane konta dla danego NIP-a. */
-export async function saveAccount(nip, data) {
+export const saveAccount = oneAtATime(async (nip, data) => {
 	const accounts = await getAccounts();
+	// A poll that ends after its NIP was removed must not bring it back
+	if (!accounts[nip]) return;
 	accounts[nip] = { ...accounts[nip], ...data };
 	await saveAccounts(accounts);
-}
+});
 
 /** Zwraca listę wszystkich NIP-ów. */
 export async function getNipList() {
@@ -154,7 +179,7 @@ export async function hasAnyAccount() {
 }
 
 /** Dodaje nowe konto. Oblicza pollOffset na podstawie pozycji w kolejce. */
-export async function addAccount(nip, { encryptedToken, companyName, environment, intervalMs }) {
+export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, environment, intervalMs }) => {
 	const accounts = await getAccounts();
 	const count = Object.keys(accounts).length;
 	const pollOffset = count * Math.floor(intervalMs / (count + 1));
@@ -176,10 +201,10 @@ export async function addAccount(nip, { encryptedToken, companyName, environment
 	});
 
 	await saveAccounts(accounts);
-}
+});
 
 /** Usuwa konto. Zwraca listę pozostałych NIP-ów. */
-export async function removeAccount(nip) {
+export const removeAccount = oneAtATime(async (nip) => {
 	const accounts = await getAccounts();
 	delete accounts[nip];
 
@@ -200,7 +225,7 @@ export async function removeAccount(nip) {
 	}
 
 	return nips;
-}
+});
 
 // ─── Active NIP ───────────────────────────────────────────────────────────────
 
@@ -325,6 +350,7 @@ function defaultPollState() {
 		needsPin: false,
 		needsNewToken: false,
 		lastError: null,
+		transientErrors: 0,
 	};
 }
 
@@ -343,6 +369,7 @@ export async function recordPollSuccess(nip) {
 		...cur,
 		lastPollTime: new Date().toISOString(),
 		lastSuccessTime: new Date().toISOString(),
+		transientErrors: 0,
 		consecutiveErrors: 0,
 		backoffUntil: null,
 		needsPin: false,
@@ -395,6 +422,24 @@ export async function recordPollError(nip, code, message) {
 	await appendErrorLog({ code, message, nip });
 }
 
+/**
+ * No network or KSeF down: nothing is wrong with the account, so no backoff and no PIN.
+ * Logged once, at the third failure in a row; a computer waking up recovers before that.
+ * @returns {Promise<number>} failures in a row
+ */
+export async function recordTransientError(nip, code, message) {
+	const cur = await getPollState(nip);
+	const transientErrors = (cur.transientErrors ?? 0) + 1;
+	await savePollState(nip, {
+		...cur,
+		lastPollTime: new Date().toISOString(),
+		transientErrors,
+		needsPin: false,
+		lastError: { code, message, time: new Date().toISOString() },
+	});
+	if (transientErrors === 3) await appendErrorLog({ code, message, nip });
+	return transientErrors;
+}
 export async function recordRateLimit(nip, seconds) {
 	const cur = await getPollState(nip);
 	await savePollState(nip, {
@@ -463,7 +508,7 @@ export function normalizeInvoice(raw) {
  * @param {string | null} [syncCursor]  HWM returned by the query
  * @returns {Promise<number>} liczba faktur w pending
  */
-export async function initializeArchive(nip, rawInvoices, syncCursor = null) {
+export const initializeArchive = oneInvoiceChangeAtATime(async (nip, rawInvoices, syncCursor = null) => {
 	const cfg = await getConfig();
 	const threshold = cfg.pendingDaysThreshold ?? 'month';
 	const cutoff =
@@ -488,7 +533,7 @@ export async function initializeArchive(nip, rawInvoices, syncCursor = null) {
 	});
 
 	return pending.length;
-}
+});
 
 /**
  * Aktualizuje stan podczas regularnego pollingu.
@@ -497,7 +542,7 @@ export async function initializeArchive(nip, rawInvoices, syncCursor = null) {
  * @param {string | null} [syncCursor]  HWM returned by the query; null keeps the previous one
  * @returns {Promise<number>} liczba nowych faktur
  */
-export async function updateInvoices(nip, rawInvoices, syncCursor = null) {
+export const updateInvoices = oneInvoiceChangeAtATime(async (nip, rawInvoices, syncCursor = null) => {
 	const state = await getInvoiceState(nip);
 	const seenSet = new Set(state.allSeenIds);
 
@@ -528,10 +573,10 @@ export async function updateInvoices(nip, rawInvoices, syncCursor = null) {
 	});
 
 	return trulyNew.length;
-}
+});
 
 /** Przenosi fakturę z pendingInvoices → recentArchive. */
-export async function markNoticed(nip, invoiceId) {
+export const markNoticed = oneInvoiceChangeAtATime(async (nip, invoiceId) => {
 	const state = await getInvoiceState(nip);
 	const invoice = state.pendingInvoices.find((inv) => inv.id === invoiceId);
 	if (!invoice) return null;
@@ -542,10 +587,10 @@ export async function markNoticed(nip, invoiceId) {
 		recentArchive: [invoice, ...state.recentArchive],
 	});
 	return invoice;
-}
+});
 
 /** Cofa markNoticed. */
-export async function undoNoticed(nip, invoiceId) {
+export const undoNoticed = oneInvoiceChangeAtATime(async (nip, invoiceId) => {
 	const state = await getInvoiceState(nip);
 	const invoice = state.recentArchive.find((inv) => inv.id === invoiceId);
 	if (!invoice) return;
@@ -555,26 +600,10 @@ export async function undoNoticed(nip, invoiceId) {
 		pendingInvoices: [invoice, ...state.pendingInvoices],
 		recentArchive: state.recentArchive.filter((inv) => inv.id !== invoiceId),
 	});
-}
-
-/** Wypełnia recentArchive najnowszymi fakturami jeśli jest puste. */
-export async function ensureArchiveBackfill(nip, rawInvoices) {
-	const state = await getInvoiceState(nip);
-	if (state.recentArchive.length > 0) return;
-	if (!rawInvoices || rawInvoices.length === 0) return;
-
-	const seenSet = new Set(state.allSeenIds);
-	const archive = rawInvoices
-		.map(normalizeInvoice)
-		.filter((inv) => inv.id && seenSet.has(inv.id))
-		.sort((a, b) => (b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || ''));
-
-	if (archive.length === 0) return;
-	await saveInvoiceState(nip, { ...state, recentArchive: archive });
-}
+});
 
 /** Usuwa fakturę z archiwum. */
-export async function dismissFromArchive(nip, invoiceId) {
+export const dismissFromArchive = oneInvoiceChangeAtATime(async (nip, invoiceId) => {
 	const state = await getInvoiceState(nip);
 	const invoice = state.recentArchive.find((inv) => inv.id === invoiceId);
 	if (invoice) await set(KEYS.ARCHIVE_UNDO_BUFFER, { nip, invoice });
@@ -582,10 +611,10 @@ export async function dismissFromArchive(nip, invoiceId) {
 		...state,
 		recentArchive: state.recentArchive.filter((inv) => inv.id !== invoiceId),
 	});
-}
+});
 
 /** Cofa dismissFromArchive. */
-export async function undoDismissArchive(nip, invoiceId) {
+export const undoDismissArchive = oneInvoiceChangeAtATime(async (nip, invoiceId) => {
 	const undoBuffer = await get(KEYS.ARCHIVE_UNDO_BUFFER);
 	if (!undoBuffer || undoBuffer.invoice?.id !== invoiceId || undoBuffer.nip !== nip) return;
 	const state = await getInvoiceState(nip);
@@ -594,17 +623,17 @@ export async function undoDismissArchive(nip, invoiceId) {
 	);
 	await saveInvoiceState(nip, { ...state, recentArchive: merged });
 	await remove(KEYS.ARCHIVE_UNDO_BUFFER);
-}
+});
 
 /** Oznacza wszystkie oczekujące jako przejrzane. */
-export async function markAllNoticed(nip) {
+export const markAllNoticed = oneInvoiceChangeAtATime(async (nip) => {
 	const state = await getInvoiceState(nip);
 	await saveInvoiceState(nip, {
 		...state,
 		pendingInvoices: [],
 		recentArchive: [...state.pendingInvoices, ...state.recentArchive],
 	});
-}
+});
 
 // ─── Error log ────────────────────────────────────────────────────────────────
 

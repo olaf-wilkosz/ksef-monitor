@@ -16,6 +16,12 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - Nowy token po unieważnieniu musi pasować do PIN-u pozostałych NIP-ów i jest od razu sprawdzany w KSeF.
 - Liczba faktur w powiadomieniu ma poprawną polską odmianę, np. „22 nowe faktury”.
 - Błąd „'dateRange' must not exceed 3 months” (#1) nie występuje: KSeF przyjmuje teraz zakres do 100 dni i tyle rozszerzenie pobiera.
+- Po wybudzeniu komputera albo chwilowym braku sieci rozszerzenie próbuje ponownie po 1, 5 i 15 minutach, a nie dopiero po godzinie lub kilku. Popup pokazuje wtedy „Brak połączenia”, a dziennik błędów nie zapełnia się wpisami „Failed to fetch”.
+- Błędy z KSeF są w dzienniku czytelne: opis zamiast surowej odpowiedzi serwera.
+- Nowa faktura nie pojawia się już jednocześnie w „Nowych” i „Wcześniejszych”, a ukryte faktury nie wracają na listę.
+- Oznaczenie faktury w trakcie sprawdzania nie ginie, a „Sprawdź teraz” nie dubluje trwającego sprawdzania.
+- Plakietka „!” pojawia się od razu po odrzuceniu tokenu przez KSeF.
+- Powiadomienie o błędzie połączenia przychodzi tylko przy włączonych powiadomieniach i raz, a nie przy każdej próbie.
 - Nazwa firmy znów uzupełnia się sama przy dodawaniu NIP-u. Ministerstwo Finansów przeniosło Białą Listę pod nowy adres i wyłączyło stary. Rozszerzenie nie potrzebuje już do tego osobnego uprawnienia.
 
 ### Dodane

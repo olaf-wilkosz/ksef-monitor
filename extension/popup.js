@@ -329,6 +329,7 @@ function renderStatusBadge() {
 	const el = document.getElementById('pollStatus');
 	const ps = activePollState();
 	el.classList.remove('clickable', 's-ok', 's-warn', 's-err', 's-pin');
+	el.title = '';
 
 	if (ps.needsPin) {
 		el.textContent = 'Wymagany PIN →';
@@ -337,6 +338,11 @@ function renderStatusBadge() {
 	} else if (ps.backoffUntil && new Date(ps.backoffUntil) > new Date()) {
 		const min = Math.ceil((new Date(ps.backoffUntil) - Date.now()) / 60000);
 		el.textContent = `Backoff (${min} min)`;
+		el.classList.add('s-warn');
+		el.onclick = null;
+	} else if ((ps.transientErrors ?? 0) > 0) {
+		el.textContent = 'Brak połączenia';
+		el.title = 'Rozszerzenie samo spróbuje ponownie.';
 		el.classList.add('s-warn');
 		el.onclick = null;
 	} else if ((ps.consecutiveErrors ?? 0) > 0) {
@@ -1220,11 +1226,7 @@ function renderNipList() {
 			// Pole w trybie edycji zawiera tylko nazwę – czytamy wprost
 			const newName = input.value.trim() || null;
 			account.companyName = newName;
-			const stored = (await chrome.storage.local.get('accounts')).accounts ?? {};
-			if (stored[account.nip]) {
-				stored[account.nip].companyName = newName;
-				await chrome.storage.local.set({ accounts: stored });
-			}
+			await chrome.runtime.sendMessage({ type: 'RENAME_ACCOUNT', nip: account.nip, companyName: newName });
 			input.value = buildLabel(newName);
 			input.readOnly = true;
 			input.style.cursor = 'default';
