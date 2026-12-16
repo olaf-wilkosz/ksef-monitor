@@ -463,7 +463,7 @@ function renderInvoiceList(pending, archive) {
 
 		const btnAll = document.createElement('button');
 		btnAll.className = 'btn-section-action btn-section-action--all';
-		btnAll.textContent = `Oznacz wszystkie ${sorted.length} nowe jako przejrzane`;
+		btnAll.textContent = `Oznacz wszystkie nowe (${sorted.length}) jako przejrzane`;
 		btnAll.addEventListener('click', async () => {
 			const snapshot = [...(activeInvoices().pendingInvoices ?? [])];
 			if (snapshot.length === 0) return;
