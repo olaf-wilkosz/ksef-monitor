@@ -16,6 +16,7 @@ import {
 	getConfig,
 	saveConfig,
 	getAccount,
+	saveAccount,
 	addAccount,
 	removeAccount,
 	getNipList,
@@ -38,11 +39,11 @@ import {
 	recordNeedsPin,
 	recordNeedsNewToken,
 	recordRateLimit,
+	recordTransientError,
 	getInvoiceState,
 	saveInvoiceState,
 	updateInvoices,
 	initializeArchive,
-	ensureArchiveBackfill,
 	markNoticed,
 	undoNoticed,
 	markAllNoticed,
@@ -55,7 +56,7 @@ import {
 import { showNotification, newInvoicesText } from './notifications.js';
 
 const ALARM_PREFIX = 'ksef-poll-';
-const RESTORE_ALARM = 'ksef-poll-restore';
+const RETRY_ALARM_PREFIX = 'ksef-retry-';
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 
@@ -103,8 +104,13 @@ function alarmName(nip) {
 	return `${ALARM_PREFIX}${nip}`;
 }
 
+function retryAlarmName(nip) {
+	return `${RETRY_ALARM_PREFIX}${nip}`;
+}
+
 function nipFromAlarm(name) {
-	return name.startsWith(ALARM_PREFIX) ? name.slice(ALARM_PREFIX.length) : null;
+	const prefix = [ALARM_PREFIX, RETRY_ALARM_PREFIX].find((p) => name.startsWith(p));
+	return prefix ? name.slice(prefix.length) : null;
 }
 
 async function setupAlarms() {
@@ -135,15 +141,7 @@ async function clearAlarm(nip) {
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
 	const nip = nipFromAlarm(alarm.name);
-	if (nip) {
-		if (!(await hasToken(nip))) return;
-		await runPoll(nip);
-		return;
-	}
-	if (alarm.name === RESTORE_ALARM) {
-		// Przywróć normalne alarmy po backoffie
-		await setupAlarms();
-	}
+	if (nip) await runPoll(nip);
 });
 
 // ─── Wiadomości ───────────────────────────────────────────────────────────────
@@ -228,6 +226,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				case 'REMOVE_ACCOUNT': {
 					const { nip } = message;
 					await clearAlarm(nip);
+					await chrome.alarms.clear(retryAlarmName(nip));
 					await clearKsefTokenPlain(nip);
 					await clearAuthState(nip);
 					const remaining = await removeAccount(nip);
@@ -238,6 +237,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						await restoreBadgeFromState();
 					}
 					sendResponse({ ok: true, remaining });
+					break;
+				}
+
+				case 'RENAME_ACCOUNT': {
+					await saveAccount(message.nip, { companyName: message.companyName });
+					sendResponse({ ok: true });
 					break;
 				}
 
@@ -454,15 +459,27 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 // ─── Polling ──────────────────────────────────────────────────────────────────
 
-async function runPoll(nip) {
+const pollsInProgress = new Map();
+
+/** One poll at a time per NIP: an alarm and "Sprawdź teraz" share the one already running. */
+function runPoll(nip) {
+	if (!pollsInProgress.has(nip)) {
+		pollsInProgress.set(
+			nip,
+			pollOnce(nip).finally(() => pollsInProgress.delete(nip))
+		);
+	}
+	return pollsInProgress.get(nip);
+}
+
+async function pollOnce(nip) {
 	if (!(await hasToken(nip))) return;
 
 	const ps = await getPollState(nip);
-	if (ps.needsPin) return;
+	if (ps.needsPin || ps.needsNewToken) return;
 	if (ps.backoffUntil && new Date(ps.backoffUntil) > new Date()) return;
 
 	const account = await getAccount(nip);
-	const config = await getConfig();
 	const client = new KSeFClient(account.environment);
 
 	try {
@@ -477,7 +494,6 @@ async function runPoll(nip) {
 		const { invoices, hwm } = await client.queryInvoiceMetadata(accessToken, since);
 		const newCount = await updateInvoices(nip, invoices, hwm);
 
-		await ensureArchiveBackfill(nip, invoices);
 		const updated = await getInvoiceState(nip);
 
 		await updateTotalBadge();
@@ -487,30 +503,41 @@ async function runPoll(nip) {
 		}
 
 		await recordPollSuccess(nip);
+		await chrome.alarms.clear(retryAlarmName(nip));
 		await maybeRemindSessionEnd(nip, account.companyName);
 	} catch (err) {
-		if (err instanceof KSeFError) {
-			if (err.status === 450 || err.code === 'AUTH_FAILED_450') {
-				await clearAuthState(nip);
-				await recordNeedsNewToken(nip, err.message ?? 'Token unieważniony lub błędny.');
-			} else if (err.status === 401 || err.status === 403 || err.code === 'AUTH_REQUIRED') {
-				await recordNeedsPin(nip);
-				await restoreBadgeFromState();
-				await maybeNotifyNeedsPin(account.companyName);
-				return;
-			}
-			if (err.status === 429) {
-				await recordRateLimit(nip, err.retryAfter ?? 3600);
-				await rescheduleAlarmAfterBackoff(nip, err.retryAfter ?? 3600);
-				return;
-			}
-		}
-		await recordPollError(nip, err.code ?? 'UNKNOWN', err.message ?? 'Nieznany błąd');
-		const ps = await getPollState(nip);
-		if (ps.consecutiveErrors >= 3) {
-			await notifyError('❌ KSeF Monitor: błąd połączenia', err.message?.substring(0, 80) ?? '');
+		await handlePollError(nip, err, account.companyName);
+	}
+}
+
+// Minutes to the next try after a failure that should pass by itself; later ones wait an hour
+const RETRY_AFTER_MINUTES = [1, 5, 15];
+
+async function handlePollError(nip, err, companyName) {
+	const status = err instanceof KSeFError ? err.status : null;
+	const message = err.message ?? 'Nieznany błąd';
+
+	if (status === 450) {
+		await clearAuthState(nip);
+		await recordNeedsNewToken(nip, message);
+	} else if (status === 401 || status === 403) {
+		await recordNeedsPin(nip);
+		await maybeNotifyNeedsPin(companyName);
+	} else if (status === 429) {
+		await recordRateLimit(nip, err.retryAfter ?? 3600);
+		await rescheduleAlarmAfterBackoff(nip, err.retryAfter ?? 3600);
+	} else if (status === 0 || status >= 500) {
+		const failures = await recordTransientError(nip, err.code, message);
+		await chrome.alarms.create(retryAlarmName(nip), { delayInMinutes: RETRY_AFTER_MINUTES[failures - 1] ?? 60 });
+	} else {
+		await recordPollError(nip, err.code ?? 'UNKNOWN', message);
+		const { consecutiveErrors } = await getPollState(nip);
+		const { notificationsEnabled } = await getConfig();
+		if (consecutiveErrors === 3 && notificationsEnabled) {
+			await notifyError('❌ KSeF Monitor: błąd połączenia', message.substring(0, 80));
 		}
 	}
+	await updateTotalBadge();
 }
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
@@ -528,7 +555,9 @@ async function getAccessToken(nip, client) {
 
 	if (auth.refreshToken && auth.refreshTokenExpiry > Date.now() + 60_000) {
 		try {
-			return await refreshWithRetries(nip, client, auth);
+			const newAuth = await client.refreshAccessToken(auth.refreshToken, auth.refreshTokenExpiry);
+			await saveAuthState(nip, newAuth);
+			return newAuth.accessToken;
 		} catch (err) {
 			// A rejected refresh token is not the end: the session token below may still log in
 			if (!(err instanceof KSeFError && (err.status === 401 || err.status === 403))) throw err;
@@ -549,22 +578,6 @@ async function getAccessToken(nip, client) {
 	}
 
 	throw new KSeFError(401, 'AUTH_REQUIRED', 'Sesja wygasła. Otwórz rozszerzenie i wprowadź PIN.');
-}
-
-async function refreshWithRetries(nip, client, auth) {
-	const REFRESH_RETRIES = 3;
-	const REFRESH_DELAY_MS = 5_000;
-	for (let attempt = 1; ; attempt++) {
-		try {
-			const newAuth = await client.refreshAccessToken(auth.refreshToken, auth.refreshTokenExpiry);
-			await saveAuthState(nip, newAuth);
-			return newAuth.accessToken;
-		} catch (err) {
-			const retriable = !(err instanceof KSeFError) || err.status >= 500;
-			if (!retriable || attempt >= REFRESH_RETRIES) throw err;
-			await new Promise((r) => setTimeout(r, REFRESH_DELAY_MS));
-		}
-	}
 }
 
 /** Full login with the KSeF token; starts a new 7-day session. */
@@ -611,12 +624,7 @@ async function unlock(pin) {
 			try {
 				await loginWithToken(nip, ksefToken);
 			} catch (err) {
-				if (err instanceof KSeFError && (err.status === 450 || err.code === 'AUTH_FAILED_450')) {
-					await clearAuthState(nip);
-					await recordNeedsNewToken(nip, err.message ?? 'Token unieważniony lub błędny.');
-				} else {
-					await recordPollError(nip, err.code ?? 'UNKNOWN', err.message ?? 'Nieznany błąd');
-				}
+				await handlePollError(nip, err, (await getAccount(nip)).companyName);
 				continue;
 			}
 		}
@@ -795,10 +803,6 @@ async function rescheduleAlarmAfterBackoff(nip, retryAfterSeconds) {
 	await chrome.alarms.create(alarmName(nip), {
 		delayInMinutes: backoffMin,
 		periodInMinutes: config.pollIntervalMinutes,
-	});
-	// Zaplanuj przywrócenie normalnego interwału przez alarm (nie setTimeout – SW może zasnąć)
-	await chrome.alarms.create(RESTORE_ALARM, {
-		delayInMinutes: backoffMin + 1,
 	});
 }
 

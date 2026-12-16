@@ -71,3 +71,27 @@ test('invoices saved before the field fix get their number and issue date on the
 	assert.equal(inv.issueDate, '2026-11-28');
 	assert.equal(inv.fetchedAt, '2026-12-02T09:00:00.000Z');
 });
+
+test('changes made at the same time do not overwrite each other', async () => {
+	const nip = '6666666666';
+	await storage.addAccount(nip, { encryptedToken: null, companyName: 'Stara nazwa', environment: 'production', intervalMs: 3_600_000 });
+	const [a, b] = [invoice({ nip }), invoice({ nip })];
+	await storage.updateInvoices(nip, [a]);
+	await Promise.all([
+		storage.markNoticed(nip, a.ksefNumber),
+		storage.updateInvoices(nip, [b]),
+		storage.saveAccount(nip, { companyName: 'Nowa nazwa' }),
+		storage.recordPollSuccess(nip),
+	]);
+	const state = await storage.getInvoiceState(nip);
+	assert.deepEqual(state.pendingInvoices.map((i) => i.id), [b.ksefNumber]);
+	assert.deepEqual(state.recentArchive.map((i) => i.id), [a.ksefNumber]);
+	assert.equal((await storage.getAccount(nip)).companyName, 'Nowa nazwa');
+	assert.ok((await storage.getPollState(nip)).lastSuccessTime);
+});
+
+test('a result saved after the NIP was removed does not bring the account back', async () => {
+	await storage.removeAccount('6666666666');
+	await storage.recordPollSuccess('6666666666');
+	assert.equal(await storage.getAccount('6666666666'), null);
+});

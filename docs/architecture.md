@@ -105,13 +105,17 @@ ksefTokenPlain_{nip}: string                    // odszyfrowany token do cichego
 `getAccessToken()` w `background.js`, bez PIN-u:
 
 1. accessToken z `storage.session`, jeśli ważny jeszcze przez minutę.
-2. refreshToken z `storage.local`: odświeżenie, do 3 prób tylko przy błędach sieci i 5xx. KSeF nie odnawia refreshTokena, więc jego ważność zostaje taka jak przy logowaniu (do 7 dni). Odrzucenie (401/403) przechodzi do punktu 3.
+2. refreshToken z `storage.local`: odświeżenie. KSeF nie odnawia refreshTokena, więc jego ważność zostaje taka jak przy logowaniu (do 7 dni). Odrzucenie (401/403) przechodzi do punktu 3.
 3. Odszyfrowany token z `storage.session` (od ostatniego wpisania PIN-u do zamknięcia przeglądarki): pełne logowanie bez PIN-u.
 4. W przeciwnym razie `needsPin = true`, plakietka „PIN” i jedno powiadomienie. Odpytywanie tego NIP-u czeka na PIN.
 
 Wpisanie PIN-u (komunikat `UNLOCK`) odszyfrowuje tokeny wszystkich NIP-ów i trzyma je w `storage.session`. Nowa sesja startuje, gdy z 7 dni zostało mniej niż 6 albo gdy był `needsPin`. Potem tło od razu sprawdza faktury. Błędny PIN niczego nie zmienia. Dzień przed końcem sesji, gdy przeglądarka była zamknięta i nie ma tokenu w pamięci, przychodzi jedno przypomnienie.
 
 HTTP 450 (token unieważniony) czyści stan logowania i ustawia `needsNewToken` (widok podania nowego tokenu, plakietka „!”, ważniejsza niż „PIN”). Nowy token musi otwierać się tym samym PIN-em co pozostałe NIP-y. 429 ustawia backoff według `Retry-After`.
+
+Brak sieci, 5xx i brak odpowiedzi przez 30 s to błędy przejściowe: kolejna próba po 1, 5 i 15 minutach, potem co godzinę (alarm `ksef-retry-{nip}`). Do dziennika trafia jeden wpis, przy trzecim błędzie z rzędu. Pozostałe błędy wydłużają przerwę od 1 do 24 godzin.
+
+Na jeden NIP działa jedno sprawdzenie naraz (`runPoll`), a zapisy do `accounts` idą po kolei (kolejki w `storage.js`). Popup nie zapisuje `accounts` sam, tylko wysyła komunikaty do tła.
 
 ## Popup
 
