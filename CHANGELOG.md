@@ -4,6 +4,8 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+## [1.2.1] - 2026-12-17
+
 ### Poprawione
 
 - Kreator przyjmuje tokeny KSeF w formacie, który Ministerstwo Finansów wprowadza od 1 stycznia 2027 r. Wersja 1.2.0 uznaje je za niekompletne i nie pozwala dodać firmy.
@@ -118,7 +120,8 @@ Pierwsze wydanie w Chrome Web Store:
 - lista „Nowe” i „Wcześniejsze” z cofaniem akcji,
 - token KSeF zaszyfrowany 4-cyfrowym PIN-em.
 
-[Niewydane]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.2.0...HEAD
+[Niewydane]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.0.3...v1.1.0
