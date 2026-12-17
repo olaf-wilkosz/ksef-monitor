@@ -1,6 +1,6 @@
 # Architektura
 
-Stan na wersję 1.1.1. Znane rozbieżności z dokumentacją MF są oznaczone **[do poprawki]** i opisane w backlogu v1.2.0.
+Stan na wersję 1.2.0.
 
 ## Pliki
 

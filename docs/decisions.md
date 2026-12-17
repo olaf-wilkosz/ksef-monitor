@@ -102,6 +102,7 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 | 1.0.3 | 12.04 | ARIA, stronicowanie listy, przyklejone nagłówki, Firefox |
 | 1.1.0 | 20.04 | wiele NIP-ów |
 | 1.1.1 | 20.04 | bez demo/test, Firefox 142+, bez `innerHTML`, dokumenty neutralne wobec przeglądarki |
+| 1.2.0 | 17.12 | pobieranie wszystkich faktur (`PermanentStorage`, stronicowanie, 100 dni), blokada listy po bezczynności, plakietka „PIN”, ponawianie po błędach sieci |
 
 ## KSeF API: ustalenia z prób i błędów
 
