@@ -40,7 +40,7 @@ Panel dewelopera, Pakiet, Prześlij nowy pakiet, wybrać ZIP Chrome z wydania na
 
 ## 4. Po publikacji
 
-- [ ] AMO: polityka prywatności jest tam wklejona ręcznie, więc trzeba ją zaktualizować, jeśli zmieniła się w `docs/`.
+- [ ] AMO: polityka prywatności jest tam wklejona ręcznie, więc trzeba ją zaktualizować, jeśli zmieniła się w `docs/`. Pole przyjmuje Markdown, a nie HTML: nagłówki pogrubione (`**1. Tytuł**`), punktory od `- `. Samo `1.` na początku wiersza tworzy osobną listę i każdy punkt dostaje numer 1. Po zapisaniu sprawdzić [publiczną stronę](https://addons.mozilla.org/en-US/firefox/addon/ksef-monitor/privacy/).
 - [ ] Zgłoszenia na GitHubie naprawione w tej wersji: jeden komentarz z numerem wersji i prośbą o sprawdzenie, potem zamknięcie.
 - [ ] Wiadomości do użytkowników, którzy zgłaszali problemy mailem.
 
@@ -53,6 +53,7 @@ Panel dewelopera, Pakiet, Prześlij nowy pakiet, wybrać ZIP Chrome z wydania na
 ## Pułapki
 
 - Adres polityki prywatności jest wpisany w obu sklepach. Przeniesienie jej na inną stronę wymaga przekierowania ze starego adresu.
+- Odrzucona wysyłka do AMO nie zatrzymuje workflow, więc świeci on na zielono. Wynik jest w logu kroku „Submit to AMO”. Przy 1.2.0 AMO wymagało zaakceptowania nowej umowy na stronie kluczy API; potem wystarczyło ponowić workflow i jeszcze raz wkleić notatki wydania.
 - Workflow działa w wersji z otagowanego commitu. Zmiany w `release.yml` dodane po tagu zadziałają dopiero przy następnym wydaniu.
 - Testowy tag (np. `v1.0.3-test`) zostawia szkic wydania na GitHubie, który trzeba usunąć ręcznie.
 - Wersja w manifeście to tylko cyfry i kropki, bez `-rc1`.
