@@ -78,6 +78,21 @@ test('when the session has ended the badge says PIN, and the PIN starts a new 7-
 	assert.equal(chrome.badge.text, '1');
 });
 
+test('sessions of two companies ending together ask for the PIN once', async () => {
+	const other = '7777777777';
+	await storage.addAccount(other, { encryptedToken: await encryptToken(TOKEN, PIN), companyName: 'Druga', intervalMs: HOUR });
+	await restartBrowser();
+	await storage.saveAuthState(NIP, { ...(await storage.getAuthState(NIP)), accessToken: null, refreshTokenExpiry: 0 });
+	const asked = () => chrome.notifications.filter((n) => n.id.startsWith('ksef-needs-pin')).length;
+	const before = asked();
+	await Promise.all([NIP, other].map((nip) => chrome.listeners.alarm({ name: `ksef-poll-${nip}` })));
+	assert.equal((await storage.getPollState(NIP)).needsPin, true);
+	assert.equal((await storage.getPollState(other)).needsPin, true);
+	assert.equal(asked() - before, 1);
+	await storage.removeAccount(other);
+	await send({ type: 'UNLOCK', pin: PIN });
+});
+
 test('an idle computer, a locked screen and a browser restart lock the list, but not polling or the badge', async () => {
 	for (const lock of [() => chrome.listeners.idle('idle'), () => chrome.listeners.idle('locked'), restartBrowser]) {
 		await send({ type: 'UNLOCK', pin: PIN });

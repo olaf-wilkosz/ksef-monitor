@@ -507,8 +507,7 @@ async function handlePollError(nip, err, companyName) {
 		await clearAuthState(nip);
 		await recordNeedsNewToken(nip, message);
 	} else if (status === 401 || status === 403) {
-		await recordNeedsPin(nip);
-		await maybeNotifyNeedsPin(nip, companyName);
+		if (await recordNeedsPin(nip)) await maybeNotifyNeedsPin();
 	} else if (status === 429) {
 		await recordRateLimit(nip, err.retryAfter ?? 3600);
 		await rescheduleAlarmAfterBackoff(nip, err.retryAfter ?? 3600);
@@ -747,14 +746,11 @@ async function maybeNotify(nip, count, invoices, companyName) {
 	});
 }
 
-async function maybeNotifyNeedsPin(nip, companyName) {
+async function maybeNotifyNeedsPin() {
 	const config = await getConfig();
 	if (!config.notificationsEnabled) return;
-	const title = companyName
-		? `🔑 KSeF Monitor (${companyName}): wymagane zalogowanie`
-		: '🔑 KSeF Monitor: wymagane zalogowanie';
-	await showNotification(`ksef-needs-pin-${nip}-${Date.now()}`, {
-		title,
+	await showNotification(`ksef-needs-pin-${Date.now()}`, {
+		title: '🔑 KSeF Monitor: wymagane zalogowanie',
 		message: 'Sesja wygasła. Kliknij ikonę rozszerzenia i wprowadź PIN.',
 		sticky: true,
 	});

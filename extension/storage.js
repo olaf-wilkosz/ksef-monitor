@@ -138,6 +138,7 @@ function queue() {
 const oneAtATime = queue();
 // Invoice changes read the state, then save it through saveAccount, so they need their own queue
 const oneInvoiceChangeAtATime = queue();
+const onePinRequestAtATime = queue();
 
 // ─── Accounts ─────────────────────────────────────────────────────────────────
 
@@ -376,7 +377,12 @@ export async function recordPollSuccess(nip) {
 }
 
 /** Wygasła sesja – czeka na PIN. Zero backoffu, zero counter. */
-export async function recordNeedsPin(nip) {
+/**
+ * One PIN covers every NIP, so the user is asked once even when several sessions end together.
+ * @returns {Promise<boolean>} whether no NIP was waiting for the PIN before
+ */
+export const recordNeedsPin = onePinRequestAtATime(async (nip) => {
+	const first = !Object.values(await getAccounts()).some((account) => account?.pollState?.needsPin);
 	const cur = await getPollState(nip);
 	await savePollState(nip, {
 		...cur,
@@ -387,7 +393,8 @@ export async function recordNeedsPin(nip) {
 		consecutiveErrors: 0,
 		lastError: null,
 	});
-}
+	return first;
+});
 
 /** Token unieważniony lub błędny (450) – wymaga wprowadzenia nowego tokenu. */
 export async function recordNeedsNewToken(nip, message) {
