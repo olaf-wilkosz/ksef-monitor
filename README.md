@@ -105,7 +105,7 @@ Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 | -------------------- | ----------------------------------------------------------- |
 | Podpięte NIP-y       | Lista kont; edycja nazwy firmy, dodawanie i usuwanie NIP-ów |
 | Interwał sprawdzania | Co ile godzin rozszerzenie odpytuje KSeF (min. 1h)          |
-| Nowe przez ostatnie  | Faktury młodsze niż X dni trafiają do sekcji „Nowe"         |
+| Nowe przez ostatnie  | Które faktury są „Nowe” przy pierwszym pobraniu dla NIP-u   |
 | Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u         |
 | Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze   |
 | Odśwież archiwum     | Uzupełnia listę z ostatnich 100 dni, przywraca też ukryte   |

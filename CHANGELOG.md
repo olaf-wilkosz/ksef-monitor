@@ -4,6 +4,8 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+## [1.2.0] - 2026-12-17
+
 ### Poprawione
 
 - Rozszerzenie pobiera wszystkie faktury, a nie tylko pierwszych 10 z każdego sprawdzenia. Przy wielu fakturach część z nich nie pojawiała się w popupie.
@@ -14,11 +16,10 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - Sprawdzanie faktur nie staje po cichu po tygodniu. Gdy potrzebny jest PIN, plakietka pokazuje „PIN”. Wpisanie PIN-u odnawia sesję KSeF, a dzień przed jej końcem przychodzi przypomnienie.
 - Wpisanie PIN-u od razu sprawdza faktury dla wszystkich NIP-ów, a błędny PIN zawsze kończy się komunikatem o błędnym PIN-ie.
 - Nowy token po unieważnieniu musi pasować do PIN-u pozostałych NIP-ów i jest od razu sprawdzany w KSeF.
-- Liczba faktur w powiadomieniu ma poprawną polską odmianę, np. „22 nowe faktury”.
 - Błąd „'dateRange' must not exceed 3 months” (#1) nie występuje: KSeF przyjmuje teraz zakres do 100 dni i tyle rozszerzenie pobiera.
 - Po wybudzeniu komputera albo chwilowym braku sieci rozszerzenie próbuje ponownie po 1, 5 i 15 minutach, a nie dopiero po godzinie lub kilku. Popup pokazuje wtedy „Brak połączenia”, a dziennik błędów nie zapełnia się wpisami „Failed to fetch”.
 - Błędy z KSeF są w dzienniku czytelne: opis zamiast surowej odpowiedzi serwera.
-- Nowa faktura nie pojawia się już jednocześnie w „Nowych” i „Wcześniejszych”, a ukryte faktury nie wracają na listę.
+- Nowa faktura nie pojawia się już jednocześnie w „Nowych” i „Wcześniejszych”, a ukryte faktury nie wracają na listę przy kolejnym sprawdzeniu.
 - Oznaczenie faktury w trakcie sprawdzania nie ginie, a „Sprawdź teraz” nie dubluje trwającego sprawdzania.
 - Licznik na ikonie nie znika po aktualizacji rozszerzenia.
 - Poprawny PIN otwiera listę także wtedy, gdy nie ma połączenia z KSeF. Wcześniej pola na PIN potrafiły się wyczyścić bez żadnego komunikatu, jakby PIN był błędny.
@@ -36,7 +37,7 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 ### Zmienione
 
 - Wymagany Chrome 103 lub nowszy (wcześniej opis podawał 88, ale rozszerzenie na tak starej wersji nie działało).
-- Kliknięcie powiadomienia otwiera listę faktur firmy, której dotyczy.
+- Kliknięcie powiadomienia otwiera listę faktur firmy, której dotyczy. W Brave na Windows może nie działać, bo przeglądarka nie przekazuje kliknięcia rozszerzeniu. Wtedy wystarczy kliknąć ikonę.
 - Liczby faktur odmieniają się poprawnie („2 nieprzejrzane”, „22 nowe faktury”). Z nagłówka zniknął napis „PRD”.
 - Polityka prywatności, README i opisy w sklepach mówią dokładnie, co jest szyfrowane, co chroni PIN i z jakimi serwerami łączy się rozszerzenie, także o Białej Liście.
 - Ustawienia zapisują się od razu po zmianie, bez przycisku „Zapisz”. Główną akcją w ustawieniach jest „Odśwież archiwum”.
@@ -110,7 +111,8 @@ Pierwsze wydanie w Chrome Web Store:
 - lista „Nowe” i „Wcześniejsze” z cofaniem akcji,
 - token KSeF zaszyfrowany 4-cyfrowym PIN-em.
 
-[Niewydane]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.1...HEAD
+[Niewydane]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.0.2...v1.0.3

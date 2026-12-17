@@ -78,6 +78,20 @@ Bug reports: github.com/olaf-wilkosz/ksef-monitor/issues
 
 ---
 
+## CHROME WEB STORE – zakładka Prywatność
+
+**Jeden cel:** Powiadamianie o nowych fakturach zakupowych w Krajowym Systemie e-Faktur (KSeF).
+
+**Uzasadnienia uprawnień:**
+
+- **storage**: Zapis ustawień, zaszyfrowanego tokenu KSeF i listy faktur lokalnie w przeglądarce.
+- **alarms**: Cykliczne sprawdzanie nowych faktur w tle, co godzinę lub rzadziej.
+- **idle** (nowe w 1.2.0): Zablokowanie listy faktur PIN-em, gdy komputer jest bezczynny albo jego ekran został zablokowany. Stan bezczynności nie jest zapisywany ani wysyłany.
+- **notifications**: Opcjonalne powiadomienia systemowe o nowych fakturach i o końcu sesji KSeF.
+- **host_permissions (api.ksef.mf.gov.pl)**: Logowanie do KSeF API i pobieranie listy faktur użytkownika. To oficjalny serwer Ministerstwa Finansów.
+
+---
+
 ## MANIFEST – pole description (do 132 znaków, używane w chrome://extensions)
 
 Powiadomienia o nowych fakturach w Krajowym Systemie e-Faktur (KSeF API 2.0)
