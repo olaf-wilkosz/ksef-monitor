@@ -152,14 +152,6 @@ function determineAndShowView() {
 		return;
 	}
 
-	// accessToken jest w session storage – sprawdzamy tylko refreshToken
-	const authState = activeAccount()?.authState ?? {};
-	const validRefresh = authState.refreshToken && authState.refreshTokenExpiry > Date.now() + 30_000;
-	if (!validRefresh && !ps.lastSuccessTime) {
-		showView('viewPin');
-		return;
-	}
-
 	renderMainView();
 }
 
