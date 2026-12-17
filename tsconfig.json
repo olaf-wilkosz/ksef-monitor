@@ -11,5 +11,5 @@
 		"strict": false,
 		"skipLibCheck": true
 	},
-	"include": ["extension/background.js", "extension/ksef-api.js", "extension/storage.js", "extension/crypto-utils.js", "extension/notifications.js", "extension/company-lookup.js"]
+	"include": ["extension/background.js", "extension/ksef-api.js", "extension/storage.js", "extension/crypto-utils.js", "extension/notifications.js", "extension/company-lookup.js", "extension/ksef-token.js"]
 }

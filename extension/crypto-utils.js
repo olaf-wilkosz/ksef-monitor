@@ -58,7 +58,7 @@ export async function decryptToken(stored, pin) {
 
 /**
  * Szyfruje "token|isoTimestamp" kluczem publicznym KSeF.
- * @param {string} ksefToken   – 40-znakowy token z portalu
+ * @param {string} ksefToken   – token z portalu
  * @param {string} keyMaterial – Base64 lub PEM z certyfikatem/kluczem z API
  */
 /**

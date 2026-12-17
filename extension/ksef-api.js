@@ -34,6 +34,8 @@ export class KSeFError extends Error {
 		this.status = status;
 		this.code = code;
 		this.retryAfter = retryAfter;
+		/** Why KSeF refused the login, in its own words (status.details) @type {string | null} */
+		this.reason = null;
 	}
 }
 
@@ -144,11 +146,10 @@ export class KSeFClient {
 				return data;
 			}
 			if (statusCode >= 400) {
-				throw new KSeFError(
-					statusCode,
-					'AUTH_FAILED_' + statusCode,
-					'Autoryzacja odrzucona: ' + (data?.status?.description || String(statusCode))
-				);
+				const reason = data?.status?.details?.join(' ') || data?.status?.description || String(statusCode);
+				const refused = new KSeFError(statusCode, 'AUTH_FAILED_' + statusCode, 'Autoryzacja odrzucona: ' + reason);
+				refused.reason = reason;
+				throw refused;
 			}
 			if (i < maxAttempts - 1) await sleep(3000);
 		}

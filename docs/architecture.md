@@ -11,6 +11,7 @@ Stan na wersję 1.2.0.
 | `extension/ksef-api.js` | Klient KSeF API 2.0: logowanie tokenem, odświeżanie sesji, zapytanie o metadane faktur |
 | `extension/storage.js` | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze” |
 | `extension/crypto-utils.js` | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES) |
+| `extension/ksef-token.js` | Odczyt tokenu KSeF (NIP, data wydania, data ważności) i podpowiedź do powodu, z jakim KSeF go odrzucił |
 | `extension/company-lookup.js` | Nazwa firmy z Białej Listy (`wykazpodatnikowvat.mf.gov.pl`), tylko w kreatorze; bez uprawnienia do hosta, bo API pozwala na CORS |
 | `extension/notifications.js` | Powiadomienia systemowe działające w Chrome i Firefoksie; nigdy nie rzucają wyjątku |
 | `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
@@ -32,7 +33,9 @@ Adres bazowy: `https://api.ksef.mf.gov.pl/v2`. Obsługiwana jest tylko produkcja
 
 Odświeżenie sesji: `POST /auth/token/refresh` z refreshTokenem w nagłówku `Authorization: Bearer`. Odpowiedź zawiera tylko nowy `accessToken`. **refreshToken nie jest odnawiany** i wygasa najpóźniej 7 dni po pełnym logowaniu. accessToken żyje około 15 minut.
 
-Od 1.01.2027 logowanie tokenem ma zniknąć na rzecz certyfikatu KSeF (podpis XAdES, `POST /auth/xades-signature`). To zakres wersji 2.0.0.
+Token czyta `ksef-token.js`: NIP, data wydania i, jeśli token ją zawiera, data ważności (`exp-RRRRMMDD`). Wygasły token KSeF odrzuca kodem 450, tak samo jak unieważniony.
+
+Logowanie certyfikatem KSeF (podpis XAdES, `POST /auth/xades-signature`) to zakres wersji 2.0.0, jako druga metoda obok tokenu.
 
 ### Faktury
 

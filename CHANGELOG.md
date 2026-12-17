@@ -4,6 +4,13 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+### Poprawione
+
+- Kreator przyjmuje tokeny KSeF w formacie, który Ministerstwo Finansów wprowadza od 1 stycznia 2027 r. Wersja 1.2.0 uznaje je za niekompletne i nie pozwala dodać firmy.
+- Gdy token zawiera datę ważności, kreator ją pokazuje.
+- Gdy KSeF odrzuci token, kreator i popup podają powód z KSeF i co z nim zrobić. Wcześniej komunikat zawsze mówił o tokenie unieważnionym lub wygasłym, także gdy token był źle skopiowany.
+- Z kreatora znikła informacja, że tokeny działają tylko do 31.12.2026. Ministerstwo Finansów planuje je utrzymać, z terminem ważności.
+
 ## [1.2.0] - 2026-12-17
 
 ### Poprawione

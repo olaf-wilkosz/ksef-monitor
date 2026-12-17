@@ -9,6 +9,7 @@
 
 import { encryptToken } from './crypto-utils.js';
 import { fetchCompanyName } from './company-lookup.js';
+import { parseKsefToken, tokenRejectionAdvice } from './ksef-token.js';
 
 const isAddMode = new URLSearchParams(window.location.search).get('mode') === 'add';
 
@@ -71,24 +72,23 @@ document.addEventListener('DOMContentLoaded', () => {
 			progressEl.style.width = token.length >= 20 ? '30%' : '20%';
 		}
 
-		const TOKEN_RE =
-			/^(\d{4})(\d{2})(\d{2})-[A-Z0-9]{2}-[A-F0-9]{10}-[A-F0-9]{10}-[A-Z0-9]{2}\|nip-(\d{10})\|[a-f0-9]+$/;
-		const match = token.match(TOKEN_RE);
-		if (match) {
-			pendingConfig.nip = match[4];
+		const parsed = parseKsefToken(token);
+		if (parsed) {
+			pendingConfig.nip = parsed.nip;
 			pendingConfig.companyName = null;
-			nipInput.value = match[4];
+			nipInput.value = parsed.nip;
 			nipInput.style.color = '#013f71';
 			nipInput.style.background = '#edf2f7';
 			nipInput.style.borderColor = '#b0c8e0';
 			nipError.textContent = '';
 
 			const tokenDateEl = document.getElementById('tokenDate');
-			tokenDateEl.textContent = `Token wygenerowany: ${match[3]}.${match[2]}.${match[1]}`;
+			tokenDateEl.textContent =
+				`Token wygenerowany: ${parsed.createdAt}` + (parsed.validTo ? `, ważny do: ${parsed.validTo}` : '');
 			tokenDateEl.style.opacity = '1';
 
 			if (btn1) btn1.disabled = false;
-			lookupCompanyName(match[4]);
+			lookupCompanyName(parsed.nip);
 		} else {
 			pendingConfig.nip = null;
 			pendingConfig.companyName = null;
@@ -271,13 +271,12 @@ function validateStep1() {
 
 	const token = document.getElementById('inputToken').value.trim();
 	document.getElementById('tokenError').textContent = '';
-	const TOKEN_RE = /^\d{8}-[A-Z0-9]{2}-[A-F0-9]{10}-[A-F0-9]{10}-[A-Z0-9]{2}\|nip-\d{10}\|[a-f0-9]+$/;
 	const NIP_PRESENT_RE = /\|nip-\d{10}\|/;
 
 	if (!token) {
 		document.getElementById('tokenError').textContent = 'Wklej token KSeF z portalu podatki.gov.pl';
 		valid = false;
-	} else if (!TOKEN_RE.test(token)) {
+	} else if (!parseKsefToken(token)) {
 		document.getElementById('tokenError').textContent = NIP_PRESENT_RE.test(token)
 			? 'Token jest niekompletny – skopiuj go w całości z portalu KSeF'
 			: 'Token nie zawiera NIPu – wklej token wygenerowany w portalu KSeF';
@@ -351,12 +350,8 @@ async function runTokenTest() {
 			setIcon('iconAuth', '❌');
 			const is450 = response?.code === 'AUTH_FAILED_450';
 			if (is450) {
-				showError(
-					'Token unieważniony lub wygasły',
-					'Wróć i wklej nowy token wygenerowany w portalu KSeF.',
-					['Token został unieważniony w portalu KSeF', 'Tokeny wygasają 31.12.2026 – sprawdź datę ważności'],
-					'back'
-				);
+				const { advice, retry } = tokenRejectionAdvice(response.reason);
+				showError('KSeF odrzucił token', `Powód podany przez KSeF: ${response.reason}`, [advice], retry ? 'retry' : 'back');
 			} else {
 				showError(
 					'Autoryzacja nieudana',
