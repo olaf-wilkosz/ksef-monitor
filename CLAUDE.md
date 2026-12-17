@@ -48,7 +48,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 
 ## Gotchas
 
-- The Chrome popup is capped at 600 px height. List and settings heights are computed in `popup.js` from measured constants; update them when paddings change.
+- The Chrome popup is capped at 600 px height. The list height is computed in `popup.js` and the settings height is set in the CSS of `popup.html`, both from measured constants; update them when paddings change.
 - Firefox throws on unsupported `notifications.create` options (`requireInteraction`) and shows only basic notifications. Always go through `showNotification` in `notifications.js`, which never throws, so a notification cannot abort a poll (#2).
 - Minimum versions: Chrome 103 (`storage.session` needs 102, `AbortSignal.timeout` 103; `minimum_chrome_version`), Firefox 142 (`strict_min_version`). README and `store/listing.md` state the same; `npm run check` compares them.
 - `docs/privacy-policy.html` goes live on GitHub Pages as soon as it is merged. The copy on AMO is pasted by hand at release.

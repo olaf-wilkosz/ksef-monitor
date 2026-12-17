@@ -72,6 +72,33 @@ test('invoices saved before the field fix get their number and issue date on the
 	assert.equal(inv.fetchedAt, '2026-12-02T09:00:00.000Z');
 });
 
+test('refreshing keeps what the user did with each invoice', async () => {
+	const nip = '5555555555';
+	await storage.addAccount(nip, { encryptedToken: null, companyName: 'Odświeżana', intervalMs: 3_600_000 });
+	const today = new Date().toISOString().slice(0, 10);
+	const [unread, reviewed, hidden, unknown] = Array.from({ length: 4 }, () => invoice({ nip, issueDate: today }));
+	const unreadOld = invoice({ nip, issueDate: '2026-01-05' });
+	const unknownOld = invoice({ nip, issueDate: '2026-01-06' });
+	const gone = invoice({ nip, issueDate: '2026-01-07' });
+	await storage.updateInvoices(nip, [unread, reviewed, hidden, unreadOld, gone], 'hwm-1');
+	await storage.markNoticed(nip, reviewed.ksefNumber);
+	await storage.markNoticed(nip, hidden.ksefNumber);
+	await storage.dismissFromArchive(nip, hidden.ksefNumber);
+
+	const refresh = () => storage.initializeArchive(nip, [unread, reviewed, hidden, unknown, unreadOld, unknownOld]);
+	const numbers = (list) => list.map((inv) => inv.id).sort();
+	const ids = (...list) => list.map((raw) => raw.ksefNumber).sort();
+	for (const round of ['first', 'second']) {
+		assert.equal(await refresh(), 4, round);
+		const state = await storage.getInvoiceState(nip);
+		assert.deepEqual(numbers(state.pendingInvoices), ids(unread, unknown, unreadOld, gone), round);
+		assert.deepEqual(numbers(state.recentArchive), ids(reviewed, hidden, unknownOld), round);
+		assert.equal(state.syncCursor, 'hwm-1', round);
+	}
+	assert.equal(await storage.updateInvoices(nip, [gone, hidden]), 0, 'nothing comes back as new afterwards');
+	await storage.removeAccount(nip);
+});
+
 test('changes made at the same time do not overwrite each other', async () => {
 	const nip = '6666666666';
 	await storage.addAccount(nip, { encryptedToken: null, companyName: 'Stara nazwa', intervalMs: 3_600_000 });

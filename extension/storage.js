@@ -506,7 +506,9 @@ export function normalizeInvoice(raw) {
 }
 
 /**
- * Inicjalizuje stan po onboardingu NIP-a.
+ * Fills the list from a full query: after onboarding and on "Odśwież archiwum".
+ * An invoice the user has not reviewed stays new, a reviewed or hidden one goes to the archive,
+ * and only for one never seen before does the issue date decide.
  * @param {string} nip
  * @param {object[]} rawInvoices
  * @param {string | null} [syncCursor]  HWM returned by the query
@@ -520,20 +522,27 @@ export const initializeArchive = oneInvoiceChangeAtATime(async (nip, rawInvoices
 			? new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 			: new Date(Date.now() - Number(threshold) * 24 * 3_600_000);
 
-	const normalized = rawInvoices
-		.map(normalizeInvoice)
-		.filter((inv) => inv.id)
-		.sort((a, b) => (b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || ''));
+	const state = await getInvoiceState(nip);
+	const stillPending = new Set(state.pendingInvoices.map((inv) => inv.id));
+	const seen = new Set(state.allSeenIds);
 
-	const pending = normalized.filter((inv) => inv.issueDate && new Date(inv.issueDate) >= cutoff);
-	const older = normalized.filter((inv) => !inv.issueDate || new Date(inv.issueDate) < cutoff);
+	const normalized = rawInvoices.map(normalizeInvoice).filter((inv) => inv.id);
+	const returned = new Set(normalized.map((inv) => inv.id));
+	// What KSeF no longer returns (older than the query window) stays where it was
+	const kept = (list) => list.filter((inv) => !returned.has(inv.id));
+	const isPending = (inv) =>
+		stillPending.has(inv.id) || (!seen.has(inv.id) && Boolean(inv.issueDate) && new Date(inv.issueDate) >= cutoff);
+	const newestFirst = (a, b) => (b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || '');
+
+	const pending = [...normalized.filter(isPending), ...kept(state.pendingInvoices)].sort(newestFirst);
+	const older = [...normalized.filter((inv) => !isPending(inv)), ...kept(state.recentArchive)].sort(newestFirst);
 
 	await saveInvoiceState(nip, {
-		allSeenIds: [...new Set(normalized.map((inv) => inv.id))],
+		allSeenIds: [...new Set([...state.allSeenIds, ...returned])],
 		pendingInvoices: pending,
 		recentArchive: older,
 		lastQueryTime: new Date().toISOString(),
-		syncCursor,
+		syncCursor: syncCursor ?? state.syncCursor ?? null,
 	});
 
 	return pending.length;

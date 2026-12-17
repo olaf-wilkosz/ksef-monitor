@@ -818,6 +818,10 @@
 				scrollbar-color: #b0c8e0 transparent;
 				scrollbar-gutter: stable;
 				flex: 1;
+				min-height: 0;
+			}
+			#reinitError:empty {
+				display: none;
 			}
 			.settings-actions {
 				padding: 8px 6px 10px 14px;
@@ -830,8 +834,10 @@
 				display: none;
 				flex-direction: column;
 			}
+			/* 600 - header(42) - footer(30); the list scrolls in what the buttons and an error leave */
 			#viewSettings.active {
 				display: flex;
+				height: 528px;
 			}
 			.section-title {
 				font-size: 10px;
@@ -1384,7 +1390,6 @@
 					role="alert"
 					aria-live="polite"
 					style="
-						display: none;
 						font-size: 11px;
 						color: #c62828;
 						margin-bottom: 6px;
