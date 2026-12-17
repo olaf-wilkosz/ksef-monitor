@@ -1,6 +1,6 @@
 # Architektura
 
-Stan na wersję 1.2.0.
+Stan na wersję 1.2.1.
 
 ## Pliki
 
