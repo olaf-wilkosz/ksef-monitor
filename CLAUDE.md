@@ -25,6 +25,8 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 
 - `npm ci` once, then `npm run build` for both packages, or `npm run dev:firefox` to keep `dist/firefox` rebuilt while editing.
 - `npm test` runs node:test against fakes of `chrome.*` (`test/helpers/chrome.js`) and of the KSeF API written from the official OpenAPI (`test/helpers/ksef-server.js`). Tests marked `todo` describe what the docs require and the code does not do yet; drop the `todo` when fixing.
+- `npm run test:popup` opens the real popup in a headless Brave with a throwaway profile and checks the lock. It is local only, not in CI. Run it after every change to `popup.js` views, the lock or the PIN: a popup opened as a tab gets no `focus` event at the same moment and hid a lock bypass.
+- Changes the maintainer is testing in the browsers are merged only after they confirm that the behaviour is right.
 - `npm run typecheck` (`tsc --checkJs` on background, API, storage and crypto modules; the UI scripts follow later), `npm run lint` (ESLint), `npm run check` (versions, CHANGELOG, store limits, permission allowlist). CI (`.github/workflows/ci.yml`) runs all of them, builds both packages and runs `web-ext lint` on every PR.
 - Release: a `v*` tag runs `.github/workflows/release.yml`, which builds both ZIPs, creates the GitHub release and signs on AMO. The Chrome Web Store upload is manual. Checklist: `docs/release.md`.
 

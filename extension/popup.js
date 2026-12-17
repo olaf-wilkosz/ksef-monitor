@@ -49,22 +49,12 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 
 	const wasEmpty = prevNips.size === 0;
 	await loadState();
-	const ps = activePollState();
-	if (ps.needsNewToken) {
-		showView('viewNewToken');
-		return;
-	}
-	if (ps.needsPin) {
-		showView('viewPin');
-		return;
-	}
-
-	renderMainView();
 	// Pierwsze konto – idź do głównego widoku (użytkownik skończył onboarding)
 	// Kolejne zmiany (dodanie/usunięcie) – zostań w ustawieniach
-	if (wasEmpty) {
-		showView('viewMain');
+	if (wasEmpty || contentLocked || activePollState().needsPin || activePollState().needsNewToken) {
+		determineAndShowView();
 	} else {
+		renderMainView();
 		showSettingsView();
 	}
 });
@@ -81,15 +71,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 window.addEventListener('focus', async () => {
 	const prevNips = accounts.map((a) => a.nip).join(',');
 	const wasEmpty = accounts.length === 0;
+	const wasLocked = contentLocked;
 	await loadState();
 	const currNips = accounts.map((a) => a.nip).join(',');
-	if (currNips !== prevNips) {
-		renderMainView();
-		if (wasEmpty) {
-			showView('viewMain');
-		} else {
-			showSettingsView();
-		}
+	// The browser also sends focus while the popup is opening, before the first render
+	if (currNips === prevNips && wasLocked === contentLocked) return;
+	if (wasEmpty || wasLocked !== contentLocked) {
+		determineAndShowView();
+	} else {
+		showSettingsView();
 	}
 });
 
@@ -166,6 +156,8 @@ function renderPinView() {
 }
 
 function showView(id) {
+	// Every way to the list and the settings ends here, so the lock does not depend on the callers
+	if (contentLocked && accounts.length > 0 && (id === 'viewMain' || id === 'viewSettings')) id = 'viewPin';
 	if (id === 'viewPin') renderPinView();
 	document.querySelectorAll('.view').forEach((v) => {
 		v.classList.remove('active');
@@ -191,6 +183,11 @@ function showView(id) {
 // ─── Widok główny ─────────────────────────────────────────────────────────────
 
 function renderMainView() {
+	if (contentLocked) {
+		document.getElementById('invoiceList').innerHTML = '';
+		showView('viewPin');
+		return;
+	}
 	// Upewnij się że viewMain jest widoczny zanim zmierzymy layout (getBoundingClientRect)
 	showView('viewMain');
 	const inv = activeInvoices();
