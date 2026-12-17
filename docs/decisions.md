@@ -37,6 +37,7 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 - Kliknięcie w wiersz nic nie robi, działają tylko przyciski. Przypadkowe przeniesienia do archiwum zdarzały się przy klikalnym wierszu (2026-03-04).
 - Cofnięcie akcji przez komunikat przez 4 s, wstrzymany po najechaniu myszą. Komunikat leży nad układem i go nie przesuwa (2026-03-04, 2026-04-20).
 - Domyślny podział na „Nowe” to bieżący miesiąc, bo rozliczenia są miesięczne. Do wyboru też 7, 14 i 30 dni (2026-03-04/06).
+- „Odśwież archiwum” uzupełnia listę, a nie buduje jej od zera: nieprzejrzane faktury zostają w „Nowych”, przejrzane i ukryte trafiają do „Wcześniejszych”, a próg „Nowe przez ostatnie” decyduje tylko o fakturach, których rozszerzenie jeszcze nie widziało (1.2.0). Wcześniej odświeżenie kasowało oznaczenia i podbijało licznik.
 - „Nowe” pokazują po 10 pozycji, „Wcześniejsze” po 5, z przyciskami „Pokaż kolejne”. „Wcześniejsze” nie mają limitu liczby pozycji, tylko 90-dniowy czas życia (2026-03-29).
 - Nagłówki grup są przyklejone przy przewijaniu. Kliknięcie etykiety przewija do grupy, a strzałka zwija ją (2026-03-31).
 - Przycisk ↗ kopiuje numer KSeF i otwiera Aplikację Podatnika, bo nie ma publicznych linków do pojedynczej faktury (2026-03-04).

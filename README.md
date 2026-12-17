@@ -108,7 +108,7 @@ Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 | Nowe przez ostatnie  | Faktury młodsze niż X dni trafiają do sekcji „Nowe"         |
 | Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u         |
 | Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze   |
-| Odśwież archiwum     | Pobiera faktury od nowa (np. po przerwie)                   |
+| Odśwież archiwum     | Uzupełnia listę z ostatnich 100 dni, przywraca też ukryte   |
 
 ---
 

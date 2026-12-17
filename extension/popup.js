@@ -1161,13 +1161,6 @@ function showSettingsView() {
 	document.getElementById('toggleNotifications').checked = !!config.notificationsEnabled;
 	renderNipList();
 
-	// settings-wrap = 600 - header(42) - footer(30) - actions(90) = 438px
-	const wrap = document.querySelector('.settings-wrap');
-	if (wrap) {
-		wrap.style.minHeight = '438px';
-		wrap.style.maxHeight = '438px';
-	}
-
 	showView('viewSettings');
 }
 

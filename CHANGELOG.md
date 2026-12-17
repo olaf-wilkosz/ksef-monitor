@@ -23,6 +23,8 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - Licznik na ikonie nie znika po aktualizacji rozszerzenia.
 - Poprawny PIN otwiera listę także wtedy, gdy nie ma połączenia z KSeF. Wcześniej pola na PIN potrafiły się wyczyścić bez żadnego komunikatu, jakby PIN był błędny.
 - Gdy sesja kończy się dla kilku firm naraz, przychodzi jedno powiadomienie o PIN-ie, a nie osobne dla każdej.
+- „Odśwież archiwum” nie oznacza już przejrzanych faktur jako nowych. Ukryte faktury wracają do „Wcześniejszych”.
+- Nieudane „Odśwież archiwum” pokazuje powód błędu. Wcześniej komunikat był niewidoczny.
 - Plakietka „!” pojawia się od razu po odrzuceniu tokenu przez KSeF.
 - Powiadomienie o błędzie połączenia przychodzi tylko przy włączonych powiadomieniach i raz, a nie przy każdej próbie.
 - Nazwa firmy znów uzupełnia się sama przy dodawaniu NIP-u. Ministerstwo Finansów przeniosło Białą Listę pod nowy adres i wyłączyło stary. Rozszerzenie nie potrzebuje już do tego osobnego uprawnienia.
