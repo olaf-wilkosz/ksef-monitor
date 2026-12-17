@@ -177,6 +177,15 @@ test('a token KSeF rejects shows "!" at once and polling waits for a new token',
 	assert.equal(server.calls.length, calls);
 });
 
+test('a refused new token says why, in the wizard and in the popup', async () => {
+	server.tokenRefusal = 'Token poza okresem ważności';
+	const tested = await send({ type: 'TEST_TOKEN_PLAIN', token: TOKEN, nip: NIP });
+	assert.deepEqual([tested.ok, tested.code, tested.reason], [false, 'AUTH_FAILED_450', 'Token poza okresem ważności']);
+	const updated = await send({ type: 'UPDATE_TOKEN', token: TOKEN, pin: PIN, nip: NIP });
+	assert.equal(updated.ok, false);
+	assert.match(updated.error, /^KSeF odrzucił ten token: Token poza okresem ważności\. Termin tokenu/);
+});
+
 test('a click on a notification opens the popup at its company, or a window where the popup cannot open', async () => {
 	const other = '7777777777';
 	await storage.addAccount(other, { encryptedToken: null, companyName: 'Druga', intervalMs: HOUR });

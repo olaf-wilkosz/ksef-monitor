@@ -29,7 +29,12 @@ test('logging in with a KSeF token returns an access token and a 7-day refresh t
 
 test('a wrong KSeF token ends in AUTH_FAILED_450', async () => {
 	installKsefServer({ ksefToken: TOKEN, nip: NIP });
-	await assert.rejects(authenticateWithToken('revoked-token', NIP, 'production'), { status: 450, code: 'AUTH_FAILED_450' });
+	await assert.rejects(authenticateWithToken('revoked-token', NIP, 'production'), {
+		status: 450,
+		code: 'AUTH_FAILED_450',
+		reason: 'Token unieważniony',
+		message: 'Autoryzacja odrzucona: Token unieważniony',
+	});
 });
 
 test('the context identifier type uses the spelling from the OpenAPI enum ("Nip")', async () => {

@@ -11,6 +11,7 @@
 
 import { decryptToken, encryptToken } from './crypto-utils.js';
 import { KSeFClient, KSeFError, authenticateWithToken } from './ksef-api.js';
+import { tokenRejectionAdvice } from './ksef-token.js';
 import {
 	migrateToMultiNip,
 	getConfig,
@@ -166,9 +167,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						const is450 = err.status === 450 || err.code === 'AUTH_FAILED_450';
 						sendResponse({
 							ok: false,
-							error: is450
-								? 'Token unieważniony lub błędny. Wygeneruj nowy token w portalu KSeF.'
-								: err.message || 'Błąd autoryzacji',
+							error: err.message || 'Błąd autoryzacji',
+							reason: err.reason,
 							code: err.code || (is450 ? 'AUTH_FAILED_450' : 'AUTH_ERROR'),
 						});
 					}
@@ -324,7 +324,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						await loginWithToken(nip, newKsefToken);
 					} catch (err) {
 						const is450 = err.status === 450 || err.code === 'AUTH_FAILED_450';
-						sendResponse({ ok: false, error: is450 ? 'KSeF odrzucił ten token.' : err.message });
+						sendResponse({ ok: false, error: is450 ? `KSeF odrzucił ten token: ${err.reason.replace(/\.$/, '')}. ${tokenRejectionAdvice(err.reason).advice}` : err.message });
 						break;
 					}
 					await saveEncryptedToken(nip, await encryptToken(newKsefToken, tokenPin));

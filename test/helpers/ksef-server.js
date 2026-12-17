@@ -48,6 +48,7 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 		offline: false,
 		unavailable: false,
 		tokenRevoked: false,
+		tokenRefusal: 'Token unieważniony',
 		rateLimited: false,
 	};
 
@@ -155,7 +156,7 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 			return json(200, {
 				startDate: new Date().toISOString(),
 				authenticationMethod: 'Token',
-				status: op.ok ? { code: 200, description: 'Uwierzytelnianie zakończone sukcesem' } : { code: 450, description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędnego tokenu' },
+				status: op.ok ? { code: 200, description: 'Uwierzytelnianie zakończone sukcesem' } : { code: 450, description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędnego tokenu', details: [state.tokenRefusal] },
 			});
 		}
 		const route = routes[`${req.method} ${path}`];
