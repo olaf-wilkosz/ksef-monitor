@@ -4,6 +4,10 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+### Poprawione
+
+- Firefox, Zen: przy wpisywaniu PIN-u w kreatorze przeglądarka nie podsuwa już wygenerowanego hasła.
+
 ## [1.2.1] - 2026-12-17
 
 ### Poprawione
