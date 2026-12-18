@@ -11,6 +11,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
   - `crypto-utils.js`: AES-GCM, PBKDF2 and RSA-OAEP.
   - `notifications.js`: cross-browser notifications that never throw.
   - `ksef-token.js`: reads the NIP and the dates from the token text and turns the KSeF refusal reason into advice.
+  - `xades.js`: reads a KSeF certificate and its password-protected key and signs AuthTokenRequest (XAdES) for the certificate login of 2.0.0; not wired in yet.
   - `company-lookup.js`: company name from the White List (VAT taxpayers register), used only in onboarding.
   - `popup.*`: the popup UI.
   - `onboarding.*`: setup wizard opened in its own window.

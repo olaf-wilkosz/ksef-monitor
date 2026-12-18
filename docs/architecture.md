@@ -12,6 +12,7 @@ Stan na wersję 1.2.1.
 | `extension/storage.js` | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze” |
 | `extension/crypto-utils.js` | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES) |
 | `extension/ksef-token.js` | Odczyt tokenu KSeF (NIP, data wydania, data ważności) i podpowiedź do powodu, z jakim KSeF go odrzucił |
+| `extension/xades.js` | Logowanie certyfikatem KSeF (2.0.0, jeszcze niepodpięte): odczyt certyfikatu i klucza z hasłem, podpis XAdES dokumentu AuthTokenRequest bez bibliotek i bez DOM |
 | `extension/company-lookup.js` | Nazwa firmy z Białej Listy (`wykazpodatnikowvat.mf.gov.pl`), tylko w kreatorze; bez uprawnienia do hosta, bo API pozwala na CORS |
 | `extension/notifications.js` | Powiadomienia systemowe działające w Chrome i Firefoksie; nigdy nie rzucają wyjątku |
 | `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
