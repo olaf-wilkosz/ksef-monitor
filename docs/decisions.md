@@ -120,6 +120,7 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 | Data faktury z `invoicingDate` | **niezgodne** z intencją: `invoicingDate` to przyjęcie w KSeF, a data wystawienia to `issueDate`. Poprawione w 1.2.0 |
 | Zakres dat w zapytaniu najwyżej 3 miesiące (błąd 21405, zgłoszenie #1) | **nieaktualne**: od API 2.7.1 (produkcja 23.09.2026) limit to 100 dni w UTC |
 | Format tokenu `…\|nip-NNNNNNNNNN\|…` | zgodne z wzorcem w OpenAPI (API 2.11.0). Nowe tokeny mogą mieć przed sekretem kolejne człony, np. `exp-RRRRMMDD`; nieznane pomijamy. Poprawione po 1.2.0 |
+| Logowanie certyfikatem KSeF: podpis XAdES dokumentu AuthTokenRequest (schema 2.1, `certificateSubject`), `POST /auth/xades-signature` | sprawdzone 20.12.2026. Plik `.key` z portalu to PKCS#8 z hasłem (PBES2, PBKDF2 HMAC-SHA256, 100 000 iteracji, AES-256-CBC), klucz EC P-256. Logowanie na produkcji przeszło (200), a na TEST zły podpis daje błąd 9105 „Nieprawidłowy podpis.”. Odmowy po podpisie: 415 (brak uprawnień w kontekście) i 460 (błąd certyfikatu) z przyczyną w `status.details` |
 | Tokeny działają do 31.12.2026 | **w trakcie zmiany** (stan na 17.12.2026): tak mówi obowiązujące rozporządzenie (Dz.U. 2025 poz. 1815), ale projekt nowelizacji (RCL 12416152, Komisja Prawnicza 16.12.2026) utrzymuje tokeny: wydane przed 2027 r. do 30.11.2027, nowe najwyżej 365 dni. Zespół API potwierdza to w zgłoszeniu CIRFMF/ksef-api#834. Dlatego w interfejsie nie podajemy stałej daty końcowej |
 
 ## Otwarte pomysły z tamtego okresu

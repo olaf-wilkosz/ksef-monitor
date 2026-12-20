@@ -36,7 +36,7 @@ Odświeżenie sesji: `POST /auth/token/refresh` z refreshTokenem w nagłówku `A
 
 Token czyta `ksef-token.js`: NIP, data wydania i, jeśli token ją zawiera, data ważności (`exp-RRRRMMDD`). Wygasły token KSeF odrzuca kodem 450, tak samo jak unieważniony.
 
-Logowanie certyfikatem KSeF (podpis XAdES, `POST /auth/xades-signature`) to zakres wersji 2.0.0, jako druga metoda obok tokenu.
+Logowanie certyfikatem KSeF to zakres wersji 2.0.0, jako druga metoda obok tokenu. `authenticateWithCertificate` w `ksef-api.js` zastępuje kroki 1, 3 i 4: podpisany dokument z wyzwaniem (`xades.js`) idzie do `POST /auth/xades-signature`, a dalej wszystko jest jak przy tokenie. Kreator i przechowywanie klucza jeszcze z niego nie korzystają.
 
 ### Faktury
 
