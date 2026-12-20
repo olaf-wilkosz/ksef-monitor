@@ -39,6 +39,34 @@ export class KSeFError extends Error {
 	}
 }
 
+// ── Dostępność KSeF ───────────────────────────────────────────────────────────
+
+/**
+ * @typedef {{ up: boolean, at: number, ms: number, failure?: 'timeout' | 'network' | 'server' }} ApiContact
+ * up: KSeF answered (any 2xx/4xx, auth errors and 429 included); a timeout, a network error
+ * or HTTP 5xx count as KSeF not answering.
+ */
+
+/** @type {((contact: ApiContact) => void) | null} */
+let contactObserver = null;
+
+/**
+ * Lets the background record every request's outcome without the client knowing about storage.
+ * @param {((contact: ApiContact) => void) | null} fn
+ */
+export function observeApiContact(fn) {
+	contactObserver = fn;
+}
+
+/** @param {ApiContact} contact */
+function reportContact(contact) {
+	try {
+		contactObserver?.(contact);
+	} catch {
+		/* the indicator must never break a request */
+	}
+}
+
 // ── HTTP helper ───────────────────────────────────────────────────────────────
 
 async function apiRequest(baseUrl, path, options = {}) {
@@ -50,6 +78,7 @@ async function apiRequest(baseUrl, path, options = {}) {
 	};
 
 	let res;
+	const started = Date.now();
 	try {
 		res = await fetch(url, {
 			method: options.method || 'GET',
@@ -58,12 +87,17 @@ async function apiRequest(baseUrl, path, options = {}) {
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
 	} catch (netErr) {
+		const failure = netErr?.name === 'TimeoutError' ? 'timeout' : 'network';
+		reportContact({ up: false, at: Date.now(), ms: Date.now() - started, failure });
 		throw new KSeFError(
 			0,
 			'NETWORK_ERROR',
 			'Błąd sieci – sprawdź połączenie i dostępność serwera KSeF. Szczegóły: ' + netErr.message
 		);
 	}
+
+	const ms = Date.now() - started;
+	reportContact(res.status >= 500 ? { up: false, at: Date.now(), ms, failure: 'server' } : { up: true, at: Date.now(), ms });
 
 	if (!res.ok) {
 		const rawText = await res.text().catch(() => '');

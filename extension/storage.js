@@ -19,6 +19,8 @@
  *   pinLockout:  { attempts, lockedUntil }
  *   errorLog:    Array<{ time, code, message }>
  *   archiveUndoBuffer: { nip, invoice } | null
+ *   ksefStatus:  { lastOkAt, lastOkMs, failingSince, lastFailAt, lastFailure } – availability of KSeF
+ *                seen in the extension's own requests (no extra host); absent until the first request
  *
  * Migracja v0.x/v1.0.x → v1.1:
  *   Stare klucze (encryptedToken, authState, pollState, invoiceState) przepisywane
@@ -32,6 +34,7 @@ const KEYS = {
 	ERROR_LOG: 'errorLog',
 	ARCHIVE_UNDO_BUFFER: 'archiveUndoBuffer',
 	PIN_LOCKOUT: 'pinLockout',
+	KSEF_STATUS: 'ksefStatus',
 	// Legacy keys (v1.0.x) – używane tylko przy migracji
 	_ENCRYPTED_TOKEN: 'encryptedToken',
 	_AUTH_STATE: 'authState',
@@ -335,6 +338,29 @@ export async function saveKsefTokenPlain(nip, token) {
 
 export async function clearKsefTokenPlain(nip) {
 	await chrome.storage.session.remove(sessionTokenKey(nip)).catch(() => {});
+}
+
+// ─── KSeF availability ───────────────────────────────────────────────────────
+
+const oneStatusChangeAtATime = queue();
+
+/**
+ * Records one request's outcome (ApiContact in ksef-api.js). failingSince is the first failure
+ * after the last success, so the popup can say since when KSeF does not answer.
+ */
+export const recordKsefContact = oneStatusChangeAtATime(
+	/** @param {{ up: boolean, at: number, ms: number, failure?: string }} contact */
+	async (contact) => {
+		const cur = (await get(KEYS.KSEF_STATUS)) ?? {};
+		const next = contact.up
+			? { ...cur, lastOkAt: contact.at, lastOkMs: contact.ms, failingSince: null }
+			: { ...cur, failingSince: cur.failingSince ?? contact.at, lastFailAt: contact.at, lastFailure: contact.failure ?? 'network' };
+		await set(KEYS.KSEF_STATUS, next);
+	}
+);
+
+export async function getKsefStatus() {
+	return get(KEYS.KSEF_STATUS);
 }
 
 // ─── Poll state (per NIP) ────────────────────────────────────────────────────

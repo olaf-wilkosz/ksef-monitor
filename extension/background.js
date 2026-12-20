@@ -10,7 +10,7 @@
  */
 
 import { decryptToken, encryptToken } from './crypto-utils.js';
-import { KSeFClient, KSeFError, authenticateWithToken } from './ksef-api.js';
+import { KSeFClient, KSeFError, authenticateWithToken, observeApiContact } from './ksef-api.js';
 import { tokenRejectionAdvice } from './ksef-token.js';
 import {
 	migrateToMultiNip,
@@ -52,11 +52,17 @@ import {
 	isContentUnlocked,
 	unlockContent,
 	lockContent,
+	recordKsefContact,
 } from './storage.js';
 import { showNotification, newInvoicesText } from './notifications.js';
 
 const ALARM_PREFIX = 'ksef-poll-';
 const RETRY_ALARM_PREFIX = 'ksef-retry-';
+
+// Every request to KSeF feeds the availability indicator in the popup
+observeApiContact((contact) => {
+	recordKsefContact(contact).catch(() => {});
+});
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 

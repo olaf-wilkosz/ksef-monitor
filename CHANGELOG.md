@@ -4,6 +4,10 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+### Dodane
+
+- W nagłówku popupu widać, czy KSeF odpowiada: „KSeF działa” albo „Brak połączenia od HH:MM”, a po najechaniu myszą czas ostatniej odpowiedzi i przyczynę błędu. Wskaźnik korzysta wyłącznie z zapytań, które rozszerzenie i tak wysyła do KSeF; błędy logowania nie są traktowane jako awaria.
+
 ### Poprawione
 
 - Firefox, Zen: przy wpisywaniu PIN-u w kreatorze przeglądarka nie podsuwa już wygenerowanego hasła.
