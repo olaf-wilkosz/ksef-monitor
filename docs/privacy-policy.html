@@ -42,7 +42,7 @@
 	</head>
 	<body>
 		<h1>Polityka prywatności – KSeF Monitor</h1>
-		<p class="meta">Ostatnia aktualizacja: 16 grudnia 2026</p>
+		<p class="meta">Ostatnia aktualizacja: 21 grudnia 2026</p>
 
 		<p>
 			KSeF Monitor to rozszerzenie przeglądarki do monitorowania faktur zakupowych w Krajowym Systemie e-Faktur.
@@ -61,6 +61,13 @@
 				szyfrowania pochodzi z PIN-u ustawionego przez użytkownika; ani PIN, ani klucz nie są zapisywane. Po
 				wpisaniu PIN-u odszyfrowany token pozostaje w pamięci do zamknięcia przeglądarki, żeby rozszerzenie
 				mogło samo odnowić połączenie z KSeF.
+			</li>
+			<li>
+				<strong>Certyfikat KSeF z kluczem prywatnym</strong> (od wersji 2.0.0, jeśli wybierzesz go zamiast
+				tokenu) – przechowywany dokładnie jak token: zaszyfrowany AES-256-GCM kluczem z PIN-u, a po wpisaniu
+				PIN-u w pamięci do zamknięcia przeglądarki. Hasło do klucza z portalu KSeF służy tylko do jego
+				odczytania w kreatorze i nie jest zapisywane. Certyfikat zawiera imię, nazwisko i PESEL właściciela,
+				dlatego bez szyfrowania zapisywana jest tylko data jego ważności.
 			</li>
 			<li>
 				<strong>Tokeny sesji KSeF</strong> – wydawane przez KSeF po zalogowaniu. Token dostępowy (ok. 15 minut)
@@ -91,7 +98,9 @@
 		<p>Rozszerzenie komunikuje się wyłącznie z dwoma serwerami Ministerstwa Finansów:</p>
 		<ul>
 			<li>
-				<code>api.ksef.mf.gov.pl</code> (KSeF API) – logowanie tokenem i pobieranie listy faktur zakupowych.
+				<code>api.ksef.mf.gov.pl</code> (KSeF API) – logowanie tokenem albo certyfikatem i pobieranie listy
+				faktur zakupowych. Przy logowaniu certyfikatem KSeF otrzymuje podpisany dokument z certyfikatem, tak
+				jak przy każdym logowaniu certyfikatem w KSeF.
 			</li>
 			<li>
 				<code>wykazpodatnikowvat.mf.gov.pl</code> (wykaz podatników VAT, tzw. Biała Lista; do wersji 1.1.1 pod
@@ -133,7 +142,7 @@
 		<h2>5. Usuwanie danych</h2>
 		<p>
 			Wszystkie dane można usunąć w dowolnym momencie w ustawieniach rozszerzenia, usuwając wszystkie NIP-y
-			(ikona kosza przy NIP-ie). Powoduje to usunięcie zaszyfrowanego tokenu, listy faktur i całej konfiguracji z pamięci
+			(ikona kosza przy NIP-ie). Powoduje to usunięcie zaszyfrowanego tokenu lub certyfikatu, listy faktur i całej konfiguracji z pamięci
 			przeglądarki. Odinstalowanie rozszerzenia również usuwa wszystkie dane.
 		</p>
 

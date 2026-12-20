@@ -27,6 +27,7 @@ Rozszerzenie przeglądarki, które monitoruje nowe faktury zakupowe w Krajowym S
 
 - Przeglądarka Chrome, Edge lub Brave (wersja 103+) albo Firefox (wersja 142+)
 - Token KSeF z uprawnieniem **„przeglądanie faktur"** – wygenerujesz go w [portalu KSeF](https://ksef.podatki.gov.pl) w zakładce _Zarządzaj tokenami_
+- albo certyfikat KSeF (od wersji 2.0.0): pliki `.crt` i `.key` z zakładki _Certyfikaty_ w portalu, z przeznaczeniem „Uwierzytelnienie w systemie KSeF"
 
 ---
 
@@ -54,14 +55,14 @@ Kliknij **Dodaj do Firefox** na [stronie rozszerzenia](https://addons.mozilla.or
 
 Po kliknięciu ikony pojawi się kreator w 3 krokach:
 
-**Krok 1 – Token**
-Wklej token KSeF skopiowany z portalu. NIP i nazwa firmy zostaną odczytane automatycznie.
+**Krok 1 – Logowanie**
+Wybierz token albo certyfikat KSeF; po wyborze pojawiają się pola tej metody, a wybór możesz zmienić. Przy tokenie NIP i nazwa firmy zostaną odczytane automatycznie. Przy certyfikacie wskaż pliki `.crt` i `.key`, wpisz hasło do klucza i NIP firmy.
 
 **Krok 2 – PIN**
-Ustaw PIN – to hasło, którym rozszerzenie szyfruje token lokalnie. Zapamiętaj go, bo odblokowuje też listę faktur. Jeden PIN obejmuje wszystkie NIP-y.
+Ustaw PIN – to hasło, którym rozszerzenie szyfruje token lub certyfikat lokalnie. Zapamiętaj go, bo odblokowuje też listę faktur. Jeden PIN obejmuje wszystkie NIP-y.
 
 **Krok 3 – Test połączenia**
-Rozszerzenie sprawdza czy token działa i pobiera listę ostatnich faktur jako punkt wyjścia.
+Rozszerzenie sprawdza, czy logowanie działa, i pobiera listę ostatnich faktur jako punkt wyjścia.
 
 <br><img src="store/screenshots/screenshot-3.png" width="900" alt="Konfiguracja zakończona – KSeF Monitor aktywny">
 
@@ -116,7 +117,7 @@ Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 
 <br><img src="store/screenshots/screenshot-4.png" width="900" alt="Bezpieczeństwo – dane zostają na Twoim komputerze"><br><br>
 
-Token KSeF jest **szyfrowany lokalnie** algorytmem AES-256-GCM. Klucz szyfrowania pochodzi z Twojego PIN-u – rozszerzenie nigdy go nie zapisuje.
+Token KSeF albo certyfikat z kluczem jest **szyfrowany lokalnie** algorytmem AES-256-GCM. Klucz szyfrowania pochodzi z Twojego PIN-u – rozszerzenie nigdy go nie zapisuje. Hasła do klucza certyfikatu rozszerzenie też nie zapisuje.
 
 PIN chroni listę faktur przed przypadkowym podglądem: lista blokuje się, gdy komputer jest bezczynny. Nie zabezpiecza przed kimś, kto ma dostęp do profilu przeglądarki na Twoim komputerze, bo lista faktur i sesja KSeF (do 7 dni) są zapisane lokalnie bez szyfrowania.
 
@@ -134,6 +135,9 @@ Nie. Rozszerzenie loguje się samo, używając tokenu, i sprawdza faktury w tle,
 
 **Dlaczego nie widzę faktur starszych niż X dni?**
 KSeF pozwala pobrać listę z ostatnich 100 dni i tyle pokazuje rozszerzenie. Starsze faktury znajdziesz w portalu KSeF.
+
+**Token czy certyfikat?**
+Token można ograniczyć do samego „przeglądania faktur”, a to wszystko, czego rozszerzenie potrzebuje. Certyfikat daje wszystkie uprawnienia jego właściciela, np. także wystawianie faktur, choć rozszerzenie tylko je odczytuje. Wybierz certyfikat, jeśli i tak go używasz albo nie możesz wygenerować tokenu.
 
 **Zmieniłem token w portalu KSeF. Co robię?**
 Wejdź w ustawienia → ikona 🗑️ przy NIP-ie, a następnie przejdź przez konfigurację od nowa z nowym tokenem.

@@ -6,6 +6,7 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ### Dodane
 
+- Logowanie certyfikatem KSeF obok tokenu. W pierwszym kroku kreatora wybierasz metodę; przy certyfikacie wskazujesz pliki `.crt` i `.key` z portalu KSeF, hasło do klucza i NIP firmy. Kreator od razu mówi, gdy hasło jest złe albo klucz nie pasuje do certyfikatu. Certyfikat z kluczem jest szyfrowany PIN-em jak token, a hasło do klucza nie jest zapisywane.
 - W nagłówku popupu widać, czy KSeF odpowiada: „KSeF działa” albo „Brak połączenia od HH:MM”, a po najechaniu myszą czas ostatniej odpowiedzi i przyczynę błędu. Wskaźnik korzysta wyłącznie z zapytań, które rozszerzenie i tak wysyła do KSeF; błędy logowania nie są traktowane jako awaria.
 
 ### Poprawione

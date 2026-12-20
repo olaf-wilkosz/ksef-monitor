@@ -201,6 +201,54 @@
 				background: #e8f0f8;
 			}
 
+			/* Login method: an option opens its fields, the other one closes them */
+			.method {
+				border: 1.5px solid #dde0ea;
+				border-radius: 10px;
+				margin-bottom: 10px;
+				background: #fff;
+			}
+			.method.open {
+				border-color: #013f71;
+			}
+			.method-trigger {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				width: 100%;
+				padding: 11px 13px;
+				background: none;
+				border: none;
+				font-family: inherit;
+				text-align: left;
+				cursor: pointer;
+			}
+			.method-radio {
+				width: 16px;
+				height: 16px;
+				border-radius: 50%;
+				border: 2px solid #b0b8c8;
+				flex-shrink: 0;
+			}
+			.method.open .method-radio {
+				border-color: #013f71;
+				background: #013f71;
+				box-shadow: inset 0 0 0 3px #fff;
+			}
+			.method-text {
+				display: flex;
+				flex-direction: column;
+				font-size: 13px;
+				color: #1a1a2e;
+			}
+			.method-text span {
+				font-size: 11px;
+				color: #888;
+			}
+			.method-panel {
+				padding: 0 13px 12px;
+			}
+
 			/* Collapsible */
 			.collapsible {
 				margin-bottom: 14px;
@@ -515,29 +563,186 @@
 			<div class="step-page active" id="step1">
 				<div class="card-header">
 					<div class="step-indicator">Krok 1 z 3</div>
-					<div class="card-title">🔑 Token KSeF</div>
-					<div class="card-subtitle">Wklej token z portalu, resztę wykryjemy automatycznie</div>
+					<div class="card-title" id="step1title">🔑 Logowanie do KSeF</div>
+					<div class="card-subtitle" id="step1subtitle">
+						Wybierz, czym rozszerzenie ma się logować. Zawsze możesz zmienić wybór.
+					</div>
 				</div>
 				<div class="card-body">
-					<!-- Token -->
-					<div class="form-group">
-						<label class="form-label" for="inputToken">Token KSeF</label>
-						<input
-							type="text"
-							class="form-input"
-							id="inputToken"
-							aria-label="Token KSeF"
-							aria-describedby="tokenError"
-							placeholder="Wklej token KSeF..."
-							style="font-family: monospace; font-size: 11px; letter-spacing: 0.02em"
-							autocomplete="off"
-							spellcheck="false"
-						/>
-						<div class="form-error" id="tokenError" role="alert" aria-live="polite"></div>
+					<div class="method" id="methodToken">
+						<button
+							class="method-trigger"
+							id="btnMethodToken"
+							type="button"
+							aria-expanded="false"
+							aria-controls="panelToken"
+						>
+							<span class="method-radio" aria-hidden="true"></span>
+							<span class="method-text"
+								><b>Token KSeF</b><span>Można go ograniczyć do przeglądania faktur</span></span
+							>
+						</button>
+						<div class="method-panel" id="panelToken" hidden>
+							<!-- Token -->
+							<div class="form-group">
+								<label class="form-label" for="inputToken">Token KSeF</label>
+								<input
+									type="text"
+									class="form-input"
+									id="inputToken"
+									aria-label="Token KSeF"
+									aria-describedby="tokenError"
+									placeholder="Wklej token KSeF..."
+									style="font-family: monospace; font-size: 11px; letter-spacing: 0.02em"
+									autocomplete="off"
+									spellcheck="false"
+								/>
+								<div class="form-error" id="tokenError" role="alert" aria-live="polite"></div>
+							</div>
+
+							<!-- Collapsible: Jak wygenerować token -->
+							<div class="collapsible" id="howToCollapsible">
+								<button
+									class="collapsible-trigger"
+									id="btnHowTo"
+									type="button"
+									aria-expanded="false"
+									aria-controls="bodyHowTo"
+								>
+									<span class="collapsible-arrow" id="arrowHowTo">▶</span>
+									Jak wygenerować token KSeF?
+								</button>
+								<div class="collapsible-body" id="bodyHowTo" inert>
+									<div class="collapsible-inner">
+										Token to kod dostępu do API. Wyświetlany
+										<b>tylko raz</b> – skopiuj go od razu. <br /><br />
+										<ol>
+											<li>
+												Zaloguj się do
+												<a href="https://ksef.podatki.gov.pl" target="_blank"
+													>ksef.podatki.gov.pl</a
+												>
+												(Profil Zaufany / e-Dowód / cert. kwalifikowany)
+											</li>
+											<li>
+												Menu → <b>Tokeny</b> →
+												<b>Generuj token</b>
+											</li>
+											<li>
+												Nazwa tokenu: np.
+												<em>„KSeF Monitor"</em>
+											</li>
+											<li>
+												Uprawnienia: zaznacz
+												<b>wyłącznie „przeglądanie faktur"</b>
+											</li>
+											<li>
+												Kliknij <b>Generuj</b> → natychmiast kliknij
+												<b>Kopiuj</b>
+											</li>
+										</ol>
+										<div style="margin-top: 8px; color: #c62828">
+											⚠️ Dla spółek wymagany druk
+											<b>ZAW-FA</b> złożony wcześniej w US.<br />
+											Token ma termin ważności. Gdy minie, rozszerzenie poprosi o nowy.
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="method" id="methodCertificate">
+						<button
+							class="method-trigger"
+							id="btnMethodCertificate"
+							type="button"
+							aria-expanded="false"
+							aria-controls="panelCertificate"
+						>
+							<span class="method-radio" aria-hidden="true"></span>
+							<span class="method-text"
+								><b>Certyfikat KSeF</b><span>Pliki .crt i .key z portalu KSeF</span></span
+							>
+						</button>
+						<div class="method-panel" id="panelCertificate" hidden>
+							<!-- Certificate: the .crt and .key files from the KSeF portal -->
+							<div class="form-group">
+								<label class="form-label" for="inputCertFile">Certyfikat (plik .crt)</label>
+								<input type="file" class="form-input" id="inputCertFile" accept=".crt,.cer,.pem,.der" />
+								<div class="form-hint" id="certInfo" style="margin: 4px 0 0"></div>
+							</div>
+							<div class="form-group">
+								<label class="form-label" for="inputKeyFile">Klucz prywatny (plik .key)</label>
+								<input type="file" class="form-input" id="inputKeyFile" accept=".key,.pem" />
+							</div>
+							<div class="form-group">
+								<label class="form-label" for="inputKeyPassword">Hasło do klucza</label>
+								<div class="form-hint">
+									To, które ustawiłeś w portalu przy generowaniu klucza. Nie jest zapisywane.
+								</div>
+								<input
+									type="password"
+									class="form-input"
+									id="inputKeyPassword"
+									autocomplete="off"
+									spellcheck="false"
+									aria-describedby="certError"
+								/>
+								<div class="form-error" id="certError" role="alert" aria-live="polite"></div>
+							</div>
+
+							<div class="collapsible">
+								<button
+									class="collapsible-trigger"
+									id="btnHowToCert"
+									type="button"
+									aria-expanded="false"
+									aria-controls="bodyHowToCert"
+								>
+									<span class="collapsible-arrow" id="arrowHowToCert">▶</span>
+									Jak wygenerować certyfikat KSeF?
+								</button>
+								<div class="collapsible-body" id="bodyHowToCert" inert>
+									<div class="collapsible-inner">
+										<ol>
+											<li>
+												Zaloguj się do
+												<a href="https://ksef.podatki.gov.pl" target="_blank"
+													>ksef.podatki.gov.pl</a
+												>
+											</li>
+											<li>
+												Menu → <b>Certyfikaty</b> →
+												<b>Wnioskuj o certyfikat</b>
+											</li>
+											<li>
+												Nazwa, np.
+												<em>„KSeF Monitor"</em>, i hasło do klucza → <b>Generuj</b>
+											</li>
+											<li>Zapisz plik <b>.key</b>: portal nie pozwoli pobrać go drugi raz</li>
+											<li>
+												Przeznaczenie:
+												<b>„Uwierzytelnienie w systemie KSeF"</b>
+												→ <b>Wyślij wniosek</b>
+											</li>
+											<li>
+												Gdy wniosek się zakończy:
+												<b>Pobierz certyfikat</b> (plik .crt)
+											</li>
+										</ol>
+										<div style="margin-top: 8px; color: #c62828">
+											⚠️ Certyfikat daje wszystkie Twoje uprawnienia w KSeF, także np. wystawianie
+											faktur. Rozszerzenie tylko odczytuje faktury, ale jeśli wolisz dać mu sam
+											odczyt, wybierz token z uprawnieniem „przeglądanie faktur".
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 					</div>
 
 					<!-- NIP + company badge w jednym rzędzie – bez CLS -->
-					<div class="form-group" id="nipGroup">
+					<div class="form-group" id="nipGroup" hidden>
 						<label class="form-label" for="inputNip">NIP</label>
 						<div class="form-hint" id="nipHint"></div>
 						<div style="display: flex; gap: 8px">
@@ -628,41 +833,6 @@
 						></div>
 					</div>
 
-					<!-- Collapsible: Jak wygenerować token -->
-					<div class="collapsible" id="howToCollapsible">
-						<button
-							class="collapsible-trigger"
-							id="btnHowTo"
-							type="button"
-							aria-expanded="false"
-							aria-controls="bodyHowTo"
-						>
-							<span class="collapsible-arrow" id="arrowHowTo">▶</span>
-							Jak wygenerować token KSeF?
-						</button>
-						<div class="collapsible-body" id="bodyHowTo" inert>
-							<div class="collapsible-inner">
-								Token to kod dostępu do API. Wyświetlany <b>tylko raz</b> – skopiuj go od
-								razu. <br /><br />
-								<ol>
-									<li>
-										Zaloguj się do
-										<a href="https://ksef.podatki.gov.pl" target="_blank">ksef.podatki.gov.pl</a>
-										(Profil Zaufany / e-Dowód / cert. kwalifikowany)
-									</li>
-									<li>Menu → <b>Tokeny</b> → <b>Generuj token</b></li>
-									<li>Nazwa tokenu: np. <em>„KSeF Monitor"</em></li>
-									<li>Uprawnienia: zaznacz <b>wyłącznie „przeglądanie faktur"</b></li>
-									<li>Kliknij <b>Generuj</b> → natychmiast kliknij <b>Kopiuj</b></li>
-								</ol>
-								<div style="margin-top: 8px; color: #c62828">
-									⚠️ Dla spółek wymagany druk <b>ZAW-FA</b> złożony wcześniej w US.<br />
-									Token ma termin ważności. Gdy minie, rozszerzenie poprosi o nowy.
-								</div>
-							</div>
-						</div>
-					</div>
-
 					<!-- Collapsible: Opcje zaawansowane -->
 					<div class="collapsible">
 						<button
@@ -698,7 +868,7 @@
 			<div class="step-page" id="step2">
 				<div class="card-header">
 					<div class="step-indicator" id="step2indicator">Krok 2 z 3</div>
-					<div class="card-title" id="step2title">🔌 Weryfikacja tokenu</div>
+					<div class="card-title" id="step2title">🔌 Weryfikacja logowania</div>
 					<div class="card-subtitle" id="step2subtitle">Sprawdzam połączenie z KSeF...</div>
 				</div>
 				<div class="card-body">
@@ -715,11 +885,11 @@
 					<div class="checklist" id="testChecklist">
 						<div class="check-item">
 							<span class="check-icon" id="iconKey">⏳</span>
-							<span>Pobieranie klucza publicznego MF</span>
+							<span id="labelKey">Połączenie z KSeF</span>
 						</div>
 						<div class="check-item">
 							<span class="check-icon" id="iconAuth">⏳</span>
-							<span>Autoryzacja tokenem (RSA-OAEP → JWT)</span>
+							<span id="labelAuth">Logowanie tokenem</span>
 						</div>
 					</div>
 
@@ -739,9 +909,12 @@
 							>
 								🔒 Ustaw PIN
 							</div>
-							<div style="font-size: 11px; color: #777; margin-bottom: 14px; line-height: 1.5">
-								Token zostanie zaszyfrowany AES-256-GCM kluczem z PIN-u. Wpisywany co ~24h przy
-								odnawianiu sesji.
+							<div
+								id="pinSectionText"
+								style="font-size: 11px; color: #777; margin-bottom: 14px; line-height: 1.5"
+							>
+								Token zostanie zaszyfrowany kluczem z PIN-u (AES-256-GCM). PIN wpisujesz przy
+								odblokowaniu listy i gdy wygaśnie sesja.
 							</div>
 							<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px">
 								<div
