@@ -10,9 +10,13 @@
  *   6. POST /auth/token/redeem                 → accessToken JWT + refreshToken
  *   7. POST /invoices/query/metadata           → metadane faktur zakupowych
  *   8. POST /auth/token/refresh                → odświeżenie accessToken
+ *
+ * Login with a KSeF certificate replaces steps 1, 3 and 4: the AuthTokenRequest document with
+ * the challenge is signed (XAdES, xades.js) and sent to POST /auth/xades-signature.
  */
 
 import { encryptForKSeF } from './crypto-utils.js';
+import { signAuthTokenRequest } from './xades.js';
 
 const BASE_URL = 'https://api.ksef.mf.gov.pl/v2';
 
@@ -83,7 +87,8 @@ async function apiRequest(baseUrl, path, options = {}) {
 		res = await fetch(url, {
 			method: options.method || 'GET',
 			headers,
-			body: options.body ? JSON.stringify(options.body) : undefined,
+			// A string is sent as is (the signed XML), an object as JSON
+			body: typeof options.body === 'string' ? options.body : options.body ? JSON.stringify(options.body) : undefined,
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
 	} catch (netErr) {
@@ -319,7 +324,29 @@ export async function authenticateWithToken(ksefToken, nip) {
 			challenge: challenge.challenge,
 		},
 	});
+	return finishLogin(client, authResponse);
+}
 
+/**
+ * Login with a KSeF certificate (type Authentication) in the context of a NIP. The result is the
+ * same as with a token; a refusal comes as KSeFError with the KSeF reason (415 no permissions,
+ * 460 certificate error), and a document KSeF cannot accept as HTTP 400 with its description.
+ * @param {{ nip: string, certificate: import('./xades.js').KsefCertificate, privateKey: Uint8Array<ArrayBuffer> }} login
+ */
+export async function authenticateWithCertificate({ nip, certificate, privateKey }) {
+	const client = new KSeFClient();
+	const { challenge } = await client.getChallenge();
+	const signed = await signAuthTokenRequest({ challenge, nip, certificate, privateKey });
+	const authResponse = await apiRequest(client.baseUrl, '/auth/xades-signature', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/xml' },
+		body: signed,
+	});
+	return finishLogin(client, authResponse);
+}
+
+/** Steps 5 and 6, common to every login method. */
+async function finishLogin(client, authResponse) {
 	const authTokenObj = authResponse.authenticationToken || authResponse.authToken;
 	const authToken =
 		authTokenObj && typeof authTokenObj === 'object'
