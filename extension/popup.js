@@ -141,7 +141,7 @@ function renderKsefStatus(status) {
 	if (!el || !text) return;
 	if (status?.failingSince) {
 		el.dataset.state = 'down';
-		text.textContent = 'KSeF nie odpowiada od ' + statusTime(status.failingSince);
+		text.textContent = 'Brak połączenia od ' + statusTime(status.failingSince);
 		const lastOk = status.lastOkAt ? '. Ostatnia odpowiedź ' + statusTime(status.lastOkAt) : '';
 		el.title = 'Ostatnia próba ' + statusTime(status.lastFailAt) + ': ' + (FAILURE_TEXT[status.lastFailure] ?? 'błąd') + lastOk;
 	} else if (status?.lastOkAt) {

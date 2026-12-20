@@ -6,7 +6,7 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ### Dodane
 
-- W nagłówku popupu widać, czy KSeF odpowiada: „KSeF działa” albo „KSeF nie odpowiada od HH:MM”, a po najechaniu myszą czas ostatniej odpowiedzi i przyczynę błędu. Wskaźnik korzysta wyłącznie z zapytań, które rozszerzenie i tak wysyła do KSeF; błędy logowania nie są traktowane jako awaria.
+- W nagłówku popupu widać, czy KSeF odpowiada: „KSeF działa” albo „Brak połączenia od HH:MM”, a po najechaniu myszą czas ostatniej odpowiedzi i przyczynę błędu. Wskaźnik korzysta wyłącznie z zapytań, które rozszerzenie i tak wysyła do KSeF; błędy logowania nie są traktowane jako awaria.
 
 ### Poprawione
 
