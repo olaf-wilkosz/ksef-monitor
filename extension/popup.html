@@ -944,6 +944,35 @@
 			.footer-link:hover {
 				text-decoration: underline;
 			}
+			/* Header pill: whether KSeF answered the extension's own requests */
+			.ksef-status {
+				display: inline-flex;
+				align-items: center;
+				gap: 5px;
+				padding: 2px 8px;
+				border-radius: 10px;
+				background: rgba(255, 255, 255, 0.16);
+				font-size: 11px;
+				white-space: nowrap;
+				cursor: default;
+			}
+			.ksef-status-dot {
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				background: rgba(255, 255, 255, 0.6);
+			}
+			.ksef-status[data-state='up'] .ksef-status-dot {
+				background: #7dff9c;
+			}
+			.ksef-status[data-state='down'] {
+				background: #fff;
+				color: #a0001f;
+				font-weight: 600;
+			}
+			.ksef-status[data-state='down'] .ksef-status-dot {
+				background: #dc0032;
+			}
 			.sr-only {
 				position: absolute;
 				width: 1px;
@@ -1081,6 +1110,10 @@
 				<img src="icons/icon48.png" alt="" height="18" style="border-radius: 3px; vertical-align: middle" />
 				<span>KSeF Monitor</span>
 			</div>
+			<span class="ksef-status" id="ksefStatus" data-state="unknown" role="status">
+				<span class="ksef-status-dot" aria-hidden="true"></span>
+				<span id="ksefStatusText">KSeF: brak danych</span>
+			</span>
 		</div>
 
 		<!-- VIEW: setup -->

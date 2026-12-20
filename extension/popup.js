@@ -37,6 +37,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 		return;
 	}
 	if (area !== 'local') return;
+	if (changes.ksefStatus) renderKsefStatus(changes.ksefStatus.newValue);
 	if (!changes.accounts) return;
 
 	// Reaguj tylko gdy zmienia się lista NIP-ów (dodanie/usunięcie konta),
@@ -62,6 +63,8 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', async () => {
+	// Not invoice data, so it shows in every view, the PIN lock included
+	chrome.storage.local.get('ksefStatus').then(({ ksefStatus }) => renderKsefStatus(ksefStatus));
 	await loadState();
 	determineAndShowView();
 	bindEvents();
@@ -117,6 +120,38 @@ async function loadState() {
 			},
 		}));
 		activeNip = raw.activeNip ?? accounts[0]?.nip ?? null;
+	}
+}
+
+// ─── Dostępność KSeF ──────────────────────────────────────────────────────────
+
+const FAILURE_TEXT = { timeout: 'przekroczony czas odpowiedzi', network: 'błąd sieci', server: 'błąd serwera KSeF' };
+
+function statusTime(ts) {
+	const d = new Date(ts);
+	const today = d.toDateString() === new Date().toDateString();
+	const opts = today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
+	return d.toLocaleString('pl-PL', /** @type {Intl.DateTimeFormatOptions} */ (opts));
+}
+
+/** Footer indicator from the outcome of the extension's own requests to KSeF (storage key ksefStatus). */
+function renderKsefStatus(status) {
+	const el = document.getElementById('ksefStatus');
+	const text = document.getElementById('ksefStatusText');
+	if (!el || !text) return;
+	if (status?.failingSince) {
+		el.dataset.state = 'down';
+		text.textContent = 'KSeF nie odpowiada od ' + statusTime(status.failingSince);
+		const lastOk = status.lastOkAt ? '. Ostatnia odpowiedź ' + statusTime(status.lastOkAt) : '';
+		el.title = 'Ostatnia próba ' + statusTime(status.lastFailAt) + ': ' + (FAILURE_TEXT[status.lastFailure] ?? 'błąd') + lastOk;
+	} else if (status?.lastOkAt) {
+		el.dataset.state = 'up';
+		text.textContent = 'KSeF działa';
+		el.title = 'Ostatnia odpowiedź ' + statusTime(status.lastOkAt) + ' (' + status.lastOkMs + ' ms)';
+	} else {
+		el.dataset.state = 'unknown';
+		text.textContent = 'KSeF: brak danych';
+		el.title = 'Rozszerzenie jeszcze nie łączyło się z KSeF';
 	}
 }
 
