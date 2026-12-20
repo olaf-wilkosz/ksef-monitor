@@ -10,7 +10,7 @@
  */
 
 import { decryptToken, encryptToken } from './crypto-utils.js';
-import { KSeFClient, KSeFError, authenticateWithToken, observeApiContact } from './ksef-api.js';
+import { KSeFClient, KSeFError, authenticate, authenticateWithToken, isLoginRefusal, observeApiContact } from './ksef-api.js';
 import { tokenRejectionAdvice } from './ksef-token.js';
 import {
 	migrateToMultiNip,
@@ -194,7 +194,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 				case 'ADD_ACCOUNT': {
 					// Dodaje nowe konto i uruchamia dla niego alarm
-					const { nip, encryptedToken, companyName } = message;
+					const { nip, encryptedToken, companyName, loginMethod, certificateValidTo } = message;
 					// Blokuj duplikaty
 					const existing = await getAccount(nip);
 					if (existing) {
@@ -205,6 +205,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					await addAccount(nip, {
 						encryptedToken,
 						companyName,
+						loginMethod,
+						certificateValidTo,
 						intervalMs: cfg.pollIntervalMinutes * 60_000,
 					});
 					// Ustaw ten NIP jako aktywny jeśli to pierwszy
@@ -509,9 +511,9 @@ async function handlePollError(nip, err, companyName) {
 	const status = err instanceof KSeFError ? err.status : null;
 	const message = err.message ?? 'Nieznany błąd';
 
-	if (status === 450) {
+	if (isLoginRefusal(err)) {
 		await clearAuthState(nip);
-		await recordNeedsNewToken(nip, message);
+		await recordNeedsNewToken(nip, message, err.code);
 	} else if (status === 401 || status === 403) {
 		if (await recordNeedsPin(nip)) await maybeNotifyNeedsPin();
 	} else if (status === 429) {
@@ -571,9 +573,9 @@ async function getAccessToken(nip, client) {
 	throw new KSeFError(401, 'AUTH_REQUIRED', 'Sesja wygasła. Otwórz rozszerzenie i wprowadź PIN.');
 }
 
-/** Full login with the KSeF token; starts a new 7-day session. */
+/** Full login with the KSeF token or certificate (see authenticate); starts a new 7-day session. */
 async function loginWithToken(nip, ksefToken) {
-	const newAuth = await authenticateWithToken(ksefToken, nip);
+	const newAuth = await authenticate(ksefToken, nip);
 	await saveAuthState(nip, newAuth);
 	await saveKsefTokenPlain(nip, ksefToken);
 	return newAuth.accessToken;

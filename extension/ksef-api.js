@@ -15,8 +15,8 @@
  * the challenge is signed (XAdES, xades.js) and sent to POST /auth/xades-signature.
  */
 
-import { encryptForKSeF } from './crypto-utils.js';
-import { signAuthTokenRequest } from './xades.js';
+import { b64ToBuf, bufToB64, encryptForKSeF } from './crypto-utils.js';
+import { readCertificate, signAuthTokenRequest } from './xades.js';
 
 const BASE_URL = 'https://api.ksef.mf.gov.pl/v2';
 
@@ -344,6 +344,40 @@ export async function authenticateWithCertificate({ nip, certificate, privateKey
 	});
 	return finishLogin(client, authResponse);
 }
+
+// ── Login secret ──────────────────────────────────────────────────────────────
+//
+// What the extension keeps behind the PIN (and in session memory after it) to log in again:
+// a KSeF token as it is, or a KSeF certificate with its decrypted key packed as JSON. Both open
+// the same session, so the PIN, the session memory and the session renewal treat them alike.
+
+/**
+ * @param {Uint8Array} certificateDer
+ * @param {Uint8Array} pkcs8  the private key, already decrypted with its password
+ */
+export function packCertificateLogin(certificateDer, pkcs8) {
+	return JSON.stringify({ certificate: bufToB64(certificateDer), privateKey: bufToB64(pkcs8) });
+}
+
+/** @param {string} secret */
+export const isCertificateLogin = (secret) => secret.startsWith('{');
+
+/** Logs in with a login secret, whichever method it holds. */
+export async function authenticate(secret, nip) {
+	if (!isCertificateLogin(secret)) return authenticateWithToken(secret, nip);
+	const packed = JSON.parse(secret);
+	return authenticateWithCertificate({
+		nip,
+		certificate: readCertificate(b64ToBuf(packed.certificate)),
+		privateKey: new Uint8Array(b64ToBuf(packed.privateKey)),
+	});
+}
+
+/**
+ * Whether KSeF refused the login secret itself, so trying again cannot help: 450 (token),
+ * 415 (the certificate owner has no permissions in the NIP) or 460 (certificate error).
+ */
+export const isLoginRefusal = (err) => err instanceof KSeFError && [415, 450, 460].includes(err.status);
 
 /** Steps 5 and 6, common to every login method. */
 async function finishLogin(client, authResponse) {
