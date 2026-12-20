@@ -26,8 +26,6 @@ const pendingConfig = {
 	certificateValidTo: null,
 	pin: '',
 };
-/** NIP typed for the certificate, kept while the user looks at the token option */
-let certificateNip = '';
 
 const PROGRESS = { 1: 20, 2: 60, 3: 100, final: 100 };
 
@@ -72,70 +70,18 @@ document.addEventListener('DOMContentLoaded', () => {
 	bindCollapsible('btnHowToCert', 'bodyHowToCert', 'arrowHowToCert');
 	bindCollapsible('btnAdvanced', 'bodyAdvanced', 'arrowAdvanced');
 
-	// Login method: one option open at a time, a second click closes it
+	// Login method: choosing one hides the list until "Zmień metodę"
 	document.getElementById('btnMethodToken').addEventListener('click', () => selectMethod('token'));
 	document.getElementById('btnMethodCertificate').addEventListener('click', () => selectMethod('certificate'));
-	document.getElementById('inputCertFile').addEventListener('change', showCertificateInfo);
-	for (const id of ['inputCertFile', 'inputKeyFile', 'inputKeyPassword']) {
-		document.getElementById(id).addEventListener('input', () => {
-			document.getElementById('certError').textContent = '';
-			updateNextButton();
-		});
-	}
-	document.getElementById('inputNip').addEventListener('input', onCertificateNipInput);
-
-	// Token: ekstrakcja NIP live
-	document.getElementById('inputToken').addEventListener('input', function () {
-		const btn1 = document.getElementById('btn1Next');
-		const nipInput = document.getElementById('inputNip');
-		const nipError = document.getElementById('nipError');
-		const token = this.value.trim();
-
-		const progressEl = document.getElementById('progress');
-		if (progressEl) {
-			progressEl.style.width = token.length >= 20 ? '30%' : '20%';
-		}
-
-		const parsed = parseKsefToken(token);
-		if (parsed) {
-			pendingConfig.nip = parsed.nip;
-			pendingConfig.companyName = null;
-			nipInput.value = parsed.nip;
-			nipInput.style.color = '#013f71';
-			nipInput.style.background = '#edf2f7';
-			nipInput.style.borderColor = '#b0c8e0';
-			nipError.textContent = '';
-
-			const tokenDateEl = document.getElementById('tokenDate');
-			tokenDateEl.textContent =
-				`Token wygenerowany: ${parsed.createdAt}` + (parsed.validTo ? `, ważny do: ${parsed.validTo}` : '');
-			tokenDateEl.style.opacity = '1';
-
-			if (btn1) btn1.disabled = false;
-			lookupCompanyName(parsed.nip);
-		} else {
-			pendingConfig.nip = null;
-			pendingConfig.companyName = null;
-			nipInput.value = '';
-			document.getElementById('tokenDate').textContent = '';
-			document.getElementById('tokenDate').style.opacity = '0';
-			nipInput.style.color = '#aaa';
-			nipInput.style.background = 'transparent';
-			nipInput.style.borderColor = 'transparent';
-			const wrap = document.getElementById('companyBadgeWrap');
-			if (wrap) wrap.style.visibility = 'hidden';
-			document.getElementById('companyBadge').value = '';
-			if (token.length >= 20) {
-				nipError.textContent = /\|nip-\d{10}\|/.test(token)
-					? 'Nieprawidłowy format tokenu – sprawdź czy skopiowałeś go w całości'
-					: 'Token nie zawiera NIPu – sprawdź czy token pochodzi z portalu KSeF';
-				if (btn1) btn1.disabled = true;
-			} else {
-				nipError.textContent = '';
-				if (btn1) btn1.disabled = token.length < 10;
-			}
-		}
+	document.getElementById('btnChangeMethod').addEventListener('click', () => selectMethod(null));
+	document.getElementById('inputCertFile').addEventListener('change', onCertificateFile);
+	document.getElementById('inputKeyFile').addEventListener('change', onKeyFile);
+	document.getElementById('inputKeyPassword').addEventListener('input', () => {
+		document.getElementById('certError').textContent = '';
+		updateNextButton();
 	});
+	document.getElementById('inputNip').addEventListener('input', onCertificateNipInput);
+	document.getElementById('inputToken').addEventListener('input', onTokenInput);
 
 	// Edycja nazwy firmy
 	document.getElementById('companyEditHint').addEventListener('click', function () {
@@ -241,55 +187,92 @@ function applyAddModeUI() {
 
 // ── Login method ──────────────────────────────────────────────────────────────
 
-/** Opens the fields of one method and closes the other; clicking the open one closes it. */
-function selectMethod(method) {
-	pendingConfig.method = pendingConfig.method === method ? null : method;
-	for (const [name, box, button, panel] of [
-		['token', 'methodToken', 'btnMethodToken', 'panelToken'],
-		['certificate', 'methodCertificate', 'btnMethodCertificate', 'panelCertificate'],
-	]) {
-		const open = pendingConfig.method === name;
-		document.getElementById(box).classList.toggle('open', open);
-		document.getElementById(button).setAttribute('aria-expanded', open ? 'true' : 'false');
-		document.getElementById(panel).hidden = !open;
-	}
-	document.getElementById('nipGroup').hidden = !pendingConfig.method;
+/** What step 1 has read so far, shown together in the summary box */
+const readState = {
+	/** @type {{ nip: string, createdAt: string, validTo: string | null } | null} */
+	token: null,
+	/** @type {{ owner: string, notAfter: Date } | null} */
+	certificate: null,
+};
 
-	// The NIP comes from the token; for a certificate it is typed, as the certificate names a person
-	const nipInput = document.getElementById('inputNip');
+/** Shows the fields of the chosen method only; null brings back the choice. Typed values are kept. */
+function selectMethod(method) {
+	pendingConfig.method = method;
+	document.getElementById('methodChoice').hidden = Boolean(method);
+	document.getElementById('methodChosen').hidden = !method;
+	document.getElementById('panelToken').hidden = method !== 'token';
+	document.getElementById('panelCertificate').hidden = method !== 'certificate';
+	document.getElementById('methodName').textContent =
+		method === 'certificate' ? '📄 Certyfikat KSeF' : method === 'token' ? '🔑 Token KSeF' : '';
+	const subtitle = document.getElementById('step1subtitle');
+	subtitle.dataset.choice ??= subtitle.textContent;
+	subtitle.textContent =
+		{
+			token: 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
+			certificate: 'Wskaż pliki z portalu KSeF, hasło do klucza (nie zapisujemy go) i NIP.',
+		}[method] ?? subtitle.dataset.choice;
+	updateNip();
+	const focus = { token: 'inputToken', certificate: 'inputCertFile' }[method] ?? 'btnMethodToken';
+	requestAnimationFrame(() => document.getElementById(focus)?.focus());
+}
+
+/** The NIP comes from the token, or is typed for a certificate, which names a person, not a company. */
+function updateNip() {
+	let nip = null;
+	if (pendingConfig.method === 'token') nip = readState.token?.nip ?? null;
 	if (pendingConfig.method === 'certificate') {
-		setNipEditable(true);
-		nipInput.value = certificateNip;
-		onCertificateNipInput();
-		requestAnimationFrame(() => document.getElementById('inputCertFile').focus());
-	} else {
-		setNipEditable(false);
-		if (pendingConfig.method === 'token') {
-			document.getElementById('inputToken').dispatchEvent(new Event('input'));
-			requestAnimationFrame(() => document.getElementById('inputToken').focus());
-		}
+		const typed = document.getElementById('inputNip').value.replace(/[\s-]/g, '');
+		nip = isValidNip(typed) ? typed : null;
 	}
+	if (nip !== pendingConfig.nip) {
+		pendingConfig.nip = nip;
+		pendingConfig.companyName = null;
+		document.getElementById('companyBadge').value = '';
+		if (nip) lookupCompanyName(nip);
+	}
+	renderSummary();
 	updateNextButton();
 }
 
-function setNipEditable(editable) {
-	const nipInput = document.getElementById('inputNip');
-	nipInput.readOnly = !editable;
-	nipInput.setAttribute('aria-readonly', editable ? 'false' : 'true');
-	nipInput.setAttribute('aria-label', editable ? 'NIP firmy' : 'NIP (wypełniany automatycznie z tokenu)');
-	nipInput.placeholder = editable ? 'NIP firmy' : '—';
-	nipInput.inputMode = editable ? 'numeric' : '';
-	nipInput.maxLength = editable ? 13 : 524288;
-	Object.assign(
-		nipInput.style,
-		editable
-			? { color: '#1a1a2e', background: '#fafbff', borderColor: '#dde0ea', cursor: 'text' }
-			: { color: '#aaa', background: 'transparent', borderColor: 'transparent', cursor: 'default' },
-	);
-	document.getElementById('nipHint').textContent = editable ? 'NIP firmy, której faktury chcesz śledzić' : '';
-	document.getElementById('tokenDate').textContent = '';
-	document.getElementById('tokenDate').style.opacity = '0';
-	document.getElementById('nipError').textContent = '';
+/** One box with everything read: NIP and token dates, or certificate owner and validity, then the company. */
+function renderSummary() {
+	const lines = [];
+	if (pendingConfig.method === 'token' && readState.token) {
+		const t = readState.token;
+		lines.push(`<b>NIP ${t.nip}</b> (z tokenu)`);
+		lines.push(`Token wygenerowany ${t.createdAt}` + (t.validTo ? `, ważny do ${t.validTo}` : ''));
+	}
+	if (pendingConfig.method === 'certificate') {
+		const c = readState.certificate;
+		if (c) {
+			const expired = c.notAfter < new Date();
+			lines.push(
+				`<b>${escapeHtml(c.owner)}</b>, certyfikat ważny do ${formatDate(c.notAfter)}` +
+					(expired ? ' <span class="warn">– już wygasł</span>' : ''),
+			);
+		}
+		if (pendingConfig.nip) lines.push(`<b>NIP ${pendingConfig.nip}</b>`);
+	}
+	document.getElementById('summaryText').innerHTML = lines.join('<br>');
+	document.getElementById('companyBadgeWrap').hidden = !pendingConfig.nip;
+	document.getElementById('summary').hidden = lines.length === 0;
+}
+
+const escapeHtml = (text) =>
+	text.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+
+function onTokenInput() {
+	const token = document.getElementById('inputToken').value.trim();
+	const tokenError = document.getElementById('tokenError');
+	const progressEl = document.getElementById('progress');
+	if (progressEl) progressEl.style.width = token.length >= 20 ? '30%' : '20%';
+	readState.token = parseKsefToken(token);
+	if (readState.token || token.length < 20) tokenError.textContent = '';
+	else
+		tokenError.textContent = /\|nip-\d{10}\|/.test(token)
+			? 'Nieprawidłowy format tokenu – sprawdź czy skopiowałeś go w całości'
+			: 'Token nie zawiera NIPu – sprawdź czy token pochodzi z portalu KSeF';
+	updateNip();
 }
 
 /** NIP checksum (weights 6 5 7 2 3 4 5 6 7, mod 11). */
@@ -301,63 +284,59 @@ function isValidNip(nip) {
 }
 
 function onCertificateNipInput() {
-	if (pendingConfig.method !== 'certificate') return;
-	const input = document.getElementById('inputNip');
-	const nip = input.value.replace(/[\s-]/g, '');
-	certificateNip = input.value;
-	const nipError = document.getElementById('nipError');
-	const wrap = document.getElementById('companyBadgeWrap');
-	if (isValidNip(nip)) {
-		nipError.textContent = '';
-		if (pendingConfig.nip !== nip) {
-			pendingConfig.nip = nip;
-			pendingConfig.companyName = null;
-			lookupCompanyName(nip);
-		}
-	} else {
-		pendingConfig.nip = null;
-		pendingConfig.companyName = null;
-		if (wrap) wrap.style.visibility = 'hidden';
-		nipError.textContent = nip.length >= 10 ? 'To nie jest poprawny NIP – sprawdź cyfry' : '';
-	}
-	updateNextButton();
+	const typed = document.getElementById('inputNip').value.replace(/[\s-]/g, '');
+	document.getElementById('certError').textContent =
+		typed.length >= 10 && !isValidNip(typed) ? 'To nie jest poprawny NIP – sprawdź cyfry.' : '';
+	updateNip();
 }
 
-/** "Dalej" for a certificate needs both files, the password and a valid NIP. */
+/** "Dalej": a token with a NIP, or both files, the password and a valid NIP. */
 function updateNextButton() {
-	if (pendingConfig.method !== 'certificate') {
-		if (!pendingConfig.method) document.getElementById('btn1Next').disabled = true;
-		return;
-	}
-	const ready =
-		document.getElementById('inputCertFile').files.length > 0 &&
-		document.getElementById('inputKeyFile').files.length > 0 &&
-		document.getElementById('inputKeyPassword').value.length > 0 &&
-		Boolean(pendingConfig.nip);
-	document.getElementById('btn1Next').disabled = !ready;
+	const btn = document.getElementById('btn1Next');
+	if (pendingConfig.method === 'token') btn.disabled = !readState.token;
+	else if (pendingConfig.method === 'certificate')
+		btn.disabled = !(
+			readState.certificate &&
+			document.getElementById('inputKeyFile').files.length > 0 &&
+			document.getElementById('inputKeyPassword').value.length > 0 &&
+			pendingConfig.nip
+		);
+	else btn.disabled = true;
 }
 
 const formatDate = (date) => date.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-/** Who the certificate is for and until when, as soon as the .crt file is picked. */
-async function showCertificateInfo() {
-	const info = document.getElementById('certInfo');
+/** Shows the chosen file's name on its button. */
+function markFileButton(buttonId, labelId, file, emptyLabel) {
+	document.getElementById(buttonId).classList.toggle('chosen', Boolean(file));
+	document.getElementById(labelId).textContent = file ? `✓ ${file.name}` : emptyLabel;
+}
+
+/** Reads the owner and validity as soon as the .crt file is picked. */
+async function onCertificateFile() {
 	const file = document.getElementById('inputCertFile').files[0];
-	info.textContent = '';
-	info.style.color = '';
-	if (!file) return;
-	try {
-		const cert = readCertificate(await file.arrayBuffer());
-		const owner =
-			cert.subject.commonName ?? [cert.subject.givenName, cert.subject.surname].filter(Boolean).join(' ');
-		const expired = cert.notAfter < new Date();
-		info.textContent =
-			`${owner || 'Certyfikat'}, ważny do ${formatDate(cert.notAfter)}` + (expired ? ' – już wygasł' : '');
-		if (expired) info.style.color = '#e53935';
-	} catch {
-		info.textContent = 'To nie jest plik certyfikatu (.crt) z portalu KSeF';
-		info.style.color = '#e53935';
+	const errorEl = document.getElementById('certError');
+	markFileButton('certFileBtn', 'certFileLabel', file, '📄 Certyfikat (.crt)');
+	readState.certificate = null;
+	errorEl.textContent = '';
+	if (file) {
+		try {
+			const cert = readCertificate(await file.arrayBuffer());
+			const owner =
+				cert.subject.commonName ?? [cert.subject.givenName, cert.subject.surname].filter(Boolean).join(' ');
+			readState.certificate = { owner: owner || 'Certyfikat', notAfter: cert.notAfter };
+		} catch {
+			errorEl.textContent = 'To nie jest plik certyfikatu (.crt) z portalu KSeF.';
+		}
 	}
+	renderSummary();
+	updateNextButton();
+}
+
+function onKeyFile() {
+	markFileButton('keyFileBtn', 'keyFileLabel', document.getElementById('inputKeyFile').files[0], '🔐 Klucz (.key)');
+	document.getElementById('certError').textContent = '';
+	updateNextButton();
 }
 
 const KEY_ERRORS = {
@@ -422,23 +401,21 @@ async function lookupCompanyName(nip) {
 function setCompanyBadge(state) {
 	const el = document.getElementById('companyBadge');
 	const hint = document.getElementById('companyEditHint');
-	const wrap = document.getElementById('companyBadgeWrap');
 	if (!el) return;
 	if (state === 'loading') {
-		if (wrap) wrap.style.visibility = 'hidden';
+		el.value = '';
+		el.placeholder = 'Szukam nazwy firmy…';
 	} else if (state) {
 		el.value = state;
 		el.readOnly = true;
 		el.style.cursor = 'default';
 		if (hint) hint.textContent = '✏️';
-		if (wrap) wrap.style.visibility = 'visible';
 	} else {
 		el.value = '';
 		el.placeholder = 'Nazwa firmy (opcjonalnie)';
 		el.readOnly = false;
 		el.style.cursor = 'text';
 		if (hint) hint.textContent = '✓';
-		if (wrap) wrap.style.visibility = 'visible';
 	}
 }
 
