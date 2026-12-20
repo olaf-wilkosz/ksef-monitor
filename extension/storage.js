@@ -5,7 +5,11 @@
  *
  *   accounts: {
  *     [nip: string]: {
- *       encryptedToken:  { ciphertext, iv, salt }
+ *       encryptedToken:  { ciphertext, iv, salt } – the login secret under the PIN: a KSeF token,
+ *                        or a KSeF certificate with its key (packCertificateLogin in ksef-api.js)
+ *       loginMethod:     'token' | 'certificate' (absent before 2.0.0: token)
+ *       certificateValidTo: ms – end of the certificate's validity, for the reminder; the
+ *                        certificate itself (it names the person) stays encrypted
  *       companyName:     string | null
  *       pollOffset:      number   – ms offset od pełnej godziny (rozłożenie pollingu)
  *       authState:       { refreshToken, refreshTokenExpiry }
@@ -181,13 +185,15 @@ export async function hasAnyAccount() {
 }
 
 /** Dodaje nowe konto. Oblicza pollOffset na podstawie pozycji w kolejce. */
-export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, intervalMs }) => {
+export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, intervalMs, loginMethod = 'token', certificateValidTo = null }) => {
 	const accounts = await getAccounts();
 	const count = Object.keys(accounts).length;
 	const pollOffset = count * Math.floor(intervalMs / (count + 1));
 
 	accounts[nip] = {
 		encryptedToken,
+		loginMethod,
+		...(loginMethod === 'certificate' ? { certificateValidTo } : {}),
 		companyName: companyName ?? null,
 		pollOffset,
 		authState: { refreshToken: null, refreshTokenExpiry: 0 },
@@ -422,8 +428,8 @@ export const recordNeedsPin = onePinRequestAtATime(async (nip) => {
 	return first;
 });
 
-/** Token unieważniony lub błędny (450) – wymaga wprowadzenia nowego tokenu. */
-export async function recordNeedsNewToken(nip, message) {
+/** KSeF refused the token (450) or the certificate (415, 460): a new one is needed. */
+export async function recordNeedsNewToken(nip, message, code = 'AUTH_FAILED_450') {
 	const cur = await getPollState(nip);
 	await savePollState(nip, {
 		...cur,
@@ -434,7 +440,7 @@ export async function recordNeedsNewToken(nip, message) {
 		consecutiveErrors: 0,
 		lastError: { code: 'TOKEN_INVALID', message, time: new Date().toISOString() },
 	});
-	await appendErrorLog({ code: 'AUTH_FAILED_450', message, nip });
+	await appendErrorLog({ code, message, nip });
 }
 
 /** Błąd sieciowy/serwera. Backoff: 1h → 2h → 4h → max 24h. */

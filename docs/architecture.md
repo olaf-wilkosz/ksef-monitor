@@ -70,7 +70,9 @@ Faktury zapisane przed 1.2.0 dostają poprawny numer i datę, gdy API zwróci je
 ```js
 accounts: {
   [nip]: {
-    encryptedToken: { ciphertext, iv, salt },   // token KSeF zaszyfrowany kluczem z PIN-u
+    encryptedToken: { ciphertext, iv, salt },   // token KSeF albo certyfikat z kluczem, zaszyfrowany kluczem z PIN-u
+    loginMethod: 'token' | 'certificate',       // brak przed 2.0.0 = token
+    certificateValidTo: number,                 // ms, tylko przy certyfikacie (sam certyfikat zawiera PESEL, więc jest zaszyfrowany)
     companyName: string | null,                 // z Białej Listy albo wpisana ręcznie
     pollOffset: number,                         // przesunięcie alarmu, rozkłada zapytania NIP-ów w czasie
     authState: { refreshToken, refreshTokenExpiry },
@@ -98,7 +100,7 @@ refreshToken jest zapisany jawnie, bo musi przetrwać restart przeglądarki. Tak
 
 ```js
 accessTokenState_{nip}: { accessToken, accessTokenExpiry }
-ksefTokenPlain_{nip}: string                    // odszyfrowany token do cichego ponownego logowania
+ksefTokenPlain_{nip}: string                    // odszyfrowany token (albo certyfikat z kluczem) do cichego ponownego logowania
 ```
 
 `migrateToMultiNip()` uruchamia się przy każdym starcie service workera i jest idempotentna.
@@ -114,7 +116,9 @@ ksefTokenPlain_{nip}: string                    // odszyfrowany token do cichego
 
 Wpisanie PIN-u (komunikat `UNLOCK`) odszyfrowuje tokeny wszystkich NIP-ów i trzyma je w `storage.session`. Nowa sesja startuje, gdy z 7 dni zostało mniej niż 6 albo gdy był `needsPin`. Potem tło od razu sprawdza faktury. Błędny PIN niczego nie zmienia. Dzień przed końcem sesji, gdy przeglądarka była zamknięta i nie ma tokenu w pamięci, przychodzi jedno przypomnienie.
 
-HTTP 450 (token unieważniony) czyści stan logowania i ustawia `needsNewToken` (widok podania nowego tokenu, plakietka „!”, ważniejsza niż „PIN”). Nowy token musi otwierać się tym samym PIN-em co pozostałe NIP-y. 429 ustawia backoff według `Retry-After`.
+Certyfikat KSeF przechodzi tę samą drogę co token. Kreator odszyfrowuje klucz hasłem z portalu i pakuje certyfikat z kluczem w jeden ciąg (`packCertificateLogin` w `ksef-api.js`), który dalej jest traktowany jak token: szyfrowany PIN-em, trzymany w `storage.session` po wpisaniu PIN-u i użyty przez `authenticate()` do logowania podpisem XAdES. Hasło do klucza nie jest zapisywane.
+
+HTTP 450 (token unieważniony), a przy certyfikacie 415 (brak uprawnień w tej firmie) i 460 (błąd certyfikatu, np. odwołany) czyszczą stan logowania i ustawia `needsNewToken` (widok podania nowego tokenu, plakietka „!”, ważniejsza niż „PIN”). Nowy token musi otwierać się tym samym PIN-em co pozostałe NIP-y. 429 ustawia backoff według `Retry-After`.
 
 Brak sieci, 5xx i brak odpowiedzi przez 30 s to błędy przejściowe: kolejna próba po 1, 5 i 15 minutach, potem co godzinę (alarm `ksef-retry-{nip}`). Do dziennika trafia jeden wpis, przy trzecim błędzie z rzędu. Pozostałe błędy wydłużają przerwę od 1 do 24 godzin.
 
