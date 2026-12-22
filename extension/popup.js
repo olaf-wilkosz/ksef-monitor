@@ -109,6 +109,8 @@ async function loadState() {
 		accounts = Object.entries(storedAccounts).map(([nip, account]) => ({
 			nip,
 			companyName: account.companyName,
+			loginMethod: account.loginMethod ?? 'token',
+			certificateValidTo: account.certificateValidTo ?? null,
 			pendingCount: account.invoiceState?.pendingInvoices?.length ?? 0,
 			pollState: account.pollState ?? {},
 			authState: account.authState ?? {},
@@ -169,6 +171,7 @@ function determineAndShowView() {
 	const ps = activePollState();
 
 	if (ps.needsNewToken) {
+		renderNewLoginView();
 		showView('viewNewToken');
 		return;
 	}
@@ -178,6 +181,34 @@ function determineAndShowView() {
 	}
 
 	renderMainView();
+}
+
+/**
+ * KSeF refused the login secret. A token can be pasted here; a certificate is replaced in the
+ * wizard window, which can also switch the company to the other method.
+ */
+function renderNewLoginView() {
+	const account = accounts.find((a) => a.nip === activeNip);
+	const certificate = account?.loginMethod === 'certificate';
+	const lastError = account?.pollState?.lastError;
+	const reasonEl = document.getElementById('newLoginReason');
+	const reason = lastError?.message?.replace(/^Autoryzacja odrzucona:\s*/, '');
+	reasonEl.hidden = !reason;
+	reasonEl.textContent = reason ? `Powód podany przez KSeF: ${reason}` : '';
+
+	document.getElementById('newLoginTitle').textContent = certificate ? '⚠️ KSeF odrzucił certyfikat' : '⚠️ Token unieważniony';
+	document.getElementById('newTokenForm').hidden = certificate;
+	const hint = document.getElementById('newLoginHint');
+	if (certificate) {
+		hint.textContent =
+			(lastError?.advice ?? 'Sprawdź certyfikat w portalu KSeF.') + ' Potem wskaż nowe pliki albo przejdź na token.';
+	} else {
+		hint.innerHTML =
+			'Token KSeF wygasł lub został unieważniony w portalu. Wygeneruj nowy token i wklej go poniżej.<br /><br />Potwierdź PIN, aby zaszyfrować nowy token.';
+	}
+	const renew = document.getElementById('btnRenewLogin');
+	renew.textContent = certificate ? 'Wskaż nowy certyfikat albo token' : 'Albo zaloguj się certyfikatem';
+	renew.className = certificate ? 'btn btn-primary' : 'btn btn-secondary';
 }
 
 /** The PIN view serves two cases: an ended KSeF session and a list that is only locked. */
@@ -205,7 +236,7 @@ function showView(id) {
 	// Auto-focus – kursor od razu w odpowiednim polu
 	const focusMap = {
 		viewPin: 'pinBox0',
-		viewNewToken: 'newTokenInput',
+		viewNewToken: accounts.find((a) => a.nip === activeNip)?.loginMethod === 'certificate' ? 'btnRenewLogin' : 'newTokenInput',
 		viewSettings: 'selectInterval',
 	};
 	const targetId = focusMap[id];
@@ -807,6 +838,10 @@ function bindEvents() {
 
 	document.getElementById('btnPinConfirm').addEventListener('click', handlePinConfirm);
 	document.getElementById('btnNewTokenConfirm').addEventListener('click', handleNewTokenConfirm);
+	document.getElementById('btnRenewLogin').addEventListener('click', () => {
+		chrome.runtime.sendMessage({ type: 'OPEN_ONBOARDING', mode: 'renew', nip: activeNip });
+		window.close();
+	});
 
 	// Live NIP extraction from new token input
 	document.getElementById('newTokenInput').addEventListener('input', () => {

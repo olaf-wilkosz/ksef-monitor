@@ -11,7 +11,7 @@
 
 import { decryptToken, encryptToken } from './crypto-utils.js';
 import { KSeFClient, KSeFError, authenticate, isLoginRefusal, observeApiContact } from './ksef-api.js';
-import { tokenRejectionAdvice } from './ksef-token.js';
+import { certificateRejectionAdvice, tokenRejectionAdvice } from './ksef-token.js';
 import {
 	migrateToMultiNip,
 	getConfig,
@@ -24,7 +24,6 @@ import {
 	getActiveNip,
 	setActiveNip,
 	getEncryptedToken,
-	saveEncryptedToken,
 	hasToken,
 	getAuthState,
 	saveAuthState,
@@ -244,8 +243,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				}
 
 				case 'OPEN_ONBOARDING': {
-					const { mode } = message;
-					const url = chrome.runtime.getURL(`onboarding.html${mode === 'add' ? '?mode=add' : ''}`);
+					const { mode, nip } = message;
+					// add: another company; renew: a new token or certificate for one company KSeF refused
+					const query = mode === 'add' ? '?mode=add' : mode === 'renew' ? `?mode=renew&nip=${encodeURIComponent(nip)}` : '';
+					const url = chrome.runtime.getURL(`onboarding.html${query}`);
 					const W = 580,
 						H = 680,
 						MARGIN = 16;
@@ -317,8 +318,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				}
 
 				case 'UPDATE_TOKEN': {
-					// Nowy token po unieważnieniu (viewNewToken)
-					const { token: newKsefToken, pin: tokenPin, nip: msgNip } = message;
+					// A new login secret after KSeF refused the old one: a token from the popup, or a token
+					// or certificate from the wizard in renew mode
+					const { token: newKsefToken, pin: tokenPin, nip: msgNip, loginMethod = 'token', certificateValidTo = null } = message;
 					const nip = msgNip ?? activeNip;
 					if (!newKsefToken || !tokenPin || !nip) {
 						sendResponse({ ok: false, error: 'Brak tokenu, PIN-u lub NIP-a.' });
@@ -334,10 +336,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						await loginWithToken(nip, newKsefToken);
 					} catch (err) {
 						const is450 = err.status === 450 || err.code === 'AUTH_FAILED_450';
-						sendResponse({ ok: false, error: is450 ? `KSeF odrzucił ten token: ${err.reason.replace(/\.$/, '')}. ${tokenRejectionAdvice(err.reason).advice}` : err.message });
+						let error = err.message;
+						if (is450) error = `KSeF odrzucił ten token: ${err.reason.replace(/\.$/, '')}. ${tokenRejectionAdvice(err.reason).advice}`;
+						else if (loginMethod === 'certificate' && isLoginRefusal(err))
+							error = `KSeF odrzucił ten certyfikat: ${err.reason.replace(/\.$/, '')}. ${certificateRejectionAdvice(err.status).advice}`;
+						sendResponse({ ok: false, status: err.status, error });
 						break;
 					}
-					await saveEncryptedToken(nip, await encryptToken(newKsefToken, tokenPin));
+					await saveAccount(nip, {
+						encryptedToken: await encryptToken(newKsefToken, tokenPin),
+						loginMethod,
+						certificateValidTo: loginMethod === 'certificate' ? certificateValidTo : null,
+					});
 					await unlockContent();
 					const ps = await getPollState(nip);
 					await savePollState(nip, { ...ps, needsNewToken: false, needsPin: false });
@@ -421,6 +431,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						.map(([nip, account]) => ({
 							nip,
 							companyName: account.companyName ?? null,
+							loginMethod: account.loginMethod ?? 'token',
+							certificateValidTo: account.certificateValidTo ?? null,
 							pendingCount: account.invoiceState?.pendingInvoices?.length ?? 0,
 							pollState: account.pollState ?? {},
 							authState: account.authState ?? {},
@@ -515,7 +527,9 @@ async function handlePollError(nip, err, companyName) {
 
 	if (isLoginRefusal(err)) {
 		await clearAuthState(nip);
-		await recordNeedsNewToken(nip, message, err.code);
+		// The popup is not a module, so the advice for a refused certificate is stored with the reason
+		const certificate = (await getAccount(nip))?.loginMethod === 'certificate';
+		await recordNeedsNewToken(nip, message, err.code, certificate ? certificateRejectionAdvice(err.status).advice : null);
 	} else if (status === 401 || status === 403) {
 		if (await recordNeedsPin(nip)) await maybeNotifyNeedsPin();
 	} else if (status === 429) {

@@ -429,7 +429,7 @@ export const recordNeedsPin = onePinRequestAtATime(async (nip) => {
 });
 
 /** KSeF refused the token (450) or the certificate (415, 460): a new one is needed. */
-export async function recordNeedsNewToken(nip, message, code = 'AUTH_FAILED_450') {
+export async function recordNeedsNewToken(nip, message, code = 'AUTH_FAILED_450', advice = null) {
 	const cur = await getPollState(nip);
 	await savePollState(nip, {
 		...cur,
@@ -438,7 +438,7 @@ export async function recordNeedsNewToken(nip, message, code = 'AUTH_FAILED_450'
 		needsPin: false,
 		backoffUntil: null,
 		consecutiveErrors: 0,
-		lastError: { code: 'TOKEN_INVALID', message, time: new Date().toISOString() },
+		lastError: { code: 'TOKEN_INVALID', advice, message, time: new Date().toISOString() },
 	});
 	await appendErrorLog({ code, message, nip });
 }
