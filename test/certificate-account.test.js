@@ -29,6 +29,14 @@ const pollState = () => storage.getPollState(NIP);
 const certificateLogins = () => server.calls.filter((c) => c.path === '/auth/xades-signature').length;
 const restartBrowser = () => globalThis.chrome.storage.session.clear();
 
+test('the wizard check logs in with the packed certificate and passes on why KSeF refused it', async () => {
+	assert.deepEqual(await send({ type: 'TEST_TOKEN_PLAIN', token: secret, nip: NIP }), { ok: true, message: 'Token prawidłowy. Możesz ustawić PIN.' });
+	const refused = await send({ type: 'TEST_TOKEN_PLAIN', token: secret, nip: '1234567890' });
+	assert.equal(refused.ok, false);
+	assert.equal(refused.status, 415);
+	assert.equal(refused.reason, 'Brak przypisanych uprawnień');
+});
+
 test('the wizard adds a company with a certificate and its last step logs in with it', async () => {
 	server.invoices.push(invoice({ nip: NIP, invoicingDate: new Date(Date.now() - HOUR).toISOString() }));
 	const added = await send({
@@ -43,7 +51,7 @@ test('the wizard adds a company with a certificate and its last step logs in wit
 
 	const setup = await send({ type: 'SETUP_TOKEN', nip: NIP, pin: PIN });
 	assert.equal(setup.ok, true, setup.error);
-	assert.equal(certificateLogins(), 1);
+	assert.equal(certificateLogins(), 3);
 	assert.ok(!server.calls.some((c) => c.path === '/auth/ksef-token'));
 	assert.equal(chrome.badge.text, '1');
 });

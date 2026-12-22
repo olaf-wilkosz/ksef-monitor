@@ -10,7 +10,7 @@
  */
 
 import { decryptToken, encryptToken } from './crypto-utils.js';
-import { KSeFClient, KSeFError, authenticate, authenticateWithToken, isLoginRefusal, observeApiContact } from './ksef-api.js';
+import { KSeFClient, KSeFError, authenticate, isLoginRefusal, observeApiContact } from './ksef-api.js';
 import { tokenRejectionAdvice } from './ksef-token.js';
 import {
 	migrateToMultiNip,
@@ -166,8 +166,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				}
 
 				case 'TEST_TOKEN_PLAIN': {
+					// The wizard's check of a login secret: a KSeF token or a packed certificate
 					try {
-						await authenticateWithToken(message.token, message.nip);
+						await authenticate(message.token, message.nip);
 						sendResponse({ ok: true, message: 'Token prawidłowy. Możesz ustawić PIN.' });
 					} catch (err) {
 						const is450 = err.status === 450 || err.code === 'AUTH_FAILED_450';
@@ -175,6 +176,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 							ok: false,
 							error: err.message || 'Błąd autoryzacji',
 							reason: err.reason,
+							status: err.status,
 							code: err.code || (is450 ? 'AUTH_FAILED_450' : 'AUTH_ERROR'),
 						});
 					}

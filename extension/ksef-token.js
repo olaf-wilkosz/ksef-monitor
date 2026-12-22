@@ -40,3 +40,22 @@ export function tokenRejectionAdvice(reason) {
 	if (/czas token|wyzwanie|szyfrowanie/i.test(reason)) return { advice: 'Token może być poprawny. Spróbuj ponownie.', retry: true };
 	return { advice: 'Sprawdź token w portalu KSeF albo wygeneruj nowy.', retry: false };
 }
+
+/**
+ * What to do after KSeF refused a certificate login: statuses from the OpenAPI status table,
+ * or HTTP 400 for a document it could not accept.
+ * @param {number} status
+ * @returns {{ advice: string, retry: boolean }}
+ */
+export function certificateRejectionAdvice(status) {
+	if (status === 415)
+		return { advice: 'Właściciel certyfikatu nie ma uprawnień w tej firmie. Sprawdź NIP albo uprawnienia w portalu KSeF.', retry: false };
+	if (status === 460)
+		return {
+			advice: 'Certyfikat jest nieważny, odwołany albo nie służy do logowania. Wygeneruj nowy w portalu KSeF z przeznaczeniem „Uwierzytelnienie w systemie KSeF".',
+			retry: false,
+		};
+	if (status === 400)
+		return { advice: 'Sprawdź, czy certyfikat ma przeznaczenie „Uwierzytelnienie w systemie KSeF", a nie „Podpis linku".', retry: false };
+	return { advice: 'Sprawdź certyfikat w portalu KSeF albo spróbuj ponownie.', retry: true };
+}
