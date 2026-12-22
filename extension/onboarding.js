@@ -10,6 +10,7 @@
 import { encryptToken } from './crypto-utils.js';
 import { fetchCompanyName } from './company-lookup.js';
 import { packCertificateLogin } from './ksef-api.js';
+import { getNipList } from './storage.js';
 import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice } from './ksef-token.js';
 import { keyMatchesCertificate, readCertificate, readPrivateKey } from './xades.js';
 
@@ -204,6 +205,7 @@ function selectMethod(method) {
 	document.getElementById('panelCertificate').hidden = method !== 'certificate';
 	document.getElementById('methodName').textContent =
 		method === 'certificate' ? '📄 Certyfikat KSeF' : method === 'token' ? '🔑 Token KSeF' : '';
+	if (method === 'certificate') document.getElementById('inputNip').value = certificateNip;
 	const subtitle = document.getElementById('step1subtitle');
 	subtitle.dataset.choice ??= subtitle.textContent;
 	subtitle.textContent =
@@ -234,32 +236,50 @@ function updateNip() {
 	updateNextButton();
 }
 
-/** One box with everything read: NIP and token dates, or certificate owner and validity, then the company. */
+/** Companies already in the extension, so a second one is refused in step 1, not after the PIN */
+let knownNips = [];
+getNipList().then((nips) => (knownNips = nips));
+
+/** Token or certificate details under its field, and the company row shared by both methods. */
 function renderSummary() {
-	const lines = [];
-	if (pendingConfig.method === 'token' && readState.token) {
-		const t = readState.token;
-		lines.push(`<b>NIP ${t.nip}</b> (z tokenu)`);
-		lines.push(`Token wygenerowany ${t.createdAt}` + (t.validTo ? `, ważny do ${t.validTo}` : ''));
+	const method = pendingConfig.method;
+	const t = method === 'token' ? readState.token : null;
+	document.getElementById('tokenInfo').textContent = t
+		? `Token wygenerowany ${t.createdAt}` + (t.validTo ? `, ważny do ${t.validTo}` : '')
+		: '';
+
+	const c = method === 'certificate' ? readState.certificate : null;
+	const certInfo = document.getElementById('certInfo');
+	const expired = c ? c.notAfter < new Date() : false;
+	certInfo.textContent = c ? `${c.owner}, certyfikat ważny do ${formatDate(c.notAfter)}` + (expired ? ' – już wygasł' : '') : '';
+	certInfo.classList.toggle('warn', expired);
+
+	const nipInput = document.getElementById('inputNip');
+	const typing = method === 'certificate';
+	nipInput.readOnly = !typing;
+	nipInput.placeholder = typing ? '10 cyfr' : '—';
+	if (!typing) nipInput.value = t?.nip ?? '';
+	nipInput.classList.toggle('from-token', Boolean(t));
+	nipInput.classList.toggle('valid', typing && Boolean(pendingConfig.nip));
+
+	const note = document.getElementById('nipNote');
+	const typed = nipInput.value.replace(/[\s-]/g, '');
+	let text = typing ? 'Certyfikat nie zawiera NIP-u – wpisz NIP firmy, której faktury chcesz śledzić.' : 'NIP odczytamy z tokenu.';
+	if (t) text = 'NIP odczytany z tokenu.';
+	if (typing && typed.length >= 10 && !pendingConfig.nip) text = 'To nie jest poprawny NIP – sprawdź cyfry.';
+	if (isKnownNip()) text = 'Ta firma jest już dodana do rozszerzenia.';
+	note.textContent = text;
+	note.classList.toggle('warn', isKnownNip() || (typing && typed.length >= 10 && !pendingConfig.nip));
+
+	document.getElementById('companyEditHint').hidden = !pendingConfig.nip;
+	if (!pendingConfig.nip) {
+		const badge = document.getElementById('companyBadge');
+		badge.readOnly = true;
+		badge.placeholder = '—';
 	}
-	if (pendingConfig.method === 'certificate') {
-		const c = readState.certificate;
-		if (c) {
-			const expired = c.notAfter < new Date();
-			lines.push(
-				`<b>${escapeHtml(c.owner)}</b>, certyfikat ważny do ${formatDate(c.notAfter)}` +
-					(expired ? ' <span class="warn">– już wygasł</span>' : ''),
-			);
-		}
-		if (pendingConfig.nip) lines.push(`<b>NIP ${pendingConfig.nip}</b>`);
-	}
-	document.getElementById('summaryText').innerHTML = lines.join('<br>');
-	document.getElementById('companyBadgeWrap').hidden = !pendingConfig.nip;
-	document.getElementById('summary').hidden = lines.length === 0;
 }
 
-const escapeHtml = (text) =>
-	text.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+const isKnownNip = () => Boolean(pendingConfig.nip) && knownNips.includes(pendingConfig.nip);
 
 function onTokenInput() {
 	const token = document.getElementById('inputToken').value.trim();
@@ -284,16 +304,18 @@ function isValidNip(nip) {
 }
 
 function onCertificateNipInput() {
-	const typed = document.getElementById('inputNip').value.replace(/[\s-]/g, '');
-	document.getElementById('certError').textContent =
-		typed.length >= 10 && !isValidNip(typed) ? 'To nie jest poprawny NIP – sprawdź cyfry.' : '';
+	if (pendingConfig.method === 'certificate') certificateNip = document.getElementById('inputNip').value;
 	updateNip();
 }
+
+/** NIP typed for the certificate, kept while the user looks at the token option */
+let certificateNip = '';
 
 /** "Dalej": a token with a NIP, or both files, the password and a valid NIP. */
 function updateNextButton() {
 	const btn = document.getElementById('btn1Next');
-	if (pendingConfig.method === 'token') btn.disabled = !readState.token;
+	if (isKnownNip()) btn.disabled = true;
+	else if (pendingConfig.method === 'token') btn.disabled = !readState.token;
 	else if (pendingConfig.method === 'certificate')
 		btn.disabled = !(
 			readState.certificate &&

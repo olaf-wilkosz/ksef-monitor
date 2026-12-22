@@ -14,6 +14,7 @@
 			}
 
 			html {
+				scrollbar-gutter: stable;
 				scrollbar-width: thin;
 				scrollbar-color: #b0c8e0 transparent;
 			}
@@ -279,17 +280,39 @@
 				background: #f1f8f1;
 				color: #1b5e20;
 			}
-			.summary {
-				margin-top: 10px;
-				padding: 10px 12px;
-				border-radius: 8px;
-				background: #edf2f7;
-				font-size: 12px;
-				line-height: 1.5;
+			.read-info {
+				font-size: 11px;
 				color: #013f71;
+				margin-top: 6px;
+				line-height: 1.4;
 			}
-			.summary .warn {
+			.read-info:empty {
+				display: none;
+			}
+			.read-info.warn,
+			.form-hint.warn {
 				color: #c62828;
+			}
+			.label-note {
+				font-weight: 400;
+				color: #888;
+			}
+			#inputNip[readonly] {
+				background: transparent;
+				border-color: transparent;
+				color: #aaa;
+				cursor: default;
+			}
+			#inputNip.from-token {
+				background: #edf2f7;
+				border-color: #b0c8e0;
+				color: #013f71;
+				font-weight: 600;
+			}
+			#inputNip.valid {
+				border-color: #2e7d32;
+				background: #f1f8f1;
+				color: #1b5e20;
 			}
 
 			/* Collapsible */
@@ -635,13 +658,14 @@
 								type="text"
 								class="form-input"
 								id="inputToken"
-								aria-label="Token KSeF"
-								aria-describedby="tokenError"
+								aria-labelledby="methodName"
+								aria-describedby="tokenError tokenInfo"
 								placeholder="Wklej token KSeF..."
 								style="font-family: monospace; font-size: 11px; letter-spacing: 0.02em"
 								autocomplete="off"
 								spellcheck="false"
 							/>
+							<div class="read-info" id="tokenInfo"></div>
 							<div class="form-error" id="tokenError" role="alert" aria-live="polite"></div>
 							<div class="collapsible" id="howToCollapsible">
 								<button
@@ -704,29 +728,18 @@
 									<span id="keyFileLabel">🔐 Klucz (.key)</span>
 								</label>
 							</div>
-							<div class="row" style="margin-top: 8px">
-								<input
-									type="password"
-									class="form-input"
-									id="inputKeyPassword"
-									placeholder="Hasło do klucza"
-									aria-label="Hasło do klucza (nie jest zapisywane)"
-									autocomplete="off"
-									spellcheck="false"
-									aria-describedby="certError"
-								/>
-								<input
-									type="text"
-									class="form-input"
-									id="inputNip"
-									placeholder="NIP firmy"
-									aria-label="NIP firmy"
-									inputmode="numeric"
-									maxlength="13"
-									autocomplete="off"
-									aria-describedby="certError"
-								/>
-							</div>
+							<div class="read-info" id="certInfo" aria-live="polite"></div>
+							<label class="form-label" for="inputKeyPassword" style="margin-top: 10px">
+								Hasło do klucza <span class="label-note">– nie zapisujemy go</span>
+							</label>
+							<input
+								type="password"
+								class="form-input"
+								id="inputKeyPassword"
+								autocomplete="off"
+								spellcheck="false"
+								aria-describedby="certError"
+							/>
 							<div class="form-error" id="certError" role="alert" aria-live="polite"></div>
 							<div class="collapsible">
 								<button
@@ -777,28 +790,45 @@
 							</div>
 						</div>
 
-						<!-- What was read: NIP, token or certificate dates, company name (editable) -->
-						<div class="summary" id="summary" hidden>
-							<div id="summaryText"></div>
-							<div id="companyBadgeWrap" style="position: relative; display: flex; align-items: center; margin-top: 6px">
-								<input
-									type="text"
-									id="companyBadge"
-									class="form-input"
-									aria-label="Nazwa firmy"
-									placeholder="Nazwa firmy (opcjonalnie)"
-									readonly
-									style="padding-right: 32px; font-size: 12px"
-								/>
-								<span
-									id="companyEditHint"
-									role="button"
-									tabindex="0"
-									aria-label="Edytuj nazwę firmy"
-									style="position: absolute; right: 10px; font-size: 12px; cursor: pointer"
-									>✏️</span
-								>
+						<!-- Company: NIP read from the token or typed for a certificate, name from the White List -->
+						<div class="form-group" style="margin: 4px 0 16px">
+							<div class="row">
+								<div style="flex: 0 0 34%">
+									<label class="form-label" for="inputNip">NIP</label>
+									<input
+										type="text"
+										class="form-input"
+										id="inputNip"
+										inputmode="numeric"
+										maxlength="13"
+										autocomplete="off"
+										aria-describedby="nipNote"
+									/>
+								</div>
+								<div>
+									<label class="form-label" for="companyBadge">Nazwa firmy</label>
+									<div id="companyBadgeWrap" style="position: relative; display: flex; align-items: center">
+										<input
+											type="text"
+											id="companyBadge"
+											class="form-input"
+											placeholder="—"
+											readonly
+											style="padding-right: 32px; font-size: 12px"
+										/>
+										<span
+											id="companyEditHint"
+											role="button"
+											tabindex="0"
+											aria-label="Edytuj nazwę firmy"
+											hidden
+											style="position: absolute; right: 10px; font-size: 12px; cursor: pointer"
+											>✏️</span
+										>
+									</div>
+								</div>
 							</div>
+							<div class="form-hint" id="nipNote" role="status" style="margin: 4px 0 0"></div>
 						</div>
 					</div>
 
