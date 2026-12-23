@@ -847,15 +847,21 @@
 				scrollbar-color: #b0c8e0 transparent;
 				scrollbar-gutter: stable;
 			}
+			/* Two lines for the NIP check under the token, one for an error under the PIN */
 			#newTokenNipConfirm {
-				min-height: 44px;
+				min-height: 30px;
+				margin: 4px 0 6px;
+				font-size: 11px;
+				line-height: 1.35;
+				color: #013f71;
 			}
-			#newTokenNipConfirm:empty {
-				visibility: hidden;
+			#newTokenNipConfirm.warn {
+				color: #c62828;
 			}
 			#newTokenError {
-				min-height: 32px;
+				min-height: 16px;
 				margin: 6px 0 0;
+				line-height: 16px;
 			}
 			.section-title {
 				font-size: 10px;
@@ -1231,19 +1237,7 @@
 					placeholder="Wklej nowy token KSeF..."
 					style="resize: none; font-size: 12px; line-height: 1.6; margin-bottom: 8px"
 				></textarea>
-				<div
-					id="newTokenNipConfirm"
-					style="
-						display: none;
-						font-size: 11px;
-						color: #013f71;
-						margin-bottom: 8px;
-						padding: 6px 10px;
-						background: #edf2f7;
-						border-radius: 6px;
-						border: 1px solid #d0e4f0;
-					"
-				></div>
+				<div id="newTokenNipConfirm" role="status"></div>
 				<div class="otp-row" role="group" aria-labelledby="newTokenPinGroupLabel" style="margin-bottom: 0">
 					<span id="newTokenPinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
 					<input

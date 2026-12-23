@@ -1132,15 +1132,16 @@ function checkNewTokenNip() {
 	const nip = extractNipFromToken(document.getElementById('newTokenInput').value.trim());
 	const nipInfo = document.getElementById('newTokenNipConfirm');
 	const other = Boolean(nip) && nip !== activeNip;
-	nipInfo.style.display = 'block';
 	nipInfo.textContent = !nip
 		? ''
 		: other
-		? `Ten token jest dla NIP-u ${nip}, a naprawiasz logowanie NIP-u ${activeNip}. Wklej token tej firmy.`
-		: `✓ NIP zgodny: ${nip}`;
-	nipInfo.style.color = other ? '#c62828' : '#013f71';
-	nipInfo.style.background = other ? '#fdecea' : '#edf2f7';
-	nipInfo.style.borderColor = other ? '#f5c2c0' : '#d0e4f0';
+			? `To token NIP-u ${nip}. Wklej token tej firmy (NIP ${activeNip}).`
+			: `✓ Token tej firmy (NIP ${nip})`;
+	nipInfo.classList.toggle('warn', other);
+	// A new token makes an earlier error stale
+	const errEl = document.getElementById('newTokenError');
+	errEl.textContent = '';
+	errEl.classList.remove('visible');
 	document.getElementById('btnNewTokenConfirm').disabled = other;
 }
 
@@ -1166,10 +1167,8 @@ async function handleNewTokenConfirm() {
 	}
 
 	const nipFromToken = extractNipFromToken(token);
-	if (nipFromToken && nipFromToken !== activeNip) {
-		setError(`Ten token jest dla NIP-u ${nipFromToken}. Wklej token firmy o NIP-ie ${activeNip}.`);
-		return;
-	}
+	// The note under the token already says it, and the button is disabled
+	if (nipFromToken && nipFromToken !== activeNip) return;
 	btn.disabled = true;
 	btn.innerHTML = `<div class="spinner"></div> Zapisuję...`;
 
