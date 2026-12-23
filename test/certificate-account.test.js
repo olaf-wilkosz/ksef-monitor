@@ -111,6 +111,9 @@ test('a certificate KSeF refuses stops polling until a new one is given, with th
 });
 
 test('a new certificate from the wizard in renew mode replaces the refused one and polling resumes', async () => {
+	const wrongPin = await send({ type: 'UPDATE_TOKEN', token: secret, pin: '0000', nip: NIP, loginMethod: 'certificate' });
+	assert.equal(wrongPin.code, 'INVALID_PIN', 'a single company still checks the PIN against its refused secret');
+
 	server.certificateRefusal = CERTIFICATE_REFUSALS.noPermissions;
 	const refused = await send({ type: 'UPDATE_TOKEN', token: secret, pin: PIN, nip: NIP, loginMethod: 'certificate' });
 	assert.equal(refused.ok, false);

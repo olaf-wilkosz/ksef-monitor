@@ -326,8 +326,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						sendResponse({ ok: false, error: 'Brak tokenu, PIN-u lub NIP-a.' });
 						break;
 					}
-					// One PIN covers every NIP: another NIP's token must open with it
-					if ((await pinOpensStoredToken(tokenPin, nip)) === false) {
+					// One PIN covers every NIP, so the stored secrets, the refused one included, open with it.
+					// Checking only other NIPs let a mistyped PIN become the new PIN of a single company.
+					if ((await pinOpensStoredToken(tokenPin)) === false) {
 						sendResponse({ ok: false, code: 'INVALID_PIN', error: 'Nieprawidłowy PIN.' });
 						break;
 					}
@@ -647,12 +648,11 @@ async function unlock(pin) {
 }
 
 /**
- * Whether the PIN decrypts a stored KSeF token of another NIP than `exceptNip`.
- * @returns {Promise<boolean | null>} null when there is no such token to check against
+ * Whether the PIN decrypts a stored login secret (token or certificate).
+ * @returns {Promise<boolean | null>} null when there is no secret to check against
  */
-async function pinOpensStoredToken(pin, exceptNip = null) {
+async function pinOpensStoredToken(pin) {
 	for (const nip of await getNipList()) {
-		if (nip === exceptNip) continue;
 		const encrypted = await getEncryptedToken(nip);
 		if (!encrypted) continue;
 		return decryptToken(encrypted, pin).then(
