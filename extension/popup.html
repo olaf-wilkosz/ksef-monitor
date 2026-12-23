@@ -1076,6 +1076,11 @@
 			.nip-btn.active .nip-badge {
 				background: rgba(255, 255, 255, 0.3);
 			}
+			/* A refused login stays red on the chosen company too */
+			.nip-badge.refused,
+			.nip-btn.active .nip-badge.refused {
+				background: #dc0032;
+			}
 			.nip-select {
 				width: 100%;
 				border: 1.5px solid #d0e4f0;
@@ -1229,9 +1234,13 @@
 		<!-- VIEW: nowy token -->
 		<div class="view" id="viewNewToken">
 			<div class="pin-wrap">
-				<!-- The same company switcher as above the invoice list, at the same height: 25 px stand for
-				     the status row the list has above it (measured, 81 px from the top in both views) -->
-				<div id="newLoginSelector" style="display: none; gap: 6px; margin: 25px 0 12px; text-align: left"></div>
+				<!-- The status row and the company switcher of the invoice list, at the same height (the list's
+				     wrap has 10 px top padding, this one 14 px) -->
+				<div class="status-row" style="margin-top: -4px">
+					<span class="status-time" id="newLoginLastCheck">—</span>
+					<span class="status-badge s-err">Logowanie odrzucone</span>
+				</div>
+				<div id="newLoginSelector" style="display: none; gap: 6px; margin-bottom: 12px; text-align: left"></div>
 				<div class="pin-title" id="newLoginTitle">⚠️ Token unieważniony</div>
 				<div class="pin-hint" id="newLoginCompany" style="font-weight: 600; color: #013f71"></div>
 				<div class="pin-hint" id="newLoginReason" hidden></div>

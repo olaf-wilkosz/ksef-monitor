@@ -209,6 +209,7 @@ function renderNewLoginView() {
 	reasonEl.textContent = reason ? `Powód podany przez KSeF: ${reason}` : '';
 
 	document.getElementById('newLoginTitle').textContent = certificate ? '⚠️ KSeF odrzucił certyfikat' : '⚠️ Token unieważniony';
+	document.getElementById('newLoginLastCheck').textContent = lastCheckText(account?.pollState ?? {});
 	// With several companies the switcher shows which one this is; the line names it otherwise
 	renderNipSelector('newLoginSelector');
 	document.getElementById('newLoginCompany').textContent =
@@ -289,16 +290,7 @@ function renderMainView() {
 	document.getElementById('counterSub').textContent = plural(count, 'nieprzejrzana', 'nieprzejrzane', 'nieprzejrzanych');
 
 	// Czas ostatniego sprawdzenia
-	const qt = ps.lastSuccessTime;
-	document.getElementById('lastCheck').textContent = qt
-		? 'Sprawdzono ' +
-			new Date(qt).toLocaleString('pl-PL', {
-				day: '2-digit',
-				month: '2-digit',
-				hour: '2-digit',
-				minute: '2-digit',
-			})
-		: 'Nigdy nie sprawdzono';
+	document.getElementById('lastCheck').textContent = lastCheckText(ps);
 
 	renderStatusBadge();
 
@@ -318,6 +310,15 @@ function renderMainView() {
 	}
 
 	renderInvoiceList(pending, archive);
+}
+
+/** When invoices were last fetched; still true after KSeF refuses a later login. */
+function lastCheckText(ps) {
+	const qt = ps.lastSuccessTime;
+	return qt
+		? 'Sprawdzono ' +
+				new Date(qt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+		: 'Nigdy nie sprawdzono';
 }
 
 // ─── NipSelector ─────────────────────────────────────────────────────────────
@@ -349,7 +350,7 @@ function renderNipSelector(containerId = 'nipSelector') {
 			const refused = Boolean(account.pollState?.needsNewToken);
 			if (refused || account.pendingCount > 0) {
 				const badgeSpan = document.createElement('span');
-				badgeSpan.className = 'nip-badge';
+				badgeSpan.className = refused ? 'nip-badge refused' : 'nip-badge';
 				badgeSpan.textContent = refused ? '!' : account.pendingCount;
 				btn.appendChild(badgeSpan);
 			}
