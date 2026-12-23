@@ -11,7 +11,7 @@
 
 import { decryptToken, encryptToken } from './crypto-utils.js';
 import { KSeFClient, KSeFError, authenticate, isLoginRefusal, observeApiContact } from './ksef-api.js';
-import { certificateRejectionAdvice, tokenRejectionAdvice } from './ksef-token.js';
+import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice } from './ksef-token.js';
 import {
 	migrateToMultiNip,
 	getConfig,
@@ -324,6 +324,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					const nip = msgNip ?? activeNip;
 					if (!newKsefToken || !tokenPin || !nip) {
 						sendResponse({ ok: false, error: 'Brak tokenu, PIN-u lub NIP-a.' });
+						break;
+					}
+					if (!(await getAccount(nip))) {
+						sendResponse({ ok: false, error: `NIP ${nip} nie jest dodany do rozszerzenia.` });
+						break;
+					}
+					// A token names its company: one for another NIP would log in there and fix nothing here
+					const tokenNip = loginMethod === 'token' ? parseKsefToken(newKsefToken)?.nip : null;
+					if (tokenNip && tokenNip !== nip) {
+						sendResponse({ ok: false, code: 'OTHER_NIP', error: `Ten token jest dla NIP-u ${tokenNip}, a nie ${nip}.` });
 						break;
 					}
 					// One PIN covers every NIP, so the stored secrets, the refused one included, open with it.

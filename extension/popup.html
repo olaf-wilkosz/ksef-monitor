@@ -1199,6 +1199,7 @@
 		<div class="view" id="viewNewToken">
 			<div class="pin-wrap">
 				<div class="pin-title" id="newLoginTitle">⚠️ Token unieważniony</div>
+				<div class="pin-hint" id="newLoginCompany" style="font-weight: 600; color: #013f71"></div>
 				<div class="pin-hint" id="newLoginReason" hidden></div>
 				<div class="pin-hint" id="newLoginHint">
 					Token KSeF wygasł lub został unieważniony w portalu. Wygeneruj nowy token i wklej go poniżej.<br /><br />Potwierdź
@@ -1287,6 +1288,11 @@
 				<button class="btn btn-secondary" id="btnRenewLogin" style="width: 100%; margin-top: 10px">
 					Albo wybierz inny sposób logowania
 				</button>
+				<!-- Other companies keep polling; their invoices stay one click away -->
+				<div id="newLoginOthers" hidden style="margin-top: 16px">
+					<div class="pin-hint" style="margin-bottom: 6px">Pozostałe firmy działają normalnie:</div>
+					<div id="newLoginOthersList" style="display: flex; flex-direction: column; gap: 6px"></div>
+				</div>
 			</div>
 		</div>
 

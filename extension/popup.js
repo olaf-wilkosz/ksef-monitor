@@ -209,6 +209,22 @@ function renderNewLoginView() {
 	reasonEl.textContent = reason ? `Powód podany przez KSeF: ${reason}` : '';
 
 	document.getElementById('newLoginTitle').textContent = certificate ? '⚠️ KSeF odrzucił certyfikat' : '⚠️ Token unieważniony';
+	document.getElementById('newLoginCompany').textContent = account?.companyName
+		? `${account.companyName} · NIP ${activeNip}`
+		: `NIP ${activeNip}`;
+	const others = accounts.filter((a) => a.nip !== activeNip);
+	document.getElementById('newLoginOthers').hidden = others.length === 0;
+	document.getElementById('newLoginOthersList').replaceChildren(
+		...others.map((other) => {
+			const btn = document.createElement('button');
+			btn.className = 'nip-btn';
+			btn.textContent = other.companyName || `NIP ${other.nip}`;
+			btn.title = other.nip;
+			btn.addEventListener('click', () => switchNip(other.nip));
+			return btn;
+		})
+	);
+	checkNewTokenNip();
 	document.getElementById('newTokenForm').hidden = certificate;
 	const hint = document.getElementById('newLoginHint');
 	if (certificate) {
@@ -342,13 +358,17 @@ function renderNipSelector() {
 			labelSpan.className = 'nip-btn-label';
 			labelSpan.textContent = name;
 			btn.appendChild(labelSpan);
-			if (account.pendingCount > 0) {
+			const refused = Boolean(account.pollState?.needsNewToken);
+			if (refused || account.pendingCount > 0) {
 				const badgeSpan = document.createElement('span');
 				badgeSpan.className = 'nip-badge';
-				badgeSpan.textContent = account.pendingCount;
+				badgeSpan.textContent = refused ? '!' : account.pendingCount;
 				btn.appendChild(badgeSpan);
 			}
-			btn.setAttribute('aria-label', `${name}, ${newCountText(account.pendingCount)}`);
+			btn.setAttribute(
+				'aria-label',
+				`${name}, ${refused ? 'KSeF odrzucił logowanie' : newCountText(account.pendingCount)}`
+			);
 			btn.setAttribute('title', account.nip);
 			btn.addEventListener('click', () => switchNip(account.nip));
 			container.appendChild(btn);
@@ -364,7 +384,11 @@ function renderNipSelector() {
 			const label = account.companyName
 				? `${trunc(account.companyName, 20)} (${account.nip})`
 				: `NIP ${account.nip}`;
-			opt.textContent = account.pendingCount > 0 ? `${label} · ${newCountText(account.pendingCount)}` : label;
+			opt.textContent = account.pollState?.needsNewToken
+				? `${label} · ⚠️ odrzucone logowanie`
+				: account.pendingCount > 0
+					? `${label} · ${newCountText(account.pendingCount)}`
+					: label;
 			if (account.nip === activeNip) opt.selected = true;
 			select.appendChild(opt);
 		});
@@ -378,7 +402,8 @@ async function switchNip(nip) {
 	await chrome.runtime.sendMessage({ type: 'SET_ACTIVE_NIP', nip });
 	renderedPendingCount = RENDER_PAGE;
 	renderedArchiveCount = RENDER_PAGE;
-	renderMainView();
+	// A company whose login KSeF refused opens on its own view, not on a stale list
+	determineAndShowView();
 }
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
@@ -857,17 +882,7 @@ function bindEvents() {
 	});
 
 	// Live NIP extraction from new token input
-	document.getElementById('newTokenInput').addEventListener('input', () => {
-		const val = document.getElementById('newTokenInput').value.trim();
-		const nipInfo = document.getElementById('newTokenNipConfirm');
-		const match = val.match(/\|nip-(\d{10})\|/);
-		if (match) {
-			nipInfo.textContent = `✓ Wykryto NIP: ${match[1]}`;
-			nipInfo.style.display = 'block';
-		} else {
-			nipInfo.style.display = 'none';
-		}
-	});
+	document.getElementById('newTokenInput').addEventListener('input', checkNewTokenNip);
 
 	// OTP boxes dla viewPin i viewNewToken
 	initPopupOtp(['pinBox0', 'pinBox1', 'pinBox2', 'pinBox3'], 'pinToggle', handlePinConfirm);
@@ -1113,23 +1128,47 @@ function extractNipFromToken(token) {
 	return match ? match[1] : null;
 }
 
+/** The new token must be for the company being fixed; another NIP is refused at once. */
+function checkNewTokenNip() {
+	const nip = extractNipFromToken(document.getElementById('newTokenInput').value.trim());
+	const nipInfo = document.getElementById('newTokenNipConfirm');
+	const other = Boolean(nip) && nip !== activeNip;
+	nipInfo.style.display = nip ? 'block' : 'none';
+	nipInfo.textContent = other
+		? `Ten token jest dla NIP-u ${nip}, a naprawiasz logowanie NIP-u ${activeNip}. Wklej token tej firmy.`
+		: `✓ NIP zgodny: ${nip}`;
+	nipInfo.style.color = other ? '#c62828' : '#013f71';
+	nipInfo.style.background = other ? '#fdecea' : '#edf2f7';
+	nipInfo.style.borderColor = other ? '#f5c2c0' : '#d0e4f0';
+	document.getElementById('btnNewTokenConfirm').disabled = other;
+}
+
 async function handleNewTokenConfirm() {
 	const token = document.getElementById('newTokenInput').value.trim();
 	const pin = getOtpValue(['newTokenPinBox0', 'newTokenPinBox1', 'newTokenPinBox2', 'newTokenPinBox3']);
 	const errEl = document.getElementById('newTokenError');
 	const btn = document.getElementById('btnNewTokenConfirm');
-	errEl.textContent = '';
+	// .pin-error stays transparent without .visible, which hid every error of this view
+	const setError = (text) => {
+		errEl.textContent = text;
+		errEl.classList.toggle('visible', Boolean(text));
+	};
+	setError('');
 
 	if (!token || token.length < 20) {
-		errEl.textContent = 'Token jest za krótki – wklej pełny token z portalu KSeF.';
+		setError('Token jest za krótki – wklej pełny token z portalu KSeF.');
 		return;
 	}
 	if (pin.length < 4) {
-		errEl.textContent = 'Wprowadź 4-cyfrowy PIN.';
+		setError('Wprowadź 4-cyfrowy PIN.');
 		return;
 	}
 
 	const nipFromToken = extractNipFromToken(token);
+	if (nipFromToken && nipFromToken !== activeNip) {
+		setError(`Ten token jest dla NIP-u ${nipFromToken}. Wklej token firmy o NIP-ie ${activeNip}.`);
+		return;
+	}
 	btn.disabled = true;
 	btn.innerHTML = `<div class="spinner"></div> Zapisuję...`;
 
@@ -1138,7 +1177,7 @@ async function handleNewTokenConfirm() {
 			type: 'UPDATE_TOKEN',
 			token,
 			pin,
-			nip: nipFromToken ?? activeNip,
+			nip: activeNip,
 		});
 		if (response.ok) {
 			document.getElementById('newTokenInput').value = '';
@@ -1156,13 +1195,13 @@ async function handleNewTokenConfirm() {
 				renderMainView();
 				determineAndShowView();
 			} else {
-				errEl.textContent = `Token zapisany, ale połączenie nieudane: ${pollResp.error}`;
+				setError(`Token zapisany, ale połączenie nieudane: ${pollResp.error}`);
 			}
 		} else {
-			errEl.textContent = response.error ?? 'Nie udało się zapisać tokenu.';
+			setError(response.error ?? 'Nie udało się zapisać tokenu.');
 		}
 	} catch (err) {
-		errEl.textContent = 'Błąd: ' + err.message;
+		setError('Błąd: ' + err.message);
 	} finally {
 		btn.disabled = false;
 		btn.textContent = 'Zapisz nowy token';
