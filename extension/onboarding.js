@@ -4,17 +4,22 @@
  *
  * Tryby:
  *   ?mode=add  – dodawanie kolejnego NIP-a (weryfikacja istniejącego PIN-u)
+ *   ?mode=renew&nip=… – a new token or certificate for a company whose login KSeF refused
  *   (brak)     – pierwsze uruchomienie (ustawienie nowego PIN-u)
  */
 
 import { encryptToken } from './crypto-utils.js';
 import { fetchCompanyName } from './company-lookup.js';
 import { packCertificateLogin } from './ksef-api.js';
-import { getNipList } from './storage.js';
+import { getAccount, getNipList } from './storage.js';
 import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice } from './ksef-token.js';
 import { keyMatchesCertificate, readCertificate, readPrivateKey } from './xades.js';
 
-const isAddMode = new URLSearchParams(window.location.search).get('mode') === 'add';
+const params = new URLSearchParams(window.location.search);
+/** Renew mode replaces the login of one company already in the extension */
+const renewNip = params.get('mode') === 'renew' ? params.get('nip') : null;
+/** Both modes confirm the PIN set with the first company instead of setting one */
+const isAddMode = params.get('mode') === 'add' || Boolean(renewNip);
 
 const pendingConfig = {
 	/** @type {'token' | 'certificate' | null} */
@@ -62,6 +67,11 @@ document.addEventListener('DOMContentLoaded', () => {
 	// Tryb add: dostosuj nagłówki i etykiety PIN
 	if (isAddMode) {
 		applyAddModeUI();
+	}
+	if (renewNip) {
+		certificateNip = renewNip;
+		// The interval is the extension's own setting, not this company's
+		document.getElementById('btnAdvanced').closest('.collapsible').hidden = true;
 	}
 
 	// No focus on start: a focused option would look already chosen
@@ -178,9 +188,12 @@ document.addEventListener('DOMContentLoaded', () => {
 function applyAddModeUI() {
 	// Nagłówek kroku 1
 	const title1 = document.getElementById('step1title');
-	if (title1) title1.textContent = '🔑 Dodaj kolejną firmę';
+	if (title1) title1.textContent = renewNip ? '🔑 Nowe logowanie do KSeF' : '🔑 Dodaj kolejną firmę';
 	const sub1 = document.getElementById('step1subtitle');
-	if (sub1) sub1.textContent = 'Wybierz, czym rozszerzenie ma się logować do KSeF dla tej firmy.';
+	if (sub1)
+		sub1.textContent = renewNip
+			? `KSeF odrzucił poprzednie logowanie dla NIP-u ${renewNip}. Wybierz token albo certyfikat.`
+			: 'Wybierz, czym rozszerzenie ma się logować do KSeF dla tej firmy.';
 
 	// Etykieta PIN – zamiast "Ustaw PIN" pokazujemy "Potwierdź PIN"
 	// (etykieta aktualizowana dynamicznie w onTokenTestSuccess)
@@ -211,7 +224,9 @@ function selectMethod(method) {
 	subtitle.textContent =
 		{
 			token: 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
-			certificate: 'Wskaż pliki z portalu KSeF, hasło do klucza (nie zapisujemy go) i NIP.',
+			certificate: renewNip
+				? 'Wskaż nowe pliki z portalu KSeF i hasło do klucza (nie zapisujemy go).'
+				: 'Wskaż pliki z portalu KSeF, hasło do klucza (nie zapisujemy go) i NIP.',
 		}[method] ?? subtitle.dataset.choice;
 	updateNip();
 	const focus = { token: 'inputToken', certificate: 'inputCertFile' }[method] ?? 'btnMethodToken';
@@ -224,17 +239,22 @@ function updateNip() {
 	if (pendingConfig.method === 'token') nip = readState.token?.nip ?? null;
 	if (pendingConfig.method === 'certificate') {
 		const typed = document.getElementById('inputNip').value.replace(/[\s-]/g, '');
-		nip = isValidNip(typed) ? typed : null;
+		nip = renewNip ?? (isValidNip(typed) ? typed : null);
 	}
 	if (nip !== pendingConfig.nip) {
 		pendingConfig.nip = nip;
 		pendingConfig.companyName = null;
 		document.getElementById('companyBadge').value = '';
-		if (nip) lookupCompanyName(nip);
+		// Renewing keeps the name the user gave this company, so it is shown instead of the White List one
+		if (nip && nip === renewNip) renewCompanyName.then((name) => (name ? setCompanyBadge(name) : lookupCompanyName(nip)));
+		else if (nip) lookupCompanyName(nip);
 	}
 	renderSummary();
 	updateNextButton();
 }
+
+/** The saved name of the company whose login is renewed */
+const renewCompanyName = renewNip ? getAccount(renewNip).then((account) => account?.companyName ?? null) : Promise.resolve(null);
 
 /** Companies already in the extension, so a second one is refused in step 1, not after the PIN */
 let knownNips = [];
@@ -255,23 +275,27 @@ function renderSummary() {
 	certInfo.classList.toggle('warn', expired);
 
 	const nipInput = document.getElementById('inputNip');
-	const typing = method === 'certificate';
+	// In renew mode the company is fixed: its NIP is shown, not typed
+	const typing = method === 'certificate' && !renewNip;
 	nipInput.readOnly = !typing;
 	nipInput.placeholder = typing ? '10 cyfr' : '—';
-	if (!typing) nipInput.value = t?.nip ?? '';
-	nipInput.classList.toggle('from-token', Boolean(t));
+	if (!typing) nipInput.value = method === 'certificate' ? renewNip : (t?.nip ?? '');
+	nipInput.classList.toggle('from-token', Boolean(t) || (method === 'certificate' && Boolean(renewNip)));
 	nipInput.classList.toggle('valid', typing && Boolean(pendingConfig.nip));
 
 	const note = document.getElementById('nipNote');
 	const typed = nipInput.value.replace(/[\s-]/g, '');
 	let text = typing ? 'Certyfikat nie zawiera NIP-u – wpisz NIP firmy, której faktury chcesz śledzić.' : 'NIP odczytamy z tokenu.';
 	if (t) text = 'NIP odczytany z tokenu.';
+	if (renewNip && method === 'certificate') text = 'Odnawiasz logowanie dla tej firmy.';
 	if (typing && typed.length >= 10 && !pendingConfig.nip) text = 'To nie jest poprawny NIP – sprawdź cyfry.';
-	if (isKnownNip()) text = 'Ta firma jest już dodana do rozszerzenia.';
+	const problem = nipProblem();
+	if (problem) text = problem;
 	note.textContent = text;
-	note.classList.toggle('warn', isKnownNip() || (typing && typed.length >= 10 && !pendingConfig.nip));
+	note.classList.toggle('warn', Boolean(problem) || (typing && typed.length >= 10 && !pendingConfig.nip));
 
-	document.getElementById('companyEditHint').hidden = !pendingConfig.nip;
+	// Renewing keeps the company's saved name, so it is not edited here
+	document.getElementById('companyEditHint').hidden = !pendingConfig.nip || Boolean(renewNip);
 	if (!pendingConfig.nip) {
 		const badge = document.getElementById('companyBadge');
 		badge.readOnly = true;
@@ -279,7 +303,13 @@ function renderSummary() {
 	}
 }
 
-const isKnownNip = () => Boolean(pendingConfig.nip) && knownNips.includes(pendingConfig.nip);
+/** Why the NIP cannot be used: a company already added, or in renew mode another company than the refused one. */
+function nipProblem() {
+	const nip = pendingConfig.nip;
+	if (!nip) return null;
+	if (renewNip) return nip === renewNip ? null : `To NIP innej firmy – odnawiasz logowanie dla NIP-u ${renewNip}.`;
+	return knownNips.includes(nip) ? 'Ta firma jest już dodana do rozszerzenia.' : null;
+}
 
 function onTokenInput() {
 	const token = document.getElementById('inputToken').value.trim();
@@ -314,7 +344,7 @@ let certificateNip = '';
 /** "Dalej": a token with a NIP, or both files, the password and a valid NIP. */
 function updateNextButton() {
 	const btn = document.getElementById('btn1Next');
-	if (isKnownNip()) btn.disabled = true;
+	if (nipProblem()) btn.disabled = true;
 	else if (pendingConfig.method === 'token') btn.disabled = !readState.token;
 	else if (pendingConfig.method === 'certificate')
 		btn.disabled = !(
@@ -726,9 +756,15 @@ async function confirmPin() {
 	btn.innerHTML = '<div class="spinner spinner-white"></div> Szyfrowanie...';
 
 	try {
-		const encrypted = await encryptToken(pendingConfig.secret, pendingConfig.pin);
+		const secret = pendingConfig.secret;
+		const encrypted = await encryptToken(secret, pendingConfig.pin);
 		pendingConfig.secret = ''; // wymaż plain text z pamięci
 		document.getElementById('inputKeyPassword').value = '';
+
+		if (renewNip) {
+			await finishRenew(secret);
+			return;
+		}
 
 		// Wyślij ADD_ACCOUNT do background – dodaje konto i ustawia alarm
 		const addResponse = await chrome.runtime.sendMessage({
@@ -756,6 +792,33 @@ async function confirmPin() {
 }
 
 // ── Krok 3: Pobieranie faktur ─────────────────────────────────────────────────
+
+/** Renew mode: the background checks the PIN, logs in with the new secret, saves it and polls. */
+async function finishRenew(secret) {
+	const errEl = document.getElementById('pinError');
+	const response = await chrome.runtime.sendMessage({
+		type: 'UPDATE_TOKEN',
+		token: secret,
+		pin: pendingConfig.pin,
+		nip: renewNip,
+		loginMethod: pendingConfig.method,
+		certificateValidTo: pendingConfig.certificateValidTo,
+	});
+	pendingConfig.pin = '';
+	if (!response?.ok) {
+		errEl.textContent = response?.code === 'INVALID_PIN' ? 'Nieprawidłowy PIN.' : (response?.error ?? 'Nie udało się zapisać logowania.');
+		return;
+	}
+	goToStep(3);
+	document.getElementById('step3title').textContent = '✅ Logowanie odnowione';
+	document.getElementById('step3subtitle').textContent = 'Rozszerzenie znowu sprawdza faktury tej firmy.';
+	setPanel('fetchPanel', 'loading', 'Sprawdzam faktury...', '');
+	await chrome.runtime.sendMessage({ type: 'CLEAR_BACKOFF', nip: renewNip }).catch(() => {});
+	const poll = await chrome.runtime.sendMessage({ type: 'POLL_NOW', nip: renewNip }).catch(() => null);
+	if (poll?.ok) setPanel('fetchPanel', 'success', 'Gotowe', 'Nowe faktury pojawią się na ikonie w pasku przeglądarki.');
+	else setPanel('fetchPanel', 'error', 'Logowanie zapisane, ale sprawdzenie się nie udało', poll?.error ?? 'Spróbuj „Odśwież” w popupie.');
+	document.getElementById('btnClose').style.display = 'inline-flex';
+}
 
 async function runFetchInvoices() {
 	setPanel('fetchPanel', 'loading', 'Pobieram faktury...', 'Archiwum z bieżącego miesiąca');

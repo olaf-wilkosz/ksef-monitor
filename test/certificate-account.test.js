@@ -100,9 +100,38 @@ test('a certificate KSeF refuses stops polling until a new one is given, with th
 	assert.match(ps.lastError.message, /Certyfikat odwołany/);
 	assert.equal(chrome.badge.text, '!');
 	assert.equal((await storage.getErrorLog()).at(-1).code, 'AUTH_FAILED_460');
+	assert.match(ps.lastError.advice, /Wygeneruj nowy/, 'the popup shows the advice for a refused certificate');
+	const summary = await send({ type: 'GET_ACCOUNTS_SUMMARY' });
+	assert.equal(summary.accounts[0].loginMethod, 'certificate');
 
 	const before = certificateLogins();
 	await poll();
 	assert.equal(certificateLogins(), before, 'no more login attempts with a refused certificate');
 	server.certificateRefusal = null;
+});
+
+test('a new certificate from the wizard in renew mode replaces the refused one and polling resumes', async () => {
+	const wrongPin = await send({ type: 'UPDATE_TOKEN', token: secret, pin: '0000', nip: NIP, loginMethod: 'certificate' });
+	assert.equal(wrongPin.code, 'INVALID_PIN', 'a single company still checks the PIN against its refused secret');
+
+	server.certificateRefusal = CERTIFICATE_REFUSALS.noPermissions;
+	const refused = await send({ type: 'UPDATE_TOKEN', token: secret, pin: PIN, nip: NIP, loginMethod: 'certificate' });
+	assert.equal(refused.ok, false);
+	assert.equal(refused.status, 415);
+	assert.match(refused.error, /KSeF odrzucił ten certyfikat: Brak przypisanych uprawnień\. Właściciel certyfikatu/);
+	server.certificateRefusal = null;
+
+	const validTo = certificate.notAfter.getTime();
+	const renewed = await send({ type: 'UPDATE_TOKEN', token: secret, pin: PIN, nip: NIP, loginMethod: 'certificate', certificateValidTo: validTo });
+	assert.deepEqual(renewed, { ok: true });
+	const account = await storage.getAccount(NIP);
+	assert.equal(account.loginMethod, 'certificate');
+	assert.equal(account.certificateValidTo, validTo);
+	assert.equal(account.pollState.needsNewToken, false);
+
+	const before = certificateLogins();
+	await poll();
+	assert.equal((await pollState()).needsNewToken, false);
+	assert.ok(certificateLogins() <= before + 1);
+	assert.notEqual(chrome.badge.text, '!');
 });

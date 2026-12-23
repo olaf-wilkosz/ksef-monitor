@@ -1198,11 +1198,13 @@
 		<!-- VIEW: nowy token -->
 		<div class="view" id="viewNewToken">
 			<div class="pin-wrap">
-				<div class="pin-title">⚠️ Token unieważniony</div>
-				<div class="pin-hint">
+				<div class="pin-title" id="newLoginTitle">⚠️ Token unieważniony</div>
+				<div class="pin-hint" id="newLoginReason" hidden></div>
+				<div class="pin-hint" id="newLoginHint">
 					Token KSeF wygasł lub został unieważniony w portalu. Wygeneruj nowy token i wklej go poniżej.<br /><br />Potwierdź
 					PIN, aby zaszyfrować nowy token.
 				</div>
+				<div id="newTokenForm">
 				<textarea
 					class="pin-input"
 					id="newTokenInput"
@@ -1280,6 +1282,11 @@
 				<div class="btn-row" style="margin-top: 12px">
 					<button class="btn btn-primary" id="btnNewTokenConfirm">Zapisz nowy token</button>
 				</div>
+				</div>
+				<!-- Certificate files are picked in the wizard window: a file dialog closes the popup in Firefox -->
+				<button class="btn btn-secondary" id="btnRenewLogin" style="width: 100%; margin-top: 10px">
+					Albo wybierz inny sposób logowania
+				</button>
 			</div>
 		</div>
 

@@ -16,7 +16,7 @@ Stan na wersję 1.2.1.
 | `extension/company-lookup.js` | Nazwa firmy z Białej Listy (`wykazpodatnikowvat.mf.gov.pl`), tylko w kreatorze; bez uprawnienia do hosta, bo API pozwala na CORS |
 | `extension/notifications.js` | Powiadomienia systemowe działające w Chrome i Firefoksie; nigdy nie rzucają wyjątku |
 | `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
-| `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP |
+| `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP, a `?mode=renew&nip=…` podmienia odrzucony token lub certyfikat jednej firmy (także na drugą metodę) |
 | `scripts/build.mjs` | Buduje `dist/chrome` (manifest bez sekcji `gecko`) i `dist/firefox` (`background.js` połączony przez esbuild w jeden skrypt, bo Firefox nie uruchamia service workera z modułami ES) oraz oba ZIP-y |
 
 ## KSeF API 2.0
@@ -118,7 +118,7 @@ Wpisanie PIN-u (komunikat `UNLOCK`) odszyfrowuje tokeny wszystkich NIP-ów i trz
 
 Certyfikat KSeF przechodzi tę samą drogę co token. Kreator odszyfrowuje klucz hasłem z portalu i pakuje certyfikat z kluczem w jeden ciąg (`packCertificateLogin` w `ksef-api.js`), który dalej jest traktowany jak token: szyfrowany PIN-em, trzymany w `storage.session` po wpisaniu PIN-u i użyty przez `authenticate()` do logowania podpisem XAdES. Hasło do klucza nie jest zapisywane.
 
-HTTP 450 (token unieważniony), a przy certyfikacie 415 (brak uprawnień w tej firmie) i 460 (błąd certyfikatu, np. odwołany) czyszczą stan logowania i ustawia `needsNewToken` (widok podania nowego tokenu, plakietka „!”, ważniejsza niż „PIN”). Nowy token musi otwierać się tym samym PIN-em co pozostałe NIP-y. 429 ustawia backoff według `Retry-After`.
+HTTP 450 (token unieważniony), a przy certyfikacie 415 (brak uprawnień w tej firmie) i 460 (błąd certyfikatu, np. odwołany) czyszczą stan logowania i ustawia `needsNewToken` (plakietka „!”, ważniejsza niż „PIN”). Popup pokazuje powód z KSeF; przy tokenie można wkleić nowy od razu, a przy certyfikacie `lastError.advice` podaje, co zrobić, i przycisk otwiera kreator w trybie `renew`, bo okno wyboru pliku zamyka popup w Firefoksie. Kreator zapisuje nowy sekret przez `UPDATE_TOKEN` razem z `loginMethod`. Nowy token musi otwierać się tym samym PIN-em co pozostałe NIP-y. 429 ustawia backoff według `Retry-After`.
 
 Brak sieci, 5xx i brak odpowiedzi przez 30 s to błędy przejściowe: kolejna próba po 1, 5 i 15 minutach, potem co godzinę (alarm `ksef-retry-{nip}`). Do dziennika trafia jeden wpis, przy trzecim błędzie z rzędu. Pozostałe błędy wydłużają przerwę od 1 do 24 godzin.
 
