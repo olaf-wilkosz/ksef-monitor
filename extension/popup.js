@@ -201,13 +201,14 @@ function renderNewLoginView() {
 	const hint = document.getElementById('newLoginHint');
 	if (certificate) {
 		hint.textContent =
-			(lastError?.advice ?? 'Sprawdź certyfikat w portalu KSeF.') + ' Potem wskaż nowe pliki albo przejdź na token.';
+			(lastError?.advice ?? 'Sprawdź certyfikat w portalu KSeF.') + ' Potem podaj nowy certyfikat albo token.';
 	} else {
 		hint.innerHTML =
 			'Token KSeF wygasł lub został unieważniony w portalu. Wygeneruj nowy token i wklej go poniżej.<br /><br />Potwierdź PIN, aby zaszyfrować nowy token.';
 	}
 	const renew = document.getElementById('btnRenewLogin');
-	renew.textContent = certificate ? 'Wskaż nowy certyfikat albo token' : 'Albo zaloguj się certyfikatem';
+	// The wizard offers both methods, so the button names neither
+	renew.textContent = certificate ? 'Wybierz sposób logowania' : 'Albo wybierz inny sposób logowania';
 	renew.className = certificate ? 'btn btn-primary' : 'btn btn-secondary';
 }
 
