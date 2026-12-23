@@ -13,7 +13,7 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 ### Poprawione
 
 - Popup po odrzuceniu tokenu: token innej firmy jest od razu odrzucany z wyjaśnieniem, a komunikaty o błędach (np. zły PIN) są wreszcie widoczne. Wcześniej token innej firmy przechodził bez słowa i niczego nie naprawiał.
-- Przy kilku firmach widok odrzuconego logowania mówi, której firmy dotyczy, i pozwala przejść do pozostałych, które działają normalnie. Na przełączniku firm odrzucona ma znak „!”.
+- Przy kilku firmach widok odrzuconego logowania mówi, której firmy dotyczy, i ma ten sam przełącznik firm co lista faktur, więc łatwo przejść do pozostałych, które działają normalnie. Odrzucona firma ma na nim znak „!”.
 - Firefox, Zen: przy wpisywaniu PIN-u w kreatorze przeglądarka nie podsuwa już wygenerowanego hasła.
 
 ## [1.2.1] - 2026-12-17

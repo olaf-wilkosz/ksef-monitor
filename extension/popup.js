@@ -209,21 +209,10 @@ function renderNewLoginView() {
 	reasonEl.textContent = reason ? `Powód podany przez KSeF: ${reason}` : '';
 
 	document.getElementById('newLoginTitle').textContent = certificate ? '⚠️ KSeF odrzucił certyfikat' : '⚠️ Token unieważniony';
-	document.getElementById('newLoginCompany').textContent = account?.companyName
-		? `${account.companyName} · NIP ${activeNip}`
-		: `NIP ${activeNip}`;
-	const others = accounts.filter((a) => a.nip !== activeNip);
-	document.getElementById('newLoginOthers').hidden = others.length === 0;
-	document.getElementById('newLoginOthersList').replaceChildren(
-		...others.map((other) => {
-			const btn = document.createElement('button');
-			btn.className = 'nip-btn';
-			btn.textContent = other.companyName || `NIP ${other.nip}`;
-			btn.title = other.nip;
-			btn.addEventListener('click', () => switchNip(other.nip));
-			return btn;
-		})
-	);
+	// With several companies the switcher shows which one this is; the line names it otherwise
+	renderNipSelector('newLoginSelector');
+	document.getElementById('newLoginCompany').textContent =
+		accounts.length > 1 ? `NIP ${activeNip}` : account?.companyName ? `${account.companyName} · NIP ${activeNip}` : `NIP ${activeNip}`;
 	checkNewTokenNip();
 	document.getElementById('newTokenForm').hidden = certificate;
 	const hint = document.getElementById('newLoginHint');
@@ -333,8 +322,8 @@ function renderMainView() {
 
 // ─── NipSelector ─────────────────────────────────────────────────────────────
 
-function renderNipSelector() {
-	const container = document.getElementById('nipSelector');
+function renderNipSelector(containerId = 'nipSelector') {
+	const container = document.getElementById(containerId);
 	if (!container) return;
 
 	// Ukryj selector jeśli tylko jeden NIP
