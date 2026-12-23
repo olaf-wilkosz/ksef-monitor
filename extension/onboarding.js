@@ -11,7 +11,7 @@
 import { encryptToken } from './crypto-utils.js';
 import { fetchCompanyName } from './company-lookup.js';
 import { packCertificateLogin } from './ksef-api.js';
-import { getNipList } from './storage.js';
+import { getAccount, getNipList } from './storage.js';
 import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice } from './ksef-token.js';
 import { keyMatchesCertificate, readCertificate, readPrivateKey } from './xades.js';
 
@@ -245,11 +245,16 @@ function updateNip() {
 		pendingConfig.nip = nip;
 		pendingConfig.companyName = null;
 		document.getElementById('companyBadge').value = '';
-		if (nip) lookupCompanyName(nip);
+		// Renewing keeps the name the user gave this company, so it is shown instead of the White List one
+		if (nip && nip === renewNip) renewCompanyName.then((name) => (name ? setCompanyBadge(name) : lookupCompanyName(nip)));
+		else if (nip) lookupCompanyName(nip);
 	}
 	renderSummary();
 	updateNextButton();
 }
+
+/** The saved name of the company whose login is renewed */
+const renewCompanyName = renewNip ? getAccount(renewNip).then((account) => account?.companyName ?? null) : Promise.resolve(null);
 
 /** Companies already in the extension, so a second one is refused in step 1, not after the PIN */
 let knownNips = [];
