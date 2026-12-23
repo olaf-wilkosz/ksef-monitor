@@ -186,6 +186,21 @@ test('a refused new token says why, in the wizard and in the popup', async () =>
 	assert.match(updated.error, /^KSeF odrzucił ten token: Token poza okresem ważności\. Termin tokenu/);
 });
 
+test('a new token for another company is refused before any login and changes nothing', async () => {
+	server.tokenRefusal = null;
+	const before = await storage.getAccount(NIP);
+	const logins = server.calls.length;
+	const otherToken = TOKEN.replace('nip-1234567890', 'nip-5265877635');
+	const other = await send({ type: 'UPDATE_TOKEN', token: otherToken, pin: PIN, nip: NIP });
+	assert.equal(other.code, 'OTHER_NIP');
+	assert.match(other.error, /NIP-u 5265877635, a nie 1234567890/);
+	const unknown = await send({ type: 'UPDATE_TOKEN', token: otherToken, pin: PIN, nip: '5265877635' });
+	assert.equal(unknown.ok, false);
+	assert.equal(server.calls.length, logins, 'KSeF is not contacted');
+	assert.deepEqual(await storage.getAccount(NIP), before);
+	assert.equal(await storage.getAccount('5265877635'), null);
+});
+
 test('a click on a notification opens the popup at its company, or a window where the popup cannot open', async () => {
 	const other = '7777777777';
 	await storage.addAccount(other, { encryptedToken: null, companyName: 'Druga', intervalMs: HOUR });

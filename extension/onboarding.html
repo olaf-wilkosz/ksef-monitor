@@ -25,7 +25,8 @@
 				min-height: 100vh;
 				display: flex;
 				justify-content: center;
-				align-items: center;
+				/* Top, not centre: a card that grows then moves only downwards */
+				align-items: flex-start;
 				padding: 24px 16px;
 			}
 
@@ -286,8 +287,16 @@
 				margin-top: 6px;
 				line-height: 1.4;
 			}
-			.read-info:empty {
-				display: none;
+			/* A reserved line under a field, so text appearing there moves nothing */
+			.slot {
+				min-height: 16px;
+				margin-top: 6px;
+				line-height: 16px;
+			}
+			.slot .read-info,
+			.slot .form-error {
+				margin: 0;
+				min-height: 0;
 			}
 			.read-info.warn,
 			.form-hint.warn {
@@ -665,8 +674,11 @@
 								autocomplete="off"
 								spellcheck="false"
 							/>
-							<div class="read-info" id="tokenInfo"></div>
-							<div class="form-error" id="tokenError" role="alert" aria-live="polite"></div>
+							<!-- One reserved line: the token's dates once it is read, or why it cannot be -->
+							<div class="slot">
+								<div class="read-info" id="tokenInfo"></div>
+								<div class="form-error" id="tokenError" role="alert" aria-live="polite"></div>
+							</div>
 							<div class="collapsible" id="howToCollapsible">
 								<button
 									class="collapsible-trigger"
@@ -728,7 +740,7 @@
 									<span id="keyFileLabel">🔐 Klucz (.key)</span>
 								</label>
 							</div>
-							<div class="read-info" id="certInfo" aria-live="polite"></div>
+							<div class="slot"><div class="read-info" id="certInfo" aria-live="polite"></div></div>
 							<label class="form-label" for="inputKeyPassword" style="margin-top: 10px">
 								Hasło do klucza <span class="label-note">– nie zapisujemy go</span>
 							</label>

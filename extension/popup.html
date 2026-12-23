@@ -839,6 +839,37 @@
 				display: flex;
 				height: 528px;
 			}
+			/* Same height as the list and the settings; messages have their own room, so nothing jumps */
+			#viewNewToken.active {
+				height: 528px;
+				overflow-y: auto;
+				scrollbar-width: thin;
+				scrollbar-color: #b0c8e0 transparent;
+				scrollbar-gutter: stable;
+			}
+			/* Two lines under the PIN for an error or, without one, the NIP check of the token */
+			#newTokenMessages {
+				min-height: 30px;
+				margin: 8px 0 10px;
+				font-size: 11px;
+				line-height: 15px;
+			}
+			#newTokenError {
+				margin: 0;
+				font-size: 11px;
+			}
+			#newTokenError:empty {
+				display: none;
+			}
+			#newTokenError:not(:empty) + #newTokenNipConfirm {
+				display: none;
+			}
+			#newTokenNipConfirm {
+				color: #013f71;
+			}
+			#newTokenNipConfirm.warn {
+				color: #c62828;
+			}
 			.section-title {
 				font-size: 10px;
 				font-weight: 700;
@@ -1045,6 +1076,11 @@
 			.nip-btn.active .nip-badge {
 				background: rgba(255, 255, 255, 0.3);
 			}
+			/* A refused login stays red on the chosen company too */
+			.nip-badge.refused,
+			.nip-btn.active .nip-badge.refused {
+				background: #dc0032;
+			}
 			.nip-select {
 				width: 100%;
 				border: 1.5px solid #d0e4f0;
@@ -1198,11 +1234,18 @@
 		<!-- VIEW: nowy token -->
 		<div class="view" id="viewNewToken">
 			<div class="pin-wrap">
+				<!-- The status row and the company switcher of the invoice list, at the same height (the list's
+				     wrap has 10 px top padding, this one 14 px) -->
+				<div class="status-row" style="margin-top: -4px">
+					<span class="status-time" id="newLoginLastCheck">—</span>
+					<span class="status-badge s-err">Logowanie odrzucone</span>
+				</div>
+				<div id="newLoginSelector" style="display: none; gap: 6px; margin-bottom: 12px; text-align: left"></div>
 				<div class="pin-title" id="newLoginTitle">⚠️ Token unieważniony</div>
+				<div class="pin-hint" id="newLoginCompany" style="font-weight: 600; color: #013f71"></div>
 				<div class="pin-hint" id="newLoginReason" hidden></div>
 				<div class="pin-hint" id="newLoginHint">
-					Token KSeF wygasł lub został unieważniony w portalu. Wygeneruj nowy token i wklej go poniżej.<br /><br />Potwierdź
-					PIN, aby zaszyfrować nowy token.
+					Wygeneruj nowy token w portalu KSeF, wklej go poniżej i potwierdź PIN-em.
 				</div>
 				<div id="newTokenForm">
 				<textarea
@@ -1213,19 +1256,6 @@
 					placeholder="Wklej nowy token KSeF..."
 					style="resize: none; font-size: 12px; line-height: 1.6; margin-bottom: 8px"
 				></textarea>
-				<div
-					id="newTokenNipConfirm"
-					style="
-						display: none;
-						font-size: 11px;
-						color: #013f71;
-						margin-bottom: 8px;
-						padding: 6px 10px;
-						background: #edf2f7;
-						border-radius: 6px;
-						border: 1px solid #d0e4f0;
-					"
-				></div>
 				<div class="otp-row" role="group" aria-labelledby="newTokenPinGroupLabel" style="margin-bottom: 0">
 					<span id="newTokenPinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
 					<input
@@ -1278,8 +1308,12 @@
 						👁
 					</button>
 				</div>
-				<div class="pin-error" id="newTokenError" role="alert" aria-live="polite" aria-atomic="true"></div>
-				<div class="btn-row" style="margin-top: 12px">
+				<!-- One message room under the PIN: an error, or else the NIP check of the pasted token -->
+				<div id="newTokenMessages">
+					<div class="pin-error" id="newTokenError" role="alert" aria-live="polite" aria-atomic="true"></div>
+					<div id="newTokenNipConfirm" role="status"></div>
+				</div>
+				<div class="btn-row" style="margin-top: 0">
 					<button class="btn btn-primary" id="btnNewTokenConfirm">Zapisz nowy token</button>
 				</div>
 				</div>

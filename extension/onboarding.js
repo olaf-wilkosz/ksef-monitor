@@ -189,6 +189,9 @@ function applyAddModeUI() {
 	// Nagłówek kroku 1
 	const title1 = document.getElementById('step1title');
 	if (title1) title1.textContent = renewNip ? '🔑 Nowe logowanie do KSeF' : '🔑 Dodaj kolejną firmę';
+	// The company stays in the title whichever method is chosen
+	if (title1 && renewNip)
+		renewCompanyName.then((name) => (title1.textContent = `🔑 Nowe logowanie: ${name ?? `NIP ${renewNip}`}`));
 	const sub1 = document.getElementById('step1subtitle');
 	if (sub1)
 		sub1.textContent = renewNip
@@ -223,7 +226,9 @@ function selectMethod(method) {
 	subtitle.dataset.choice ??= subtitle.textContent;
 	subtitle.textContent =
 		{
-			token: 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
+			token: renewNip
+				? `Wklej nowy token tej firmy (NIP ${renewNip}) z portalu KSeF.`
+				: 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
 			certificate: renewNip
 				? 'Wskaż nowe pliki z portalu KSeF i hasło do klucza (nie zapisujemy go).'
 				: 'Wskaż pliki z portalu KSeF, hasło do klucza (nie zapisujemy go) i NIP.',
