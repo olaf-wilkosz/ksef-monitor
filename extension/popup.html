@@ -847,21 +847,28 @@
 				scrollbar-color: #b0c8e0 transparent;
 				scrollbar-gutter: stable;
 			}
-			/* Two lines for the NIP check under the token, one for an error under the PIN */
-			#newTokenNipConfirm {
+			/* Two lines under the PIN for an error or, without one, the NIP check of the token */
+			#newTokenMessages {
 				min-height: 30px;
-				margin: 4px 0 6px;
+				margin: 8px 0 10px;
 				font-size: 11px;
-				line-height: 1.35;
+				line-height: 15px;
+			}
+			#newTokenError {
+				margin: 0;
+				font-size: 11px;
+			}
+			#newTokenError:empty {
+				display: none;
+			}
+			#newTokenError:not(:empty) + #newTokenNipConfirm {
+				display: none;
+			}
+			#newTokenNipConfirm {
 				color: #013f71;
 			}
 			#newTokenNipConfirm.warn {
 				color: #c62828;
-			}
-			#newTokenError {
-				min-height: 16px;
-				margin: 6px 0 0;
-				line-height: 16px;
 			}
 			.section-title {
 				font-size: 10px;
@@ -1237,7 +1244,6 @@
 					placeholder="Wklej nowy token KSeF..."
 					style="resize: none; font-size: 12px; line-height: 1.6; margin-bottom: 8px"
 				></textarea>
-				<div id="newTokenNipConfirm" role="status"></div>
 				<div class="otp-row" role="group" aria-labelledby="newTokenPinGroupLabel" style="margin-bottom: 0">
 					<span id="newTokenPinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
 					<input
@@ -1290,8 +1296,12 @@
 						👁
 					</button>
 				</div>
-				<div class="pin-error" id="newTokenError" role="alert" aria-live="polite" aria-atomic="true"></div>
-				<div class="btn-row" style="margin-top: 12px">
+				<!-- One message room under the PIN: an error, or else the NIP check of the pasted token -->
+				<div id="newTokenMessages">
+					<div class="pin-error" id="newTokenError" role="alert" aria-live="polite" aria-atomic="true"></div>
+					<div id="newTokenNipConfirm" role="status"></div>
+				</div>
+				<div class="btn-row" style="margin-top: 0">
 					<button class="btn btn-primary" id="btnNewTokenConfirm">Zapisz nowy token</button>
 				</div>
 				</div>

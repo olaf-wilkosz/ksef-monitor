@@ -1135,7 +1135,7 @@ function checkNewTokenNip() {
 	nipInfo.textContent = !nip
 		? ''
 		: other
-			? `To token NIP-u ${nip}. Wklej token tej firmy (NIP ${activeNip}).`
+			? `To token innej firmy (NIP ${nip}). Wklej token tej firmy.`
 			: `✓ Token tej firmy (NIP ${nip})`;
 	nipInfo.classList.toggle('warn', other);
 	// A new token makes an earlier error stale
