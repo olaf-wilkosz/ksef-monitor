@@ -231,8 +231,7 @@ function renderNewLoginView() {
 		hint.textContent =
 			(lastError?.advice ?? 'Sprawdź certyfikat w portalu KSeF.') + ' Potem podaj nowy certyfikat albo token.';
 	} else {
-		hint.innerHTML =
-			'Token KSeF wygasł lub został unieważniony w portalu. Wygeneruj nowy token i wklej go poniżej.<br /><br />Potwierdź PIN, aby zaszyfrować nowy token.';
+		hint.textContent = 'Wygeneruj nowy token w portalu KSeF, wklej go poniżej i potwierdź PIN-em.';
 	}
 	const renew = document.getElementById('btnRenewLogin');
 	// The wizard offers both methods, so the button names neither
@@ -1133,8 +1132,10 @@ function checkNewTokenNip() {
 	const nip = extractNipFromToken(document.getElementById('newTokenInput').value.trim());
 	const nipInfo = document.getElementById('newTokenNipConfirm');
 	const other = Boolean(nip) && nip !== activeNip;
-	nipInfo.style.display = nip ? 'block' : 'none';
-	nipInfo.textContent = other
+	nipInfo.style.display = 'block';
+	nipInfo.textContent = !nip
+		? ''
+		: other
 		? `Ten token jest dla NIP-u ${nip}, a naprawiasz logowanie NIP-u ${activeNip}. Wklej token tej firmy.`
 		: `✓ NIP zgodny: ${nip}`;
 	nipInfo.style.color = other ? '#c62828' : '#013f71';

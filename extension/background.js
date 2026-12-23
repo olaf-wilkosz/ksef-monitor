@@ -362,6 +362,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					await unlockContent();
 					const ps = await getPollState(nip);
 					await savePollState(nip, { ...ps, needsNewToken: false, needsPin: false });
+					// The "!" goes at once, not after the next poll
+					await updateTotalBadge();
 					sendResponse({ ok: true });
 					break;
 				}

@@ -839,6 +839,24 @@
 				display: flex;
 				height: 528px;
 			}
+			/* Same height as the list and the settings; messages have their own room, so nothing jumps */
+			#viewNewToken.active {
+				height: 528px;
+				overflow-y: auto;
+				scrollbar-width: thin;
+				scrollbar-color: #b0c8e0 transparent;
+				scrollbar-gutter: stable;
+			}
+			#newTokenNipConfirm {
+				min-height: 44px;
+			}
+			#newTokenNipConfirm:empty {
+				visibility: hidden;
+			}
+			#newTokenError {
+				min-height: 32px;
+				margin: 6px 0 0;
+			}
 			.section-title {
 				font-size: 10px;
 				font-weight: 700;
@@ -1202,8 +1220,7 @@
 				<div class="pin-hint" id="newLoginCompany" style="font-weight: 600; color: #013f71"></div>
 				<div class="pin-hint" id="newLoginReason" hidden></div>
 				<div class="pin-hint" id="newLoginHint">
-					Token KSeF wygasł lub został unieważniony w portalu. Wygeneruj nowy token i wklej go poniżej.<br /><br />Potwierdź
-					PIN, aby zaszyfrować nowy token.
+					Wygeneruj nowy token w portalu KSeF, wklej go poniżej i potwierdź PIN-em.
 				</div>
 				<div id="newTokenForm">
 				<textarea
