@@ -46,7 +46,19 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 	const currNips = new Set(Object.keys(changes.accounts.newValue ?? {}));
 	const nipListChanged = prevNips.size !== currNips.size || [...currNips].some((n) => !prevNips.has(n));
 
-	if (!nipListChanged) return;
+	if (!nipListChanged) {
+		// A new token or certificate given in the wizard, or a refusal while the popup is open:
+		// the view depends on these flags of the active company
+		const flags = (accounts) => {
+			const ps = accounts?.[activeNip]?.pollState ?? {};
+			return `${Boolean(ps.needsNewToken)}|${Boolean(ps.needsPin)}`;
+		};
+		if (flags(changes.accounts.oldValue) !== flags(changes.accounts.newValue)) {
+			await loadState();
+			determineAndShowView();
+		}
+		return;
+	}
 
 	const wasEmpty = prevNips.size === 0;
 	await loadState();
