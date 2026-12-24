@@ -13,7 +13,8 @@
  *       companyName:     string | null
  *       pollOffset:      number   – ms offset od pełnej godziny (rozłożenie pollingu)
  *       authState:       { refreshToken, refreshTokenExpiry }
- *       pollState:       { lastPollTime, lastSuccessTime, consecutiveErrors, transientErrors, backoffUntil, needsPin, needsNewToken, lastError }
+ *       pollState:       { lastPollTime, lastSuccessTime, consecutiveErrors, transientErrors, backoffUntil, needsPin, needsNewToken, lastError,
+ *                          certificateReminder: { validTo, days } – the last reminder sent for the certificate's end }
  *       invoiceState:    { allSeenIds, pendingInvoices, recentArchive, lastQueryTime, syncCursor }
  *                        syncCursor: PermanentStorage HWM from the last query, where the next one starts
  *     }

@@ -526,6 +526,7 @@ async function pollOnce(nip) {
 		await recordPollSuccess(nip);
 		await chrome.alarms.clear(retryAlarmName(nip));
 		await maybeRemindSessionEnd(nip, account.companyName);
+		await maybeRemindCertificateEnd(nip, account);
 	} catch (err) {
 		await handlePollError(nip, err, account.companyName);
 	}
@@ -689,6 +690,32 @@ async function maybeRemindSessionEnd(nip, companyName) {
 	await showNotification('ksef-session-ending', {
 		title: companyName ? `🔑 KSeF Monitor (${companyName}): sesja kończy się jutro` : '🔑 KSeF Monitor: sesja kończy się jutro',
 		message: 'Kliknij ikonę rozszerzenia i wpisz PIN, żeby faktury dalej się sprawdzały.',
+	});
+}
+
+/** Days before a certificate ends on which a reminder comes, once each */
+const CERTIFICATE_REMINDER_DAYS = [30, 7, 1];
+
+/** Reminds that the login certificate ends soon, so a new one can be given before KSeF refuses it. */
+async function maybeRemindCertificateEnd(nip, account) {
+	const validTo = account.loginMethod === 'certificate' ? account.certificateValidTo : null;
+	if (!validTo) return;
+	const daysLeft = Math.ceil((validTo - Date.now()) / 86_400_000);
+	if (daysLeft <= 0) return;
+	const days = CERTIFICATE_REMINDER_DAYS.filter((d) => daysLeft <= d).at(-1);
+	if (days === undefined) return;
+	const ps = await getPollState(nip);
+	const last = ps.certificateReminder;
+	if (last?.validTo === validTo && last.days <= days) return;
+	await savePollState(nip, { ...ps, certificateReminder: { validTo, days } });
+
+	const config = await getConfig();
+	if (!config.notificationsEnabled) return;
+	const when = daysLeft === 1 ? 'jutro' : `za ${daysLeft} dni`;
+	const company = account.companyName ? ` (${account.companyName})` : '';
+	await showNotification(`ksef-certificate-ending-${nip}`, {
+		title: `📄 KSeF Monitor${company}: certyfikat wygasa ${when}`,
+		message: 'Wygeneruj nowy w portalu KSeF, a potem kliknij tutaj i podaj go w rozszerzeniu.',
 	});
 }
 

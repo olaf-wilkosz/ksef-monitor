@@ -135,3 +135,34 @@ test('a new certificate from the wizard in renew mode replaces the refused one a
 	assert.ok(certificateLogins() <= before + 1);
 	assert.notEqual(chrome.badge.text, '!');
 });
+
+test('the end of the certificate is reminded 30, 7 and 1 day before, once each', async () => {
+	await storage.saveConfig({ ...(await storage.getConfig()), notificationsEnabled: true });
+	const reminders = () => chrome.notifications.filter((n) => n.id === `ksef-certificate-ending-${NIP}`);
+	const endIn = (ms) => storage.saveAccount(NIP, { certificateValidTo: Date.now() + ms });
+
+	await endIn(40 * 24 * HOUR);
+	await poll();
+	assert.equal(reminders().length, 0, 'no reminder more than 30 days ahead');
+
+	await endIn(25 * 24 * HOUR);
+	await poll();
+	await poll();
+	assert.equal(reminders().length, 1);
+	assert.match(reminders()[0].title, /certyfikat wygasa za 25 dni/);
+
+	await endIn(6 * 24 * HOUR);
+	await poll();
+	assert.equal(reminders().length, 2);
+
+	await endIn(20 * HOUR);
+	await poll();
+	await poll();
+	assert.equal(reminders().length, 3);
+	assert.match(reminders()[2].title, /certyfikat wygasa jutro/);
+
+	// A new certificate starts the reminders over
+	await endIn(25 * 24 * HOUR + HOUR);
+	await poll();
+	assert.equal(reminders().length, 4);
+});

@@ -421,11 +421,33 @@ function renderStatusBadge() {
 		el.textContent = `Błąd (${ps.consecutiveErrors}×)`;
 		el.classList.add('s-err');
 		el.onclick = null;
+	} else if (certificateEndsSoon()) {
+		// A certificate that ends within 30 days: the pill opens the wizard to give a new one
+		const validTo = new Date(accounts.find((a) => a.nip === activeNip).certificateValidTo);
+		const expired = validTo < new Date();
+		el.textContent = expired ? 'Certyfikat wygasł →' : `Certyfikat do ${validTo.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} →`;
+		el.title = expired
+			? 'Certyfikat KSeF wygasł. Kliknij, aby podać nowy albo przejść na token.'
+			: `Certyfikat KSeF wygasa ${validTo.toLocaleDateString('pl-PL')}. Wygeneruj nowy w portalu KSeF i kliknij, aby go podać.`;
+		el.classList.add(expired ? 's-err' : 's-warn', 'clickable');
+		el.onclick = () => {
+			chrome.runtime.sendMessage({ type: 'OPEN_ONBOARDING', mode: 'renew', nip: activeNip });
+			window.close();
+		};
 	} else {
 		el.textContent = 'OK';
 		el.classList.add('s-ok');
 		el.onclick = null;
 	}
+}
+
+const CERTIFICATE_WARNING_MS = 30 * 86_400_000;
+
+/** The active company logs in with a certificate that ends within 30 days or has ended. */
+function certificateEndsSoon() {
+	const account = accounts.find((a) => a.nip === activeNip);
+	if (account?.loginMethod !== 'certificate' || !account.certificateValidTo) return false;
+	return account.certificateValidTo - Date.now() <= CERTIFICATE_WARNING_MS;
 }
 
 // ─── Lista faktur ─────────────────────────────────────────────────────────────
