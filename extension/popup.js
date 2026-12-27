@@ -56,6 +56,17 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 		if (flags(changes.accounts.oldValue) !== flags(changes.accounts.newValue)) {
 			await loadState();
 			determineAndShowView();
+			return;
+		}
+		// A poll finished or KSeF asked for a wait while the popup is open: the status row follows
+		const status = (accounts) => {
+			const ps = accounts?.[activeNip]?.pollState ?? {};
+			return `${ps.lastSuccessTime}|${ps.backoffUntil}|${ps.consecutiveErrors}|${ps.transientErrors}`;
+		};
+		if (status(changes.accounts.oldValue) !== status(changes.accounts.newValue)) {
+			await loadState();
+			document.getElementById('lastCheck').textContent = lastCheckText(activePollState());
+			renderStatusBadge();
 		}
 		return;
 	}
@@ -402,16 +413,23 @@ function renderStatusBadge() {
 	const ps = activePollState();
 	el.classList.remove('clickable', 's-ok', 's-warn', 's-err', 's-pin');
 	el.title = '';
+	el.setAttribute('aria-live', 'polite');
+	clearInterval(_backoffTimer);
+	const until = ps.backoffUntil ? new Date(ps.backoffUntil) : null;
+	updateCheckNowButton(until > new Date() ? until : null);
 
 	if (ps.needsPin) {
 		el.textContent = 'Wymagany PIN →';
 		el.classList.add('s-pin', 'clickable');
 		el.onclick = () => showView('viewPin');
-	} else if (ps.backoffUntil && new Date(ps.backoffUntil) > new Date()) {
-		const min = Math.ceil((new Date(ps.backoffUntil) - Date.now()) / 60000);
-		el.textContent = `Backoff (${min} min)`;
+	} else if (until > new Date()) {
+		// KSeF answered 429: the pill says why, the button counts down to the next check
+		const at = until.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+		el.textContent = 'Wykorzystano limit zapytań';
+		el.title = `KSeF przyjmuje tylko określoną liczbę zapytań na godzinę. Rozszerzenie sprawdzi faktury samo o ${at}.`;
 		el.classList.add('s-warn');
 		el.onclick = null;
+		_backoffTimer = setInterval(() => (until <= Date.now() ? renderStatusBadge() : updateCheckNowButton(until)), 1000);
 	} else if ((ps.transientErrors ?? 0) > 0) {
 		el.textContent = 'Brak połączenia';
 		el.title = 'Rozszerzenie samo spróbuje ponownie.';
@@ -1198,6 +1216,19 @@ async function handleNewTokenConfirm() {
 	}
 }
 
+let _backoffTimer = null;
+
+/** After a 429 "Sprawdź teraz" is off and counts down to the check that comes by itself. */
+function updateCheckNowButton(backoffUntil) {
+	const btn = document.getElementById('btnCheckNow');
+	if (!btn || btn.querySelector('.spinner')) return;
+	btn.disabled = Boolean(backoffUntil);
+	const left = backoffUntil ? Math.max(0, Math.ceil((backoffUntil - Date.now()) / 1000)) : 0;
+	btn.textContent = backoffUntil
+		? `⏳ Ponowne sprawdzenie za ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+		: '🔄 Sprawdź teraz';
+}
+
 async function handleCheckNow() {
 	const btn = document.getElementById('btnCheckNow');
 	btn.disabled = true;
@@ -1224,6 +1255,7 @@ async function handleCheckNow() {
 	} finally {
 		btn.disabled = false;
 		btn.innerHTML = '🔄 Sprawdź teraz';
+		renderStatusBadge();
 	}
 }
 
