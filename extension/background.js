@@ -824,9 +824,10 @@ async function reinitializeArchive(nip) {
 async function rescheduleAlarmAfterBackoff(nip, retryAfterSeconds) {
 	await clearAlarm(nip);
 	const config = await getConfig();
-	// The next poll comes as soon as the wait KSeF asked for is over, then at the usual interval
+	// The next poll comes a second after the wait KSeF asked for is over (not rounded up to a whole
+	// minute), then at the usual interval
 	await chrome.alarms.create(alarmName(nip), {
-		delayInMinutes: Math.max(1, Math.ceil(retryAfterSeconds / 60)),
+		when: Date.now() + (Math.max(30, retryAfterSeconds) + 1) * 1000,
 		periodInMinutes: config.pollIntervalMinutes,
 	});
 }

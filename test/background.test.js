@@ -171,7 +171,8 @@ test('after a 429 the next poll waits for Retry-After only, and neither a click 
 	const ps = await pollState();
 	assert.ok(new Date(ps.backoffUntil) > new Date(), 'the wait is recorded');
 	const alarm = chrome.alarms.get(`ksef-poll-${NIP}`);
-	assert.equal(alarm.delayInMinutes, 2, 'Retry-After of 120 s, not the hour of the interval');
+	const waitMs = alarm.when - Date.now();
+	assert.ok(waitMs > 119_000 && waitMs <= 121_000, `Retry-After of 120 s, not the hour of the interval (${waitMs} ms)`);
 	assert.equal(alarm.periodInMinutes, 60);
 
 	await send({ type: 'CLEAR_BACKOFF', nip: NIP });
