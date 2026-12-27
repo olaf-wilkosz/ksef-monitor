@@ -1383,7 +1383,36 @@ function renderNipList() {
 		row.appendChild(inputWrap);
 		row.appendChild(btnRemove);
 		container.appendChild(row);
+		container.appendChild(loginMethodLine(account));
 	});
+}
+
+/** Which secret the company logs in with, and a way to give another one in the wizard. */
+function loginMethodLine(account) {
+	const line = document.createElement('div');
+	line.style.cssText = 'margin:-2px 0 8px 2px;font-size:11px;color:#777;display:flex;gap:6px;align-items:baseline;';
+	const text = document.createElement('span');
+	if (account.loginMethod === 'certificate') {
+		const validTo = account.certificateValidTo ? new Date(account.certificateValidTo) : null;
+		text.textContent = validTo
+			? `Logowanie: certyfikat, ważny do ${validTo.toLocaleDateString('pl-PL')}`
+			: 'Logowanie: certyfikat';
+		if (validTo && validTo - Date.now() <= CERTIFICATE_WARNING_MS) text.style.color = '#c62828';
+	} else {
+		text.textContent = 'Logowanie: token KSeF';
+	}
+	const change = document.createElement('a');
+	change.href = '#';
+	change.textContent = 'Zmień';
+	change.style.cssText = 'color:#013f71;font-weight:600;';
+	change.setAttribute('aria-label', `Zmień logowanie dla NIP ${account.nip}`);
+	change.addEventListener('click', (e) => {
+		e.preventDefault();
+		chrome.runtime.sendMessage({ type: 'OPEN_ONBOARDING', mode: 'renew', nip: account.nip });
+		window.close();
+	});
+	line.append(text, change);
+	return line;
 }
 
 async function autoSaveConfig() {

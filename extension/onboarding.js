@@ -4,7 +4,8 @@
  *
  * Tryby:
  *   ?mode=add  – dodawanie kolejnego NIP-a (weryfikacja istniejącego PIN-u)
- *   ?mode=renew&nip=… – a new token or certificate for a company whose login KSeF refused
+ *   ?mode=renew&nip=… – a new token or certificate for one company: after KSeF refused the old one,
+ *                       before a certificate ends, or to switch methods from the settings
  *   (brak)     – pierwsze uruchomienie (ustawienie nowego PIN-u)
  */
 
@@ -195,7 +196,7 @@ function applyAddModeUI() {
 	const sub1 = document.getElementById('step1subtitle');
 	if (sub1)
 		sub1.textContent = renewNip
-			? `KSeF odrzucił poprzednie logowanie dla NIP-u ${renewNip}. Wybierz token albo certyfikat.`
+			? `Wybierz, czym rozszerzenie ma się logować dla tej firmy (NIP ${renewNip}).`
 			: 'Wybierz, czym rozszerzenie ma się logować do KSeF dla tej firmy.';
 
 	// Etykieta PIN – zamiast "Ustaw PIN" pokazujemy "Potwierdź PIN"
