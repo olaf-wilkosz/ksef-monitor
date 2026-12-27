@@ -412,20 +412,13 @@ function renderStatusBadge() {
 		el.classList.add('s-pin', 'clickable');
 		el.onclick = () => showView('viewPin');
 	} else if (until > new Date()) {
-		// KSeF asked for a wait (HTTP 429): a live countdown, then the usual status
+		// KSeF answered 429: the pill says why, the button counts down to the next check
 		const at = until.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-		el.title = `Wykorzystano limit zapytań do KSeF. Rozszerzenie sprawdzi faktury samo o ${at}.`;
+		el.textContent = 'Wykorzystano limit zapytań';
+		el.title = `KSeF przyjmuje tylko określoną liczbę zapytań na godzinę. Rozszerzenie sprawdzi faktury samo o ${at}.`;
 		el.classList.add('s-warn');
 		el.onclick = null;
-		// The countdown changes every second; the button names the end time for screen readers
-		el.setAttribute('aria-live', 'off');
-		const tick = () => {
-			const left = Math.ceil((until - Date.now()) / 1000);
-			if (left <= 0) return renderStatusBadge();
-			el.textContent = `Limit zapytań ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-		};
-		tick();
-		_backoffTimer = setInterval(tick, 1000);
+		_backoffTimer = setInterval(() => (until <= Date.now() ? renderStatusBadge() : updateCheckNowButton(until)), 1000);
 	} else if ((ps.transientErrors ?? 0) > 0) {
 		el.textContent = 'Brak połączenia';
 		el.title = 'Rozszerzenie samo spróbuje ponownie.';
@@ -1214,13 +1207,14 @@ async function handleNewTokenConfirm() {
 
 let _backoffTimer = null;
 
-/** During a wait KSeF asked for, "Sprawdź teraz" is off and says until when. */
+/** After a 429 "Sprawdź teraz" is off and counts down to the check that comes by itself. */
 function updateCheckNowButton(backoffUntil) {
 	const btn = document.getElementById('btnCheckNow');
 	if (!btn || btn.querySelector('.spinner')) return;
 	btn.disabled = Boolean(backoffUntil);
+	const left = backoffUntil ? Math.max(0, Math.ceil((backoffUntil - Date.now()) / 1000)) : 0;
 	btn.textContent = backoffUntil
-		? `⏳ Sprawdzę o ${backoffUntil.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`
+		? `⏳ Ponowne sprawdzenie za ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
 		: '🔄 Sprawdź teraz';
 }
 
