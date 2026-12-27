@@ -24,6 +24,20 @@ export function parseKsefToken(token) {
 }
 
 /**
+ * When the token stops working, from its exp segment. OpenAPI (POST /tokens/rev2) says a token is
+ * valid "do końca" its last day, without a time zone; the users are in Poland, so the end of that
+ * day in local time.
+ * @param {string} token
+ * @returns {number | null} ms, or null when the token does not carry its end
+ */
+export function tokenValidUntil(token) {
+	const validTo = parseKsefToken(token)?.validTo;
+	if (!validTo) return null;
+	const [day, month, year] = validTo.split('.').map(Number);
+	return new Date(year, month - 1, day, 23, 59, 59, 999).getTime();
+}
+
+/**
  * What the user can do about a refused login (status 450). `reason` is the sentence from KSeF:
  * the documented ones are listed in OpenAPI under AuthenticationOperationStatusResponse, and
  * "nie został znaleziony" is what the API answers to a token it does not know.

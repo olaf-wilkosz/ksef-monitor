@@ -10,11 +10,13 @@
  *       loginMethod:     'token' | 'certificate' (absent before 2.0.0: token)
  *       certificateValidTo: ms – end of the certificate's validity, for the reminder; the
  *                        certificate itself (it names the person) stays encrypted
+ *       tokenValidTo:    ms | null – end of the token, from its exp segment (null: the token does not
+ *                        say; absent: saved before 2.0.0, read from the token after the next PIN)
  *       companyName:     string | null
  *       pollOffset:      number   – ms offset od pełnej godziny (rozłożenie pollingu)
  *       authState:       { refreshToken, refreshTokenExpiry }
  *       pollState:       { lastPollTime, lastSuccessTime, consecutiveErrors, transientErrors, backoffUntil, needsPin, needsNewToken, lastError,
- *                          certificateReminder: { validTo, days } – the last reminder sent for the certificate's end }
+ *                          loginReminder: { validTo, days } – the last reminder sent for the end of the token or certificate }
  *       invoiceState:    { allSeenIds, pendingInvoices, recentArchive, lastQueryTime, syncCursor }
  *                        syncCursor: PermanentStorage HWM from the last query, where the next one starts
  *     }
@@ -186,7 +188,7 @@ export async function hasAnyAccount() {
 }
 
 /** Dodaje nowe konto. Oblicza pollOffset na podstawie pozycji w kolejce. */
-export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, intervalMs, loginMethod = 'token', certificateValidTo = null }) => {
+export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, intervalMs, loginMethod = 'token', certificateValidTo = null, tokenValidTo = null }) => {
 	const accounts = await getAccounts();
 	const count = Object.keys(accounts).length;
 	const pollOffset = count * Math.floor(intervalMs / (count + 1));
@@ -194,7 +196,7 @@ export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, 
 	accounts[nip] = {
 		encryptedToken,
 		loginMethod,
-		...(loginMethod === 'certificate' ? { certificateValidTo } : {}),
+		...(loginMethod === 'certificate' ? { certificateValidTo } : { tokenValidTo }),
 		companyName: companyName ?? null,
 		pollOffset,
 		authState: { refreshToken: null, refreshTokenExpiry: 0 },

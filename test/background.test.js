@@ -163,6 +163,23 @@ test('an alarm and "Sprawdź teraz" at the same time make one query', async () =
 	assert.equal(queries(), before + 1);
 });
 
+test('a token saved before 2.0.0 gets its end from the token text, and its end is reminded', async () => {
+	await storage.saveConfig({ ...(await storage.getConfig()), notificationsEnabled: true });
+	const accounts = (await globalThis.chrome.storage.local.get('accounts')).accounts;
+	delete accounts[NIP].tokenValidTo;
+	await globalThis.chrome.storage.local.set({ accounts });
+	await poll();
+	assert.equal((await storage.getAccount(NIP)).tokenValidTo, null, 'this token has no exp segment');
+
+	const reminders = () => chrome.notifications.filter((n) => n.id.startsWith(`ksef-login-ending-${NIP}-`));
+	await storage.saveAccount(NIP, { tokenValidTo: Date.now() + 6 * 24 * HOUR });
+	await poll();
+	assert.equal(reminders().length, 1);
+	assert.match(reminders()[0].title, /token wygasa za 6 dni/);
+	assert.match(reminders()[0].message, /nowy token/);
+	await storage.saveAccount(NIP, { tokenValidTo: null });
+});
+
 test('after a 429 the next poll waits for Retry-After only, and neither a click nor a new login skips it', async () => {
 	await storage.saveConfig({ ...(await storage.getConfig()), pollIntervalMinutes: 60 });
 	server.rateLimited = true;

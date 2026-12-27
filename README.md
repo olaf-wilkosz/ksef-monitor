@@ -137,7 +137,7 @@ Nie. Rozszerzenie loguje się samo, używając tokenu, i sprawdza faktury w tle,
 KSeF pozwala pobrać listę z ostatnich 100 dni i tyle pokazuje rozszerzenie. Starsze faktury znajdziesz w portalu KSeF.
 
 **Token czy certyfikat?**
-Token można ograniczyć do samego „przeglądania faktur”, a to wszystko, czego rozszerzenie potrzebuje. Certyfikat daje wszystkie uprawnienia jego właściciela, np. także wystawianie faktur, choć rozszerzenie tylko je odczytuje. Wybierz certyfikat, jeśli i tak go używasz albo nie możesz wygenerować tokenu. Certyfikat jest ważny najwyżej 2 lata; rozszerzenie przypomni o jego końcu 30, 7 i 1 dzień wcześniej.
+Token można ograniczyć do samego „przeglądania faktur”, a to wszystko, czego rozszerzenie potrzebuje. Certyfikat daje wszystkie uprawnienia jego właściciela, np. także wystawianie faktur, choć rozszerzenie tylko je odczytuje. Wybierz certyfikat, jeśli i tak go używasz albo nie możesz wygenerować tokenu. Certyfikat jest ważny najwyżej 2 lata, a token wydany od 2027 r. domyślnie 90 dni (najwyżej rok). Rozszerzenie przypomni o końcu jednego i drugiego 30, 7 i 1 dzień wcześniej; przy tokenie, jeśli ma datę ważności w treści.
 
 **Zmieniłem token w portalu KSeF. Co robię?**
 Wejdź w ustawienia → ikona 🗑️ przy NIP-ie, a następnie przejdź przez konfigurację od nowa z nowym tokenem.
