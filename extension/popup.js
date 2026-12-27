@@ -266,7 +266,7 @@ function showView(id) {
 	const focusMap = {
 		viewPin: 'pinBox0',
 		viewNewToken: accounts.find((a) => a.nip === activeNip)?.loginMethod === 'certificate' ? 'btnRenewLogin' : 'newTokenInput',
-		viewSettings: 'selectInterval',
+		viewSettings: 'settingsStart',
 	};
 	const targetId = focusMap[id];
 	if (targetId) {
