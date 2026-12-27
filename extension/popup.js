@@ -56,6 +56,17 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 		if (flags(changes.accounts.oldValue) !== flags(changes.accounts.newValue)) {
 			await loadState();
 			determineAndShowView();
+			return;
+		}
+		// A poll finished or KSeF asked for a wait while the popup is open: the status row follows
+		const status = (accounts) => {
+			const ps = accounts?.[activeNip]?.pollState ?? {};
+			return `${ps.lastSuccessTime}|${ps.backoffUntil}|${ps.consecutiveErrors}|${ps.transientErrors}`;
+		};
+		if (status(changes.accounts.oldValue) !== status(changes.accounts.newValue)) {
+			await loadState();
+			document.getElementById('lastCheck').textContent = lastCheckText(activePollState());
+			renderStatusBadge();
 		}
 		return;
 	}
