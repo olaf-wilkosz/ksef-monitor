@@ -402,16 +402,30 @@ function renderStatusBadge() {
 	const ps = activePollState();
 	el.classList.remove('clickable', 's-ok', 's-warn', 's-err', 's-pin');
 	el.title = '';
+	el.setAttribute('aria-live', 'polite');
+	clearInterval(_backoffTimer);
+	const until = ps.backoffUntil ? new Date(ps.backoffUntil) : null;
+	updateCheckNowButton(until > new Date() ? until : null);
 
 	if (ps.needsPin) {
 		el.textContent = 'Wymagany PIN →';
 		el.classList.add('s-pin', 'clickable');
 		el.onclick = () => showView('viewPin');
-	} else if (ps.backoffUntil && new Date(ps.backoffUntil) > new Date()) {
-		const min = Math.ceil((new Date(ps.backoffUntil) - Date.now()) / 60000);
-		el.textContent = `Backoff (${min} min)`;
+	} else if (until > new Date()) {
+		// KSeF asked for a wait (HTTP 429): a live countdown, then the usual status
+		const at = until.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+		el.title = `KSeF ograniczył liczbę zapytań. Rozszerzenie sprawdzi faktury samo o ${at}.`;
 		el.classList.add('s-warn');
 		el.onclick = null;
+		// The countdown changes every second; the button names the end time for screen readers
+		el.setAttribute('aria-live', 'off');
+		const tick = () => {
+			const left = Math.ceil((until - Date.now()) / 1000);
+			if (left <= 0) return renderStatusBadge();
+			el.textContent = `Przerwa KSeF ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+		};
+		tick();
+		_backoffTimer = setInterval(tick, 1000);
 	} else if ((ps.transientErrors ?? 0) > 0) {
 		el.textContent = 'Brak połączenia';
 		el.title = 'Rozszerzenie samo spróbuje ponownie.';
@@ -1198,6 +1212,18 @@ async function handleNewTokenConfirm() {
 	}
 }
 
+let _backoffTimer = null;
+
+/** During a wait KSeF asked for, "Sprawdź teraz" is off and says until when. */
+function updateCheckNowButton(backoffUntil) {
+	const btn = document.getElementById('btnCheckNow');
+	if (!btn || btn.querySelector('.spinner')) return;
+	btn.disabled = Boolean(backoffUntil);
+	btn.textContent = backoffUntil
+		? `⏳ Przerwa KSeF do ${backoffUntil.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`
+		: '🔄 Sprawdź teraz';
+}
+
 async function handleCheckNow() {
 	const btn = document.getElementById('btnCheckNow');
 	btn.disabled = true;
@@ -1224,6 +1250,7 @@ async function handleCheckNow() {
 	} finally {
 		btn.disabled = false;
 		btn.innerHTML = '🔄 Sprawdź teraz';
+		renderStatusBadge();
 	}
 }
 

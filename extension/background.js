@@ -294,10 +294,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						break;
 					}
 					const ps = await getPollState(nip);
+					// The wait KSeF asked for stays: a new login or a click does not lift its limit
+					const backoffActive = ps.backoffUntil && new Date(ps.backoffUntil) > new Date();
 					await savePollState(nip, {
 						...ps,
 						consecutiveErrors: 0,
-						backoffUntil: null,
+						backoffUntil: backoffActive ? ps.backoffUntil : null,
 						needsPin: false,
 						lastError: null,
 					});
@@ -822,9 +824,9 @@ async function reinitializeArchive(nip) {
 async function rescheduleAlarmAfterBackoff(nip, retryAfterSeconds) {
 	await clearAlarm(nip);
 	const config = await getConfig();
-	const backoffMin = Math.max(config.pollIntervalMinutes, Math.ceil(retryAfterSeconds / 60));
+	// The next poll comes as soon as the wait KSeF asked for is over, then at the usual interval
 	await chrome.alarms.create(alarmName(nip), {
-		delayInMinutes: backoffMin,
+		delayInMinutes: Math.max(1, Math.ceil(retryAfterSeconds / 60)),
 		periodInMinutes: config.pollIntervalMinutes,
 	});
 }
