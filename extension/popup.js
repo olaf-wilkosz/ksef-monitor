@@ -1390,14 +1390,23 @@ function renderNipList() {
 /** What the lock button of a company says: its login method, validity and whether it needs attention. */
 function loginStatus(account) {
 	const validTo = account.loginMethod === 'certificate' && account.certificateValidTo ? new Date(account.certificateValidTo) : null;
-	const daysLeft = validTo ? Math.ceil((validTo - Date.now()) / 86_400_000) : null;
 	const method = account.loginMethod === 'certificate' ? 'Certyfikat KSeF' : 'Token KSeF';
 	if (account.pollState?.needsNewToken) return { level: 'error', text: `${method}: KSeF odrzucił logowanie` };
-	if (daysLeft !== null && daysLeft <= 0) return { level: 'error', text: `${method}: wygasł ${validTo.toLocaleDateString('pl-PL')}` };
+	if (validTo && validTo <= Date.now()) return { level: 'error', text: `${method}: wygasł ${validTo.toLocaleDateString('pl-PL')}` };
 	const date = validTo ? `, ważny do ${validTo.toLocaleDateString('pl-PL')}` : '';
-	if (daysLeft !== null && validTo - Date.now() <= CERTIFICATE_WARNING_MS)
-		return { level: 'warn', text: `${method}${date} (${daysLeft === 1 ? 'jutro' : `za ${daysLeft} dni`})` };
+	if (validTo && validTo - Date.now() <= CERTIFICATE_WARNING_MS) return { level: 'warn', text: `${method}${date} (${endsWhen(validTo)})` };
 	return { level: 'ok', text: method + date };
+}
+
+/** "dziś o 13:45", "jutro" or "za 12 dni", in calendar days (the same wording as the reminders). */
+function endsWhen(time) {
+	const day = (t) => {
+		const d = new Date(t);
+		return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	};
+	const days = Math.round((day(time) - day(Date.now())) / 86_400_000);
+	if (days === 0) return `dziś o ${new Date(time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+	return days === 1 ? 'jutro' : `za ${days} dni`;
 }
 
 const LOCK_ICON =
