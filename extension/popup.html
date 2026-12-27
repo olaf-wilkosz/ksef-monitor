@@ -1138,9 +1138,70 @@
 				background: #ffebee;
 				border-color: #ffcdd2;
 			}
+			/* The login lock: grey outline when fine, amber filled with "!" before the end, red when refused or ended */
+			.nip-list-login {
+				background: none;
+				border: 1px solid #e0e0e0;
+				border-radius: 5px;
+				cursor: pointer;
+				padding: 0;
+				flex-shrink: 0;
+				align-self: stretch;
+				min-width: 28px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				color: #5b6675;
+			}
+			.nip-list-login:hover {
+				background: #edf2f7;
+				border-color: #b0c8e0;
+			}
+			.nip-list-login:focus-visible,
+			.nip-list-remove:focus-visible {
+				outline: 2px solid #013f71;
+				outline-offset: 1px;
+			}
+			.nip-list-login .lock-body {
+				fill: none;
+			}
+			.nip-list-login .lock-mark {
+				display: none;
+				fill: #fff;
+			}
+			.nip-list-login.login-warn {
+				color: #b45309;
+				border-color: #f3c98b;
+			}
+			.nip-list-login.login-error {
+				color: #c62828;
+				border-color: #f5c2c0;
+			}
+			.nip-list-login.login-warn .lock-body,
+			.nip-list-login.login-error .lock-body {
+				fill: currentColor;
+			}
+			.nip-list-login.login-warn .lock-mark,
+			.nip-list-login.login-error .lock-mark {
+				display: inline;
+			}
+			#popupTooltip {
+				position: fixed;
+				z-index: 50;
+				max-width: 240px;
+				padding: 6px 9px;
+				border-radius: 6px;
+				background: #1a1a2e;
+				color: #fff;
+				font-size: 11px;
+				line-height: 1.4;
+				box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+			}
 		</style>
 	</head>
 	<body>
+		<!-- Shared tooltip; the same text is each button's description for screen readers -->
+		<div id="popupTooltip" aria-hidden="true" hidden></div>
 		<div class="header">
 			<div class="header-title">
 				<img src="icons/icon48.png" alt="" height="18" style="border-radius: 3px; vertical-align: middle" />
