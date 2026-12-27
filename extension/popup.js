@@ -414,7 +414,7 @@ function renderStatusBadge() {
 	} else if (until > new Date()) {
 		// KSeF asked for a wait (HTTP 429): a live countdown, then the usual status
 		const at = until.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-		el.title = `KSeF ograniczył liczbę zapytań. Rozszerzenie sprawdzi faktury samo o ${at}.`;
+		el.title = `Wykorzystano limit zapytań do KSeF. Rozszerzenie sprawdzi faktury samo o ${at}.`;
 		el.classList.add('s-warn');
 		el.onclick = null;
 		// The countdown changes every second; the button names the end time for screen readers
@@ -422,7 +422,7 @@ function renderStatusBadge() {
 		const tick = () => {
 			const left = Math.ceil((until - Date.now()) / 1000);
 			if (left <= 0) return renderStatusBadge();
-			el.textContent = `Przerwa KSeF ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+			el.textContent = `Limit zapytań ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 		};
 		tick();
 		_backoffTimer = setInterval(tick, 1000);
@@ -1220,7 +1220,7 @@ function updateCheckNowButton(backoffUntil) {
 	if (!btn || btn.querySelector('.spinner')) return;
 	btn.disabled = Boolean(backoffUntil);
 	btn.textContent = backoffUntil
-		? `⏳ Przerwa KSeF do ${backoffUntil.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`
+		? `⏳ Sprawdzę o ${backoffUntil.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`
 		: '🔄 Sprawdź teraz';
 }
 
