@@ -528,6 +528,7 @@ async function pollOnce(nip) {
 		await recordPollSuccess(nip);
 		await chrome.alarms.clear(retryAlarmName(nip));
 		await maybeRemindSessionEnd(nip, account.companyName);
+		await maybeRemindCertificateEnd(nip, account);
 	} catch (err) {
 		await handlePollError(nip, err, account.companyName);
 	}
@@ -694,6 +695,49 @@ async function maybeRemindSessionEnd(nip, companyName) {
 	});
 }
 
+/** Days before a certificate ends on which a reminder comes, once each */
+const CERTIFICATE_REMINDER_DAYS = [30, 7, 1];
+
+/** Reminds that the login certificate ends soon, so a new one can be given before KSeF refuses it. */
+async function maybeRemindCertificateEnd(nip, account) {
+	const validTo = account.loginMethod === 'certificate' ? account.certificateValidTo : null;
+	if (!validTo) return;
+	if (validTo <= Date.now()) return;
+	const daysLeft = calendarDaysUntil(validTo);
+	const days = CERTIFICATE_REMINDER_DAYS.filter((d) => daysLeft <= d).at(-1);
+	if (days === undefined) return;
+	const ps = await getPollState(nip);
+	const last = ps.certificateReminder;
+	if (last?.validTo === validTo && last.days <= days) return;
+	await savePollState(nip, { ...ps, certificateReminder: { validTo, days } });
+
+	const config = await getConfig();
+	if (!config.notificationsEnabled) return;
+	const when = endsWhen(validTo);
+	const company = account.companyName ? ` (${account.companyName})` : '';
+	// A new id each time: one that is still in the notification centre would be replaced silently
+	await showNotification(`ksef-certificate-ending-${nip}-${Date.now()}`, {
+		title: `📄 KSeF Monitor${company}: certyfikat wygasa ${when}`,
+		message: 'Wygeneruj nowy w portalu KSeF, a potem kliknij tutaj i podaj go w rozszerzeniu.',
+	});
+}
+
+/** Calendar days from today to the day of `time`, in local time: 0 today, 1 tomorrow. */
+function calendarDaysUntil(time) {
+	const day = (t) => {
+		const d = new Date(t);
+		return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	};
+	return Math.round((day(time) - day(Date.now())) / 86_400_000);
+}
+
+/** "dziś o 13:45", "jutro" or "za 12 dni": a certificate ends at an exact moment, not at midnight. */
+function endsWhen(time) {
+	const days = calendarDaysUntil(time);
+	if (days === 0) return `dziś o ${new Date(time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+	return days === 1 ? 'jutro' : `za ${days} dni`;
+}
+
 // ─── Test połączenia (onboarding) ─────────────────────────────────────────────
 
 async function testConnection(nip, pin) {
@@ -801,8 +845,19 @@ chrome.notifications.onClicked.addListener(async (id) => {
 	if (nip && (await getAccount(nip))) await setActiveNip(nip);
 	try {
 		await chrome.action.openPopup();
-	} catch {
-		// Older browsers, no browser window in front, or no user gesture (Firefox)
+		return;
+	} catch (err) {
+		console.warn('openPopup failed, focusing the browser window', err);
+	}
+	try {
+		// Chromium opens the popup only in a focused window; a click in the system's notification
+		// centre leaves the browser behind
+		const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+		await chrome.windows.update(win.id, { focused: true });
+		await chrome.action.openPopup({ windowId: win.id });
+	} catch (err) {
+		// Older browsers, no browser window at all, or no user gesture (Firefox)
+		console.warn('openPopup failed again, opening a window', err);
 		await chrome.windows.create({ url: chrome.runtime.getURL('popup.html'), type: 'popup', width: 340, height: 640 });
 	}
 });

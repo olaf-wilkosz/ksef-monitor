@@ -1138,9 +1138,80 @@
 				background: #ffebee;
 				border-color: #ffcdd2;
 			}
+			/* The login lock: grey outline when fine; an amber button before the end and a red one when refused
+			   or ended, each with a white lock and "!" (the orange of the icon's PIN badge; white on #ef6c00 is 3.1:1, enough for an icon, on #c62828 5.6:1) */
+			.nip-list-login {
+				background: none;
+				border: 1px solid #e0e0e0;
+				border-radius: 5px;
+				cursor: pointer;
+				padding: 0;
+				flex-shrink: 0;
+				align-self: stretch;
+				min-width: 28px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				color: #5b6675;
+			}
+			.nip-list-login:hover {
+				background: #edf2f7;
+				border-color: #b0c8e0;
+			}
+			.nip-list-login:focus-visible,
+			.nip-list-remove:focus-visible {
+				outline: 2px solid #013f71;
+				outline-offset: 1px;
+			}
+			.nip-list-login .lock-body {
+				fill: none;
+			}
+			.nip-list-login .lock-mark {
+				display: none;
+				fill: #fff;
+			}
+			.nip-list-login.login-warn {
+				--login-colour: #ef6c00;
+			}
+			.nip-list-login.login-error {
+				--login-colour: #c62828;
+			}
+			.nip-list-login.login-warn,
+			.nip-list-login.login-error {
+				background: var(--login-colour);
+				border-color: var(--login-colour);
+				color: #fff;
+			}
+			.nip-list-login.login-warn:hover,
+			.nip-list-login.login-error:hover {
+				filter: brightness(0.88);
+			}
+			.nip-list-login.login-warn .lock-body,
+			.nip-list-login.login-error .lock-body {
+				fill: currentColor;
+			}
+			.nip-list-login.login-warn .lock-mark,
+			.nip-list-login.login-error .lock-mark {
+				display: inline;
+				fill: var(--login-colour);
+			}
+			#popupTooltip {
+				position: fixed;
+				z-index: 50;
+				max-width: 240px;
+				padding: 6px 9px;
+				border-radius: 6px;
+				background: #1a1a2e;
+				color: #fff;
+				font-size: 11px;
+				line-height: 1.4;
+				box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+			}
 		</style>
 	</head>
 	<body>
+		<!-- Shared tooltip; the same text is each button's description for screen readers -->
+		<div id="popupTooltip" aria-hidden="true" hidden></div>
 		<div class="header">
 			<div class="header-title">
 				<img src="icons/icon48.png" alt="" height="18" style="border-radius: 3px; vertical-align: middle" />
@@ -1390,7 +1461,8 @@
 		<!-- VIEW: settings -->
 		<div class="view" id="viewSettings">
 			<div class="settings-wrap">
-				<div class="section-title">Podpięte NIP-y</div>
+				<!-- Focus starts here, so Tab goes through the settings from the top -->
+				<div class="section-title" id="settingsStart" tabindex="-1" style="outline: none">Podpięte NIP-y</div>
 				<div id="nipListSettings" style="margin-bottom: 8px"></div>
 				<button class="btn btn-secondary" id="btnAddNip" style="width: 100%; margin-bottom: 10px">
 					+ Dodaj NIP

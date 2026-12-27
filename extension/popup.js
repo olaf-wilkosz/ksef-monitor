@@ -266,7 +266,7 @@ function showView(id) {
 	const focusMap = {
 		viewPin: 'pinBox0',
 		viewNewToken: accounts.find((a) => a.nip === activeNip)?.loginMethod === 'certificate' ? 'btnRenewLogin' : 'newTokenInput',
-		viewSettings: 'selectInterval',
+		viewSettings: 'settingsStart',
 	};
 	const targetId = focusMap[id];
 	if (targetId) {
@@ -439,11 +439,33 @@ function renderStatusBadge() {
 		el.textContent = `Błąd (${ps.consecutiveErrors}×)`;
 		el.classList.add('s-err');
 		el.onclick = null;
+	} else if (certificateEndsSoon()) {
+		// A certificate that ends within 30 days: the pill opens the wizard to give a new one
+		const validTo = new Date(accounts.find((a) => a.nip === activeNip).certificateValidTo);
+		const expired = validTo < new Date();
+		el.textContent = expired ? 'Certyfikat wygasł →' : `Certyfikat do ${validTo.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} →`;
+		el.title = expired
+			? 'Certyfikat KSeF wygasł. Kliknij, aby podać nowy albo przejść na token.'
+			: `Certyfikat KSeF wygasa ${validTo.toLocaleDateString('pl-PL')}. Wygeneruj nowy w portalu KSeF i kliknij, aby go podać.`;
+		el.classList.add(expired ? 's-err' : 's-warn', 'clickable');
+		el.onclick = () => {
+			chrome.runtime.sendMessage({ type: 'OPEN_ONBOARDING', mode: 'renew', nip: activeNip });
+			window.close();
+		};
 	} else {
 		el.textContent = 'OK';
 		el.classList.add('s-ok');
 		el.onclick = null;
 	}
+}
+
+const CERTIFICATE_WARNING_MS = 30 * 86_400_000;
+
+/** The active company logs in with a certificate that ends within 30 days or has ended. */
+function certificateEndsSoon() {
+	const account = accounts.find((a) => a.nip === activeNip);
+	if (account?.loginMethod !== 'certificate' || !account.certificateValidTo) return false;
+	return account.certificateValidTo - Date.now() <= CERTIFICATE_WARNING_MS;
 }
 
 // ─── Lista faktur ─────────────────────────────────────────────────────────────
@@ -1391,9 +1413,88 @@ function renderNipList() {
 		btnRemove.addEventListener('click', () => handleRemoveNip(account.nip));
 
 		row.appendChild(inputWrap);
+		row.appendChild(loginButton(account));
 		row.appendChild(btnRemove);
 		container.appendChild(row);
 	});
+}
+
+/** What the lock button of a company says: its login method, validity and whether it needs attention. */
+function loginStatus(account) {
+	const validTo = account.loginMethod === 'certificate' && account.certificateValidTo ? new Date(account.certificateValidTo) : null;
+	const method = account.loginMethod === 'certificate' ? 'Certyfikat KSeF' : 'Token KSeF';
+	if (account.pollState?.needsNewToken) return { level: 'error', text: `${method}: KSeF odrzucił logowanie` };
+	if (validTo && validTo <= Date.now()) return { level: 'error', text: `${method}: wygasł ${validTo.toLocaleDateString('pl-PL')}` };
+	const date = validTo ? `, ważny do ${validTo.toLocaleDateString('pl-PL')}` : '';
+	if (validTo && validTo - Date.now() <= CERTIFICATE_WARNING_MS) return { level: 'warn', text: `${method}${date} (${endsWhen(validTo)})` };
+	return { level: 'ok', text: method + date };
+}
+
+/** "dziś o 13:45", "jutro" or "za 12 dni", in calendar days (the same wording as the reminders). */
+function endsWhen(time) {
+	const day = (t) => {
+		const d = new Date(t);
+		return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	};
+	const days = Math.round((day(time) - day(Date.now())) / 86_400_000);
+	if (days === 0) return `dziś o ${new Date(time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+	return days === 1 ? 'jutro' : `za ${days} dni`;
+}
+
+const LOCK_ICON =
+	'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
+	'<path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+	'<rect class="lock-body" x="3" y="7" width="10" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>' +
+	'<text class="lock-mark" x="8" y="13.2" text-anchor="middle" font-size="6.5" font-weight="700">!</text></svg>';
+
+/**
+ * The lock before the bin: its colour and a "!" show a login that needs attention (colour is never
+ * the only cue), the tooltip shows the method and validity, a click opens the wizard to change it.
+ */
+function loginButton(account) {
+	const status = loginStatus(account);
+	const btn = document.createElement('button');
+	btn.type = 'button';
+	btn.className = `nip-list-login login-${status.level}`;
+	btn.innerHTML = LOCK_ICON;
+	btn.setAttribute('aria-label', `Zmień logowanie NIP ${account.nip}`);
+	// The status is the button's description, so it is read without the visual tooltip
+	const description = document.createElement('span');
+	description.className = 'sr-only';
+	description.id = `loginStatus-${account.nip}`;
+	description.textContent = status.text;
+	btn.append(description);
+	btn.setAttribute('aria-describedby', description.id);
+	bindTooltip(btn, `${status.text}. Kliknij, aby zmienić.`);
+	btn.addEventListener('click', () => {
+		chrome.runtime.sendMessage({ type: 'OPEN_ONBOARDING', mode: 'renew', nip: account.nip });
+		window.close();
+	});
+	return btn;
+}
+
+/**
+ * One tooltip for the popup (WCAG 1.4.13): shown on hover and on keyboard focus, stays while the
+ * pointer is over it, Escape hides it. Placed in the viewport, so the scrolling settings never cut it.
+ */
+function bindTooltip(target, text) {
+	const tip = document.getElementById('popupTooltip');
+	const show = () => {
+		tip.textContent = text;
+		tip.hidden = false;
+		const r = target.getBoundingClientRect();
+		const width = tip.offsetWidth;
+		tip.style.left = Math.max(8, Math.min(r.right - width, document.documentElement.clientWidth - width - 8)) + 'px';
+		const below = r.bottom + 6;
+		tip.style.top = (below + tip.offsetHeight > window.innerHeight - 8 ? r.top - tip.offsetHeight - 6 : below) + 'px';
+	};
+	const hide = () => (tip.hidden = true);
+	target.addEventListener('mouseenter', show);
+	target.addEventListener('focus', () => target.matches(':focus-visible') && show());
+	target.addEventListener('mouseleave', (e) => !tip.contains(e.relatedTarget) && hide());
+	target.addEventListener('blur', hide);
+	target.addEventListener('keydown', (e) => e.key === 'Escape' && !tip.hidden && (e.stopPropagation(), hide()));
+	tip.onmouseleave = hide;
 }
 
 async function autoSaveConfig() {
