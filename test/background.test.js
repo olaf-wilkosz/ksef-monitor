@@ -163,6 +163,31 @@ test('an alarm and "Sprawdź teraz" at the same time make one query', async () =
 	assert.equal(queries(), before + 1);
 });
 
+test('after a 429 the next poll waits for Retry-After only, and neither a click nor a new login skips it', async () => {
+	await storage.saveConfig({ ...(await storage.getConfig()), pollIntervalMinutes: 60 });
+	server.rateLimited = true;
+	await poll();
+	server.rateLimited = false;
+	const ps = await pollState();
+	assert.ok(new Date(ps.backoffUntil) > new Date(), 'the wait is recorded');
+	const alarm = chrome.alarms.get(`ksef-poll-${NIP}`);
+	const waitMs = alarm.when - Date.now();
+	assert.ok(waitMs > 119_000 && waitMs <= 121_000, `Retry-After of 120 s, not the hour of the interval (${waitMs} ms)`);
+	assert.equal(alarm.periodInMinutes, 60);
+
+	await send({ type: 'CLEAR_BACKOFF', nip: NIP });
+	assert.equal((await pollState()).backoffUntil, ps.backoffUntil, '"Sprawdź teraz" keeps the wait');
+	const calls = server.calls.length;
+	await send({ type: 'POLL_NOW', nip: NIP });
+	assert.equal(server.calls.length, calls, 'no request to KSeF before the wait is over');
+
+	// The wait is over
+	await storage.savePollState(NIP, { ...(await pollState()), backoffUntil: new Date(Date.now() - 1000).toISOString() });
+	await poll();
+	assert.ok(server.calls.length > calls);
+	assert.equal((await pollState()).backoffUntil, null);
+});
+
 test('a token KSeF rejects shows "!" at once and polling waits for a new token', async () => {
 	server.tokenRevoked = true;
 	server.refreshTokens.clear();
