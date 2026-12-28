@@ -42,7 +42,7 @@
 	</head>
 	<body>
 		<h1>Polityka prywatności – KSeF Monitor</h1>
-		<p class="meta">Ostatnia aktualizacja: 21 grudnia 2026</p>
+		<p class="meta">Ostatnia aktualizacja: 28 grudnia 2026</p>
 
 		<p>
 			KSeF Monitor to rozszerzenie przeglądarki do monitorowania faktur zakupowych w Krajowym Systemie e-Faktur.
@@ -60,7 +60,8 @@
 				<strong>Token KSeF</strong> – zapisany na dysku w postaci zaszyfrowanej algorytmem AES-256-GCM. Klucz
 				szyfrowania pochodzi z PIN-u ustawionego przez użytkownika; ani PIN, ani klucz nie są zapisywane. Po
 				wpisaniu PIN-u odszyfrowany token pozostaje w pamięci do zamknięcia przeglądarki, żeby rozszerzenie
-				mogło samo odnowić połączenie z KSeF.
+				mogło samo odnowić połączenie z KSeF. Bez szyfrowania zapisywana jest tylko data ważności tokenu,
+				jeśli token ją zawiera, żeby przypomnieć o jego końcu.
 			</li>
 			<li>
 				<strong>Certyfikat KSeF z kluczem prywatnym</strong> (od wersji 2.0.0, jeśli wybierzesz go zamiast
