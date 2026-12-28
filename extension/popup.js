@@ -360,6 +360,14 @@ function renderNipSelector(containerId = 'nipSelector') {
 			labelSpan.textContent = name;
 			btn.appendChild(labelSpan);
 			const refused = Boolean(account.pollState?.needsNewToken);
+			// A token or certificate that ends soon or has ended: the lock of the settings, small
+			const login = refused ? null : loginStatus(account);
+			if (login && login.level !== 'ok') {
+				const mark = document.createElement('span');
+				mark.className = `nip-login-mark login-${login.level}`;
+				mark.innerHTML = LOCK_ICON;
+				btn.appendChild(mark);
+			}
 			if (refused || account.pendingCount > 0) {
 				const badgeSpan = document.createElement('span');
 				badgeSpan.className = refused ? 'nip-badge refused' : 'nip-badge';
@@ -368,9 +376,9 @@ function renderNipSelector(containerId = 'nipSelector') {
 			}
 			btn.setAttribute(
 				'aria-label',
-				`${name}, ${refused ? 'KSeF odrzucił logowanie' : newCountText(account.pendingCount)}`
+				`${name}, ${refused ? 'KSeF odrzucił logowanie' : newCountText(account.pendingCount)}${login && login.level !== 'ok' ? `. ${login.text}` : ''}`
 			);
-			btn.setAttribute('title', account.nip);
+			btn.setAttribute('title', login && login.level !== 'ok' ? `NIP ${account.nip}. ${login.text}` : account.nip);
 			btn.addEventListener('click', () => switchNip(account.nip));
 			container.appendChild(btn);
 		});
@@ -385,11 +393,11 @@ function renderNipSelector(containerId = 'nipSelector') {
 			const label = account.companyName
 				? `${trunc(account.companyName, 20)} (${account.nip})`
 				: `NIP ${account.nip}`;
+			const login = loginStatus(account);
+			const ending = !account.pollState?.needsNewToken && login.level !== 'ok' ? ` · 🔒 ${login.text}` : '';
 			opt.textContent = account.pollState?.needsNewToken
 				? `${label} · ⚠️ odrzucone logowanie`
-				: account.pendingCount > 0
-					? `${label} · ${newCountText(account.pendingCount)}`
-					: label;
+				: (account.pendingCount > 0 ? `${label} · ${newCountText(account.pendingCount)}` : label) + ending;
 			if (account.nip === activeNip) opt.selected = true;
 			select.appendChild(opt);
 		});
