@@ -13,7 +13,7 @@ import { encryptToken } from './crypto-utils.js';
 import { fetchCompanyName } from './company-lookup.js';
 import { packCertificateLogin } from './ksef-api.js';
 import { getAccount, getNipList } from './storage.js';
-import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice } from './ksef-token.js';
+import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice, tokenValidUntil } from './ksef-token.js';
 import { keyMatchesCertificate, readCertificate, readPrivateKey } from './xades.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -780,6 +780,7 @@ async function confirmPin() {
 			companyName: pendingConfig.companyName ?? null,
 			loginMethod: pendingConfig.method,
 			certificateValidTo: pendingConfig.certificateValidTo,
+			tokenValidTo: pendingConfig.method === 'certificate' ? null : tokenValidUntil(pendingConfig.secret),
 		});
 
 		if (!addResponse?.ok) {

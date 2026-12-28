@@ -1067,9 +1067,12 @@
 				font-size: 10px;
 				font-weight: 700;
 				border-radius: 8px;
-				min-width: 18px;
+				min-width: 16px;
 				height: 16px;
-				padding: 0 5px;
+				padding: 0 4px;
+				line-height: 1;
+				font-variant-numeric: tabular-nums;
+				box-sizing: border-box;
 				flex-shrink: 0;
 				line-height: 1;
 			}
@@ -1080,6 +1083,38 @@
 			.nip-badge.refused,
 			.nip-btn.active .nip-badge.refused {
 				background: #dc0032;
+			}
+			/* The login lock on the company switcher: the colours of the settings lock, at badge height */
+			.nip-login-mark {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 16px;
+				height: 16px;
+				border-radius: 50%;
+				flex-shrink: 0;
+				color: #fff;
+			}
+			.nip-login-mark svg {
+				display: block;
+				width: 10px;
+				height: 10px;
+			}
+			.nip-login-mark.login-warn {
+				background: #ef6c00;
+			}
+			.nip-login-mark.login-error {
+				background: #c62828;
+			}
+			.nip-login-mark .lock-body {
+				fill: currentColor;
+			}
+			.nip-login-mark .lock-mark {
+				display: none;
+			}
+			/* 4 px between the lock and the count, not the 6 px gap of the button */
+			.nip-login-mark + .nip-badge {
+				margin-left: -2px;
 			}
 			.nip-select {
 				width: 100%;

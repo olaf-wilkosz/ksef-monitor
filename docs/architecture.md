@@ -34,7 +34,7 @@ Adres bazowy: `https://api.ksef.mf.gov.pl/v2`. Obsługiwana jest tylko produkcja
 
 Odświeżenie sesji: `POST /auth/token/refresh` z refreshTokenem w nagłówku `Authorization: Bearer`. Odpowiedź zawiera tylko nowy `accessToken`. **refreshToken nie jest odnawiany** i wygasa najpóźniej 7 dni po pełnym logowaniu. accessToken żyje około 15 minut.
 
-Token czyta `ksef-token.js`: NIP, data wydania i, jeśli token ją zawiera, data ważności (`exp-RRRRMMDD`). Wygasły token KSeF odrzuca kodem 450, tak samo jak unieważniony.
+Token czyta `ksef-token.js`: NIP, data wydania i, jeśli token ją zawiera, data ważności (`exp-RRRRMMDD`). Wygasły token KSeF odrzuca kodem 450, tak samo jak unieważniony. Według OpenAPI (`POST /tokens/rev2`) token jest ważny do końca dnia z członu `exp`; strefy nie podano, więc liczymy koniec dnia w czasie lokalnym. Tę datę (`tokenValidTo`) zapisuje kreator, a przy tokenach zapisanych przed 2.0.0 tło odczytuje ją raz z tokenu po najbliższym PIN-ie. Przypomnienia o końcu tokenu i certyfikatu przychodzą 30, 7 i 1 dzień przed końcem (`pollState.loginReminder`).
 
 Logowanie certyfikatem KSeF to zakres wersji 2.0.0, jako druga metoda obok tokenu. `authenticateWithCertificate` w `ksef-api.js` zastępuje kroki 1, 3 i 4: podpisany dokument z wyzwaniem (`xades.js`) idzie do `POST /auth/xades-signature`, a dalej wszystko jest jak przy tokenie. Kreator i przechowywanie klucza jeszcze z niego nie korzystają.
 
@@ -73,6 +73,7 @@ accounts: {
     encryptedToken: { ciphertext, iv, salt },   // token KSeF albo certyfikat z kluczem, zaszyfrowany kluczem z PIN-u
     loginMethod: 'token' | 'certificate',       // brak przed 2.0.0 = token
     certificateValidTo: number,                 // ms, tylko przy certyfikacie (sam certyfikat zawiera PESEL, więc jest zaszyfrowany)
+    tokenValidTo: number | null,                // ms, koniec dnia z członu exp tokenu; null, gdy token go nie ma
     companyName: string | null,                 // z Białej Listy albo wpisana ręcznie
     pollOffset: number,                         // przesunięcie alarmu, rozkłada zapytania NIP-ów w czasie
     authState: { refreshToken, refreshTokenExpiry },

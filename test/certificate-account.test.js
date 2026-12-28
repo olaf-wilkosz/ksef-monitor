@@ -138,7 +138,7 @@ test('a new certificate from the wizard in renew mode replaces the refused one a
 
 test('the end of the certificate is reminded 30, 7 and 1 day before, once each', async () => {
 	await storage.saveConfig({ ...(await storage.getConfig()), notificationsEnabled: true });
-	const reminders = () => chrome.notifications.filter((n) => n.id.startsWith(`ksef-certificate-ending-${NIP}-`));
+	const reminders = () => chrome.notifications.filter((n) => n.id.startsWith(`ksef-login-ending-${NIP}-`));
 	const endIn = (ms) => storage.saveAccount(NIP, { certificateValidTo: Date.now() + ms });
 
 	await endIn(40 * 24 * HOUR);

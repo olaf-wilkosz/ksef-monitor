@@ -11,7 +11,7 @@
 
 import { decryptToken, encryptToken } from './crypto-utils.js';
 import { KSeFClient, KSeFError, authenticate, isLoginRefusal, observeApiContact } from './ksef-api.js';
-import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice } from './ksef-token.js';
+import { certificateRejectionAdvice, parseKsefToken, tokenRejectionAdvice, tokenValidUntil } from './ksef-token.js';
 import {
 	migrateToMultiNip,
 	getConfig,
@@ -195,7 +195,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 				case 'ADD_ACCOUNT': {
 					// Dodaje nowe konto i uruchamia dla niego alarm
-					const { nip, encryptedToken, companyName, loginMethod, certificateValidTo } = message;
+					const { nip, encryptedToken, companyName, loginMethod, certificateValidTo, tokenValidTo } = message;
 					// Blokuj duplikaty
 					const existing = await getAccount(nip);
 					if (existing) {
@@ -208,6 +208,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						companyName,
 						loginMethod,
 						certificateValidTo,
+						tokenValidTo,
 						intervalMs: cfg.pollIntervalMinutes * 60_000,
 					});
 					// Ustaw ten NIP jako aktywny jeśli to pierwszy
@@ -360,6 +361,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 						encryptedToken: await encryptToken(newKsefToken, tokenPin),
 						loginMethod,
 						certificateValidTo: loginMethod === 'certificate' ? certificateValidTo : null,
+						tokenValidTo: loginMethod === 'certificate' ? null : tokenValidUntil(newKsefToken),
 					});
 					await unlockContent();
 					const ps = await getPollState(nip);
@@ -448,6 +450,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 							companyName: account.companyName ?? null,
 							loginMethod: account.loginMethod ?? 'token',
 							certificateValidTo: account.certificateValidTo ?? null,
+							tokenValidTo: account.tokenValidTo ?? null,
 							pendingCount: account.invoiceState?.pendingInvoices?.length ?? 0,
 							pollState: account.pollState ?? {},
 							authState: account.authState ?? {},
@@ -528,7 +531,7 @@ async function pollOnce(nip) {
 		await recordPollSuccess(nip);
 		await chrome.alarms.clear(retryAlarmName(nip));
 		await maybeRemindSessionEnd(nip, account.companyName);
-		await maybeRemindCertificateEnd(nip, account);
+		await maybeRemindLoginEnd(nip, account);
 	} catch (err) {
 		await handlePollError(nip, err, account.companyName);
 	}
@@ -695,30 +698,40 @@ async function maybeRemindSessionEnd(nip, companyName) {
 	});
 }
 
-/** Days before a certificate ends on which a reminder comes, once each */
-const CERTIFICATE_REMINDER_DAYS = [30, 7, 1];
+/** Days before a token or certificate ends on which a reminder comes, once each */
+const LOGIN_REMINDER_DAYS = [30, 7, 1];
 
-/** Reminds that the login certificate ends soon, so a new one can be given before KSeF refuses it. */
-async function maybeRemindCertificateEnd(nip, account) {
-	const validTo = account.loginMethod === 'certificate' ? account.certificateValidTo : null;
+/** Reminds that the login token or certificate ends soon, so a new one can be given before KSeF refuses it. */
+async function maybeRemindLoginEnd(nip, account) {
+	const certificate = account.loginMethod === 'certificate';
+	let validTo = certificate ? account.certificateValidTo : account.tokenValidTo;
+	// A token saved before 2.0.0: its end is read once from the text kept since the last PIN
+	if (!certificate && validTo === undefined) {
+		const token = await getKsefTokenPlain(nip);
+		if (!token) return;
+		validTo = tokenValidUntil(token);
+		await saveAccount(nip, { tokenValidTo: validTo });
+	}
 	if (!validTo) return;
 	if (validTo <= Date.now()) return;
 	const daysLeft = calendarDaysUntil(validTo);
-	const days = CERTIFICATE_REMINDER_DAYS.filter((d) => daysLeft <= d).at(-1);
+	const days = LOGIN_REMINDER_DAYS.filter((d) => daysLeft <= d).at(-1);
 	if (days === undefined) return;
 	const ps = await getPollState(nip);
-	const last = ps.certificateReminder;
+	const last = ps.loginReminder;
 	if (last?.validTo === validTo && last.days <= days) return;
-	await savePollState(nip, { ...ps, certificateReminder: { validTo, days } });
+	await savePollState(nip, { ...ps, loginReminder: { validTo, days } });
 
 	const config = await getConfig();
 	if (!config.notificationsEnabled) return;
 	const when = endsWhen(validTo);
 	const company = account.companyName ? ` (${account.companyName})` : '';
 	// A new id each time: one that is still in the notification centre would be replaced silently
-	await showNotification(`ksef-certificate-ending-${nip}-${Date.now()}`, {
-		title: `📄 KSeF Monitor${company}: certyfikat wygasa ${when}`,
-		message: 'Wygeneruj nowy w portalu KSeF, a potem kliknij tutaj i podaj go w rozszerzeniu.',
+	await showNotification(`ksef-login-ending-${nip}-${Date.now()}`, {
+		title: `${certificate ? '📄' : '🔑'} KSeF Monitor${company}: ${certificate ? 'certyfikat' : 'token'} wygasa ${when}`,
+		message: certificate
+			? 'Wygeneruj nowy w portalu KSeF, a potem kliknij tutaj i podaj go w rozszerzeniu.'
+			: 'Wygeneruj nowy token w portalu KSeF, a potem kliknij tutaj i wklej go w rozszerzeniu.',
 	});
 }
 

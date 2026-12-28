@@ -134,6 +134,7 @@ async function loadState() {
 			companyName: account.companyName,
 			loginMethod: account.loginMethod ?? 'token',
 			certificateValidTo: account.certificateValidTo ?? null,
+			tokenValidTo: account.tokenValidTo ?? null,
 			pendingCount: account.invoiceState?.pendingInvoices?.length ?? 0,
 			pollState: account.pollState ?? {},
 			authState: account.authState ?? {},
@@ -359,6 +360,14 @@ function renderNipSelector(containerId = 'nipSelector') {
 			labelSpan.textContent = name;
 			btn.appendChild(labelSpan);
 			const refused = Boolean(account.pollState?.needsNewToken);
+			// A token or certificate that ends soon or has ended: the lock of the settings, small
+			const login = refused ? null : loginStatus(account);
+			if (login && login.level !== 'ok') {
+				const mark = document.createElement('span');
+				mark.className = `nip-login-mark login-${login.level}`;
+				mark.innerHTML = LOCK_ICON;
+				btn.appendChild(mark);
+			}
 			if (refused || account.pendingCount > 0) {
 				const badgeSpan = document.createElement('span');
 				badgeSpan.className = refused ? 'nip-badge refused' : 'nip-badge';
@@ -367,9 +376,9 @@ function renderNipSelector(containerId = 'nipSelector') {
 			}
 			btn.setAttribute(
 				'aria-label',
-				`${name}, ${refused ? 'KSeF odrzucił logowanie' : newCountText(account.pendingCount)}`
+				`${name}, ${refused ? 'KSeF odrzucił logowanie' : newCountText(account.pendingCount)}${login && login.level !== 'ok' ? `. ${login.text}` : ''}`
 			);
-			btn.setAttribute('title', account.nip);
+			btn.setAttribute('title', login && login.level !== 'ok' ? `NIP ${account.nip}. ${login.text}` : account.nip);
 			btn.addEventListener('click', () => switchNip(account.nip));
 			container.appendChild(btn);
 		});
@@ -384,11 +393,11 @@ function renderNipSelector(containerId = 'nipSelector') {
 			const label = account.companyName
 				? `${trunc(account.companyName, 20)} (${account.nip})`
 				: `NIP ${account.nip}`;
+			const login = loginStatus(account);
+			const ending = !account.pollState?.needsNewToken && login.level !== 'ok' ? ` · 🔒 ${login.text}` : '';
 			opt.textContent = account.pollState?.needsNewToken
 				? `${label} · ⚠️ odrzucone logowanie`
-				: account.pendingCount > 0
-					? `${label} · ${newCountText(account.pendingCount)}`
-					: label;
+				: (account.pendingCount > 0 ? `${label} · ${newCountText(account.pendingCount)}` : label) + ending;
 			if (account.nip === activeNip) opt.selected = true;
 			select.appendChild(opt);
 		});
@@ -439,14 +448,17 @@ function renderStatusBadge() {
 		el.textContent = `Błąd (${ps.consecutiveErrors}×)`;
 		el.classList.add('s-err');
 		el.onclick = null;
-	} else if (certificateEndsSoon()) {
-		// A certificate that ends within 30 days: the pill opens the wizard to give a new one
-		const validTo = new Date(accounts.find((a) => a.nip === activeNip).certificateValidTo);
+	} else if (loginEndsSoon()) {
+		// A token or certificate that ends within 30 days: the pill opens the wizard to give a new one
+		const account = accounts.find((a) => a.nip === activeNip);
+		const certificate = account.loginMethod === 'certificate';
+		const validTo = new Date(loginValidTo(account));
 		const expired = validTo < new Date();
-		el.textContent = expired ? 'Certyfikat wygasł →' : `Certyfikat do ${validTo.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} →`;
+		const what = certificate ? 'Certyfikat' : 'Token';
+		el.textContent = expired ? `${what} wygasł →` : `${what} do ${validTo.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} →`;
 		el.title = expired
-			? 'Certyfikat KSeF wygasł. Kliknij, aby podać nowy albo przejść na token.'
-			: `Certyfikat KSeF wygasa ${validTo.toLocaleDateString('pl-PL')}. Wygeneruj nowy w portalu KSeF i kliknij, aby go podać.`;
+			? `${what} KSeF wygasł. Kliknij, aby podać nowy albo zmienić sposób logowania.`
+			: `${what} KSeF wygasa ${validTo.toLocaleDateString('pl-PL')}. Wygeneruj nowy w portalu KSeF i kliknij, aby go podać.`;
 		el.classList.add(expired ? 's-err' : 's-warn', 'clickable');
 		el.onclick = () => {
 			chrome.runtime.sendMessage({ type: 'OPEN_ONBOARDING', mode: 'renew', nip: activeNip });
@@ -459,13 +471,18 @@ function renderStatusBadge() {
 	}
 }
 
-const CERTIFICATE_WARNING_MS = 30 * 86_400_000;
+const LOGIN_WARNING_MS = 30 * 86_400_000;
 
-/** The active company logs in with a certificate that ends within 30 days or has ended. */
-function certificateEndsSoon() {
+/** When the company's token or certificate ends (ms), or null when that is not known. */
+function loginValidTo(account) {
+	return (account.loginMethod === 'certificate' ? account.certificateValidTo : account.tokenValidTo) ?? null;
+}
+
+/** The active company's token or certificate ends within 30 days or has ended. */
+function loginEndsSoon() {
 	const account = accounts.find((a) => a.nip === activeNip);
-	if (account?.loginMethod !== 'certificate' || !account.certificateValidTo) return false;
-	return account.certificateValidTo - Date.now() <= CERTIFICATE_WARNING_MS;
+	const validTo = account ? loginValidTo(account) : null;
+	return Boolean(validTo) && validTo - Date.now() <= LOGIN_WARNING_MS;
 }
 
 // ─── Lista faktur ─────────────────────────────────────────────────────────────
@@ -1421,12 +1438,12 @@ function renderNipList() {
 
 /** What the lock button of a company says: its login method, validity and whether it needs attention. */
 function loginStatus(account) {
-	const validTo = account.loginMethod === 'certificate' && account.certificateValidTo ? new Date(account.certificateValidTo) : null;
+	const validTo = loginValidTo(account) ? new Date(loginValidTo(account)) : null;
 	const method = account.loginMethod === 'certificate' ? 'Certyfikat KSeF' : 'Token KSeF';
 	if (account.pollState?.needsNewToken) return { level: 'error', text: `${method}: KSeF odrzucił logowanie` };
 	if (validTo && validTo <= Date.now()) return { level: 'error', text: `${method}: wygasł ${validTo.toLocaleDateString('pl-PL')}` };
 	const date = validTo ? `, ważny do ${validTo.toLocaleDateString('pl-PL')}` : '';
-	if (validTo && validTo - Date.now() <= CERTIFICATE_WARNING_MS) return { level: 'warn', text: `${method}${date} (${endsWhen(validTo)})` };
+	if (validTo && validTo - Date.now() <= LOGIN_WARNING_MS) return { level: 'warn', text: `${method}${date} (${endsWhen(validTo)})` };
 	return { level: 'ok', text: method + date };
 }
 

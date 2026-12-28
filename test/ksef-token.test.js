@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseKsefToken, tokenRejectionAdvice } from '../extension/ksef-token.js';
+import { parseKsefToken, tokenRejectionAdvice, tokenValidUntil } from '../extension/ksef-token.js';
 
 const REFERENCE = '20270105-EC-0123456789-ABCDEF0123-4F';
 const SECRET = 'ab'.repeat(32);
@@ -20,6 +20,12 @@ for (const [name, segments, validTo] of [
 		assert.deepEqual(parseKsefToken(token), { nip: '5265877635', createdAt: '05.01.2027', validTo });
 	});
 }
+
+test('a token works until the end of its exp day, in local time', () => {
+	const end = new Date(tokenValidUntil(`${REFERENCE}|nip-5265877635|exp-20280104|${SECRET}`));
+	assert.deepEqual([end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes()], [2028, 0, 4, 23, 59]);
+	assert.equal(tokenValidUntil(`${REFERENCE}|nip-5265877635|${SECRET}`), null);
+});
 
 test('an incomplete token and a token of an internal identifier are refused', () => {
 	for (const token of [
