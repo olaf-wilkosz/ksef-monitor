@@ -202,6 +202,12 @@
 				justify-content: center;
 			}
 
+			.real-shot {
+				display: block;
+				border-radius: 8px;
+				box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+			}
+
 			.popup-frame {
 				width: 340px;
 				background: white;
@@ -517,48 +523,27 @@
 			<div class="slide-left">
 				<div class="slide-tag">
 					<div class="slide-tag-dot"></div>
-					<span class="slide-tag-text">Prosta konfiguracja</span>
+					<span class="slide-tag-text">Przypomnienia</span>
 				</div>
-				<div class="slide-headline">Gotowy<br />w 3 minuty</div>
+				<div class="slide-headline">Przypomni,<br />zanim logowanie<br />wygaśnie</div>
 				<div class="slide-sub">
-					Wklej token z portalu KSeF, ustaw PIN i gotowe. <br />
-					Kreator prowadzi Cię krok po kroku.
+					30, 7 i 1 dzień przed końcem tokenu <br />
+					albo certyfikatu. Kłódka przy firmie <br />
+					pokazuje, której logowanie się kończy.
 				</div>
 			</div>
 			<div class="slide-right">
 				<div class="slide-glow"></div>
 				<div class="slide-mockup">
-					<div class="browser-chrome" style="width: 420px">
+					<div class="browser-chrome" style="width: 372px">
 						<div class="browser-bar">
 							<div class="browser-dot r"></div>
 							<div class="browser-dot y"></div>
 							<div class="browser-dot g"></div>
-							<div class="browser-url">Konfiguracja · KSeF Monitor</div>
+							<div class="browser-url">ksef.podatki.gov.pl</div>
 						</div>
-						<div class="browser-content" style="padding: 12px">
-							<div class="popup-frame" style="width: 390px">
-								<div class="onb-header">
-									<div class="onb-tag">Gotowe!</div>
-									<div class="onb-title">KSeF Monitor aktywny</div>
-									<div class="onb-sub">Rozszerzenie działa w tle</div>
-									<div class="onb-progress-bg">
-										<div class="onb-progress-fill" style="width: 100%"></div>
-									</div>
-								</div>
-								<div class="success-body">
-									<div class="success-icon">🎉</div>
-									<div class="success-title">Wszystko gotowe!</div>
-									<div class="success-sub">
-										Rozszerzenie będzie sprawdzać nowe faktury co 60 min i powiadamiać przez badge
-										na ikonie.
-									</div>
-									<div class="success-checks">
-										✅ Token zaszyfrowany AES-256-GCM<br />✅ Połączenie z KSeF zweryfikowane<br />✅
-										Alarm co 60 min aktywny<br />✅ Archiwum zainicjalizowane
-									</div>
-								</div>
-								<div class="onb-footer"><button class="onb-btn">Zamknij ✕</button></div>
-							</div>
+						<div class="browser-content">
+							<img class="real-shot" src="captures/popup-reminder.png" width="340" height="600" alt="Przypomnienie o końcu ważności certyfikatu w popupie" />
 						</div>
 					</div>
 				</div>

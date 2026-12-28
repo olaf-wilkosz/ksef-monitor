@@ -65,7 +65,7 @@ Ustaw PIN – to hasło, którym rozszerzenie szyfruje token lub certyfikat loka
 **Krok 3 – Test połączenia**
 Rozszerzenie sprawdza, czy logowanie działa, i pobiera listę ostatnich faktur jako punkt wyjścia.
 
-<br><img src="store/screenshots/screenshot-3.png" width="900" alt="Konfiguracja zakończona – KSeF Monitor aktywny">
+<br><img src="store/screenshots/screenshot-2.png" width="900" alt="Kreator: logowanie tokenem albo certyfikatem KSeF">
 
 ---
 
@@ -101,7 +101,7 @@ Jeśli prowadzisz kilka działalności, możesz dodać token albo certyfikat dla
 
 Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 
-<br><img src="store/screenshots/screenshot-2.png" width="900" alt="Konfiguracja KSeF Monitor"><br>
+<br><img src="store/screenshots/screenshot-3.png" width="900" alt="Przypomnienie o końcu ważności certyfikatu i kłódka przy firmie"><br>
 
 | Ustawienie           | Opis                                                                   |
 | -------------------- | ---------------------------------------------------------------------- |
