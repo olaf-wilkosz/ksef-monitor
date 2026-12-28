@@ -122,3 +122,18 @@ test('a result saved after the NIP was removed does not bring the account back',
 	await storage.recordPollSuccess('6666666666');
 	assert.equal(await storage.getAccount('6666666666'), null);
 });
+
+test('a new NIP shows as new the invoices of this month, whatever an older config says', async () => {
+	const nip = '6666666666';
+	await storage.saveConfig({ ...(await storage.getConfig()), pendingDaysThreshold: 7 });
+	await storage.addAccount(nip, { encryptedToken: null, companyName: 'Nowa', intervalMs: 3_600_000 });
+	const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	const now = new Date();
+	const first = invoice({ nip, issueDate: day(new Date(now.getFullYear(), now.getMonth(), 1)) });
+	const lastMonth = invoice({ nip, issueDate: day(new Date(now.getFullYear(), now.getMonth(), 0)) });
+	assert.equal(await storage.initializeArchive(nip, [first, lastMonth]), 1);
+	const state = await storage.getInvoiceState(nip);
+	assert.deepEqual(state.pendingInvoices.map((inv) => inv.id), [first.ksefNumber]);
+	assert.deepEqual(state.recentArchive.map((inv) => inv.id), [lastMonth.ksefNumber]);
+	await storage.removeAccount(nip);
+});
