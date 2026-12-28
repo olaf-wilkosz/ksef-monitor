@@ -20,6 +20,10 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - Przy kilku firmach widok odrzuconego logowania mówi, której firmy dotyczy, i ma ten sam przełącznik firm co lista faktur, więc łatwo przejść do pozostałych, które działają normalnie. Odrzucona firma ma na nim znak „!”.
 - Firefox, Zen: przy wpisywaniu PIN-u w kreatorze przeglądarka nie podsuwa już wygenerowanego hasła.
 
+### Usunięte
+
+- Ustawienie „Nowe przez ostatnie”. Od 1.2.0 liczyło się tylko przy dodaniu NIP-u; teraz zawsze jest to bieżący miesiąc, a każda późniejsza faktura i tak trafia do „Nowych”.
+
 ## [1.2.1] - 2026-12-17
 
 ### Poprawione

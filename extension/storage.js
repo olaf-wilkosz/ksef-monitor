@@ -22,7 +22,7 @@
  *     }
  *   }
  *   activeNip:   string | null
- *   config:      { pollIntervalMinutes, notificationsEnabled, pendingDaysThreshold, lockAfterMinutes }
+ *   config:      { pollIntervalMinutes, notificationsEnabled, lockAfterMinutes }
  *   pinLockout:  { attempts, lockedUntil }
  *   errorLog:    Array<{ time, code, message }>
  *   archiveUndoBuffer: { nip, invoice } | null
@@ -106,7 +106,6 @@ export async function migrateToMultiNip() {
 	const newConfig = {
 		pollIntervalMinutes: oldConfig?.pollIntervalMinutes ?? 60,
 		notificationsEnabled: oldConfig?.notificationsEnabled ?? false,
-		pendingDaysThreshold: oldConfig?.pendingDaysThreshold ?? 'month',
 	};
 	await set(KEYS.CONFIG, newConfig);
 
@@ -254,7 +253,6 @@ export async function getConfig() {
 		(await get(KEYS.CONFIG)) ?? {
 			pollIntervalMinutes: 60,
 			notificationsEnabled: false,
-			pendingDaysThreshold: 'month',
 		}
 	);
 }
@@ -550,12 +548,10 @@ export function normalizeInvoice(raw) {
  * @returns {Promise<number>} liczba faktur w pending
  */
 export const initializeArchive = oneInvoiceChangeAtATime(async (nip, rawInvoices, syncCursor = null) => {
-	const cfg = await getConfig();
-	const threshold = cfg.pendingDaysThreshold ?? 'month';
-	const cutoff =
-		threshold === 'month'
-			? new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-			: new Date(Date.now() - Number(threshold) * 24 * 3_600_000);
+	// Invoices KSeF returns for the first time are new from the start of this month (the setting
+	// that chose 7, 14 or 30 days went in 2.0.0: it only mattered when a NIP is added)
+	const now = new Date();
+	const cutoff = new Date(now.getFullYear(), now.getMonth(), 1);
 
 	const state = await getInvoiceState(nip);
 	const stillPending = new Set(state.pendingInvoices.map((inv) => inv.id));

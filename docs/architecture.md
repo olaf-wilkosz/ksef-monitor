@@ -89,7 +89,7 @@ accounts: {
   },
 }
 activeNip: string | null
-config: { pollIntervalMinutes, pendingDaysThreshold: "month" | 7 | 14 | 30, notificationsEnabled }
+config: { pollIntervalMinutes, notificationsEnabled, lockAfterMinutes }   // pendingDaysThreshold usunięty w 2.0.0
 pinLockout: { attempts, lockedUntil }
 errorLog: Array<{ time, code, message }>        // najwyżej 50 wpisów
 archiveUndoBuffer: { nip, invoice } | null

@@ -117,7 +117,6 @@ async function loadState() {
 	config = cfgResult.config ?? {
 		pollIntervalMinutes: 60,
 		notificationsEnabled: false,
-		pendingDaysThreshold: 'month',
 	};
 
 	// Pobierz podsumowanie wszystkich kont z background
@@ -942,7 +941,6 @@ function bindEvents() {
 	document.getElementById('btnReinitArchive').addEventListener('click', handleReinitArchive);
 	document.getElementById('btnSettings').addEventListener('click', showSettingsView);
 	document.getElementById('selectInterval').addEventListener('change', autoSaveConfig);
-	document.getElementById('selectPendingDays').addEventListener('change', autoSaveConfig);
 	document.getElementById('selectLockAfter').addEventListener('change', autoSaveConfig);
 	document.getElementById('toggleNotifications').addEventListener('change', autoSaveConfig);
 	document.getElementById('btnBackFromSettings').addEventListener('click', async () => {
@@ -1339,7 +1337,6 @@ async function handleReinitArchive() {
 
 function showSettingsView() {
 	document.getElementById('selectInterval').value = String(config.pollIntervalMinutes ?? 60);
-	document.getElementById('selectPendingDays').value = String(config.pendingDaysThreshold ?? 'month');
 	document.getElementById('selectLockAfter').value = String(config.lockAfterMinutes ?? 30);
 	document.getElementById('toggleNotifications').checked = !!config.notificationsEnabled;
 	renderNipList();
@@ -1517,10 +1514,8 @@ function bindTooltip(target, text) {
 async function autoSaveConfig() {
 	const previousInterval = config.pollIntervalMinutes;
 	config.pollIntervalMinutes = parseInt(document.getElementById('selectInterval').value, 10);
-	config.pendingDaysThreshold = (() => {
-		const v = document.getElementById('selectPendingDays').value;
-		return v === 'month' ? 'month' : parseInt(v, 10);
-	})();
+	// The "Nowe przez ostatnie" setting is gone (2.0.0): its value leaves the stored config
+	delete config.pendingDaysThreshold;
 	config.lockAfterMinutes = parseInt(document.getElementById('selectLockAfter').value, 10);
 	config.notificationsEnabled = document.getElementById('toggleNotifications').checked;
 	await chrome.storage.local.set({ config });
