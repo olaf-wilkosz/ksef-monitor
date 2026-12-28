@@ -18,6 +18,7 @@ Rozszerzenie przeglądarki, które monitoruje nowe faktury zakupowe w Krajowym S
 - Wyświetla listę nowych faktur z nazwą wystawcy, numerem i kwotą
 - Wysyła powiadomienie push gdy przyjdzie nowa faktura (opcjonalnie)
 - Obsługuje **wiele NIP-ów** – przełączaj między działalnościami jednym kliknięciem
+- Loguje się **tokenem albo certyfikatem KSeF** i przypomina, zanim stracą ważność
 
 <br><img src="store/screenshots/screenshot-5.png" width="900" alt="Działa z Krajowym Systemem e-Faktur – KSeF API 2.0">
 
@@ -76,7 +77,7 @@ Rozszerzenie sprawdza, czy logowanie działa, i pobiera listę ostatnich faktur 
 
 **Lista faktur** jest podzielona na dwie sekcje:
 
-- **Nowe** – faktury młodsze niż wybrany próg, pogrubione
+- **Nowe** – faktury, których jeszcze nie przejrzałeś, pogrubione. Przy dodaniu NIP-u trafiają tu faktury od początku bieżącego miesiąca, a potem każda nowa
 - **Wcześniejsze** – starsze faktury zachowane jako kontekst
 
 **Akcje na fakturze:**
@@ -88,11 +89,11 @@ Rozszerzenie sprawdza, czy logowanie działa, i pobiera listę ostatnich faktur 
 
 Po oznaczeniu możesz cofnąć akcję przez **Cofnij** (masz 4 sekundy).
 
-**Sprawdź teraz** – wymusza natychmiastowe pobranie faktur poza harmonogramem.
+**Sprawdź teraz** – wymusza natychmiastowe pobranie faktur poza harmonogramem. Gdy limit zapytań KSeF się wyczerpie, przycisk odlicza czas do sprawdzenia, które przyjdzie samo.
 
 ### Wiele NIP-ów
 
-Jeśli prowadzisz kilka działalności, możesz dodać tokeny dla każdego NIP-u. Przełącznik w głównym widoku pozwala błyskawicznie zmieniać kontekst. Każdy NIP ma niezależne faktury i historię, a jeden PIN zabezpiecza wszystkie tokeny.
+Jeśli prowadzisz kilka działalności, możesz dodać token albo certyfikat dla każdego NIP-u. Przełącznik w głównym widoku pozwala błyskawicznie zmieniać kontekst i pokazuje kłódką firmę, której logowanie się kończy. Każdy NIP ma niezależne faktury i historię, a jeden PIN zabezpiecza je wszystkie.
 
 ---
 
@@ -102,13 +103,15 @@ Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 
 <br><img src="store/screenshots/screenshot-2.png" width="900" alt="Konfiguracja KSeF Monitor"><br>
 
-| Ustawienie           | Opis                                                        |
-| -------------------- | ----------------------------------------------------------- |
-| Podpięte NIP-y       | Lista kont; edycja nazwy firmy, dodawanie i usuwanie NIP-ów |
-| Interwał sprawdzania | Co ile godzin rozszerzenie odpytuje KSeF (min. 1h)          |
-| Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u         |
-| Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze   |
-| Odśwież archiwum     | Uzupełnia listę z ostatnich 100 dni, przywraca też ukryte   |
+| Ustawienie           | Opis                                                                   |
+| -------------------- | ---------------------------------------------------------------------- |
+| Podpięte NIP-y       | Lista kont; edycja nazwy firmy, logowanie, dodawanie i usuwanie NIP-ów |
+| Interwał sprawdzania | Co ile godzin rozszerzenie odpytuje KSeF (min. 1h)                     |
+| Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u                    |
+| Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze              |
+| Odśwież archiwum     | Uzupełnia listę z ostatnich 100 dni, przywraca też ukryte              |
+
+Kłódka przy NIP-ie mówi, czym firma się loguje i do kiedy. Pomarańczowa ostrzega przed końcem ważności, czerwona – że logowanie już nie działa. Kliknięcie otwiera kreator zmiany tokenu albo certyfikatu.
 
 ---
 
@@ -127,7 +130,7 @@ Rozszerzenie łączy się tylko z serwerami Ministerstwa Finansów: `api.ksef.mf
 ## Często zadawane pytania
 
 **Czy muszę być cały czas zalogowany do portalu KSeF?**
-Nie. Rozszerzenie loguje się samo, używając tokenu, i sprawdza faktury w tle, także gdy lista jest zablokowana.
+Nie. Rozszerzenie loguje się samo tokenem albo certyfikatem i sprawdza faktury w tle, także gdy lista jest zablokowana.
 
 **Kiedy potrzebny jest PIN?**
 Żeby zobaczyć listę po bezczynności komputera (domyślnie 30 minut) albo po ponownym uruchomieniu przeglądarki. Sprawdzanie i licznik na ikonie działają bez PIN-u do 7 dni od ostatniego logowania do KSeF. Dzień przed końcem przychodzi przypomnienie (jeśli powiadomienia są włączone), a potem na ikonie pojawia się „PIN”. Wpisanie PIN-u odnawia te 7 dni.
@@ -138,8 +141,8 @@ KSeF pozwala pobrać listę z ostatnich 100 dni i tyle pokazuje rozszerzenie. St
 **Token czy certyfikat?**
 Token można ograniczyć do samego „przeglądania faktur”, a to wszystko, czego rozszerzenie potrzebuje. Certyfikat daje wszystkie uprawnienia jego właściciela, np. także wystawianie faktur, choć rozszerzenie tylko je odczytuje. Wybierz certyfikat, jeśli i tak go używasz albo nie możesz wygenerować tokenu. Certyfikat jest ważny najwyżej 2 lata, a token wydany od 2027 r. domyślnie 90 dni (najwyżej rok). Rozszerzenie przypomni o końcu jednego i drugiego 30, 7 i 1 dzień wcześniej; przy tokenie, jeśli ma datę ważności w treści.
 
-**Zmieniłem token w portalu KSeF. Co robię?**
-Wejdź w ustawienia → ikona 🗑️ przy NIP-ie, a następnie przejdź przez konfigurację od nowa z nowym tokenem.
+**Zmieniłem token albo certyfikat w portalu KSeF. Co robię?**
+Wejdź w ustawienia i kliknij kłódkę przy NIP-ie. Kreator przyjmie nowy token albo certyfikat tej firmy, a faktury i oznaczenia zostaną. Gdy KSeF odrzuci logowanie, popup sam poprosi o nowe dane: nowy token wkleisz od razu w popupie, a kreator otworzysz przyciskiem pod spodem.
 
 **Czy rozszerzenie działa na Firefoksie?**
 Tak, od wersji 1.0.3 KSeF Monitor jest dostępny również w Firefox Add-ons.
@@ -156,6 +159,6 @@ Zgłoszenia przyjmujemy przez [Issues na GitHubie](https://github.com/olaf-wilko
 
 ## Prywatność
 
-Rozszerzenie nie zbiera żadnych danych analitycznych. Wszystkie dane (token, faktury, konfiguracja) są przechowywane wyłącznie lokalnie w przeglądarce. Rozszerzenie łączy się tylko z serwerami Ministerstwa Finansów.
+Rozszerzenie nie zbiera żadnych danych analitycznych. Wszystkie dane (token lub certyfikat, faktury, konfiguracja) są przechowywane wyłącznie lokalnie w przeglądarce. Rozszerzenie łączy się tylko z serwerami Ministerstwa Finansów.
 
 Pełna [polityka prywatności](https://olaf-wilkosz.github.io/ksef-monitor/privacy-policy.html).

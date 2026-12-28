@@ -19,7 +19,7 @@ KSeF Monitor to rozszerzenie przeglądarki, które sprawdza Krajowy System e-Fak
 
 JAK TO DZIAŁA
 
-Po jednorazowej konfiguracji (wklejenie tokenu KSeF, ustawienie PIN-u) rozszerzenie działa samodzielnie. Loguje się do KSeF API, sprawdza nowe faktury według ustalonego harmonogramu i wyświetla ich liczbę na ikonie w pasku przeglądarki. Kliknięcie ikony pokazuje listę z nazwą wystawcy, numerem faktury i kwotą.
+Po jednorazowej konfiguracji (wklejenie tokenu KSeF albo wskazanie certyfikatu KSeF, ustawienie PIN-u) rozszerzenie działa samodzielnie. Loguje się do KSeF API, sprawdza nowe faktury według ustalonego harmonogramu i wyświetla ich liczbę na ikonie w pasku przeglądarki. Kliknięcie ikony pokazuje listę z nazwą wystawcy, numerem faktury i kwotą.
 
 GŁÓWNE FUNKCJE
 
@@ -29,15 +29,18 @@ GŁÓWNE FUNKCJE
 • Oznaczanie faktur jako przejrzane z możliwością cofnięcia
 • Opcjonalne powiadomienia systemowe przy nowej fakturze
 • Obsługa wielu NIP-ów – monitoruj kilka działalności jednocześnie
+• Logowanie tokenem albo certyfikatem KSeF
+• Przypomnienie przed końcem ważności tokenu lub certyfikatu
+• Stan połączenia z KSeF widoczny w okienku rozszerzenia
 
 BEZPIECZEŃSTWO
 
-Token KSeF jest szyfrowany lokalnie algorytmem AES-256-GCM. Klucz pochodzi z Twojego PIN-u i nigdy nie jest zapisywany. Lista faktur blokuje się PIN-em, gdy komputer jest bezczynny, a licznik nowych faktur działa dalej. Rozszerzenie łączy się tylko z serwerami Ministerstwa Finansów: KSeF (faktury) i Białą Listą podatników VAT (nazwa firmy przy dodawaniu NIP-u). Żadne dane nie trafiają do twórcy rozszerzenia ani innych podmiotów.
+Token albo certyfikat KSeF z kluczem prywatnym jest szyfrowany lokalnie algorytmem AES-256-GCM. Klucz pochodzi z Twojego PIN-u i nigdy nie jest zapisywany, a hasło do klucza certyfikatu służy tylko do jego odczytania przy konfiguracji. Lista faktur blokuje się PIN-em, gdy komputer jest bezczynny, a licznik nowych faktur działa dalej. Rozszerzenie łączy się tylko z serwerami Ministerstwa Finansów: KSeF (faktury) i Białą Listą podatników VAT (nazwa firmy przy dodawaniu NIP-u). Żadne dane nie trafiają do twórcy rozszerzenia ani innych podmiotów.
 
 WYMAGANIA
 
 • Przeglądarka Chrome 103+ lub Firefox 142+
-• Token KSeF z uprawnieniem „przeglądanie faktur” (do wygenerowania w portalu ksef.podatki.gov.pl)
+• Token KSeF z uprawnieniem „przeglądanie faktur” albo certyfikat KSeF (oba do wygenerowania w portalu ksef.podatki.gov.pl)
 
 KONTAKT I ZGŁASZANIE BŁĘDÓW
 
@@ -74,19 +77,19 @@ Zablokowanie listy faktur PIN-em, gdy komputer jest bezczynny albo jego ekran zo
 **notifications – uzasadnienie**
 
 ```text
-Opcjonalne powiadomienia systemowe o nowych fakturach zakupowych i o konieczności ponownego zalogowania do KSeF.
+Opcjonalne powiadomienia systemowe o nowych fakturach zakupowych, o konieczności ponownego zalogowania do KSeF i o zbliżającym się końcu ważności tokenu lub certyfikatu.
 ```
 
 **storage – uzasadnienie**
 
 ```text
-Przechowywanie zaszyfrowanego tokenu KSeF, konfiguracji i listy faktur lokalnie w przeglądarce użytkownika.
+Przechowywanie zaszyfrowanego tokenu albo certyfikatu KSeF, konfiguracji i listy faktur lokalnie w przeglądarce użytkownika.
 ```
 
 **Uprawnienia dotyczące hosta – uzasadnienie**
 
 ```text
-Komunikacja z KSeF API Ministerstwa Finansów (api.ksef.mf.gov.pl) – wymagana do autoryzacji tokenem i pobierania metadanych faktur zakupowych.
+Komunikacja z KSeF API Ministerstwa Finansów (api.ksef.mf.gov.pl) – wymagana do autoryzacji tokenem albo certyfikatem KSeF i pobierania metadanych faktur zakupowych.
 ```
 
 **Użycie danych:** zaznaczone „Informacje finansowe i dane karty” oraz „Informacje dotyczące uwierzytelniania”, a także wszystkie trzy oświadczenia.
@@ -114,7 +117,7 @@ KSeF Monitor is a browser extension that checks Poland's National e-Invoice Syst
 
 HOW IT WORKS
 
-After a one-time setup (paste your KSeF token, set a PIN), the extension works on its own. It authenticates with the KSeF API, checks for new invoices on a schedule, and displays the count on the extension icon. Click the icon to see a list with vendor name, invoice number, and amount.
+After a one-time setup (paste your KSeF token or choose your KSeF certificate, set a PIN), the extension works on its own. It authenticates with the KSeF API, checks for new invoices on a schedule, and displays the count on the extension icon. Click the icon to see a list with vendor name, invoice number, and amount.
 
 KEY FEATURES
 
@@ -124,15 +127,18 @@ KEY FEATURES
 • Mark invoices as reviewed with undo support
 • Optional system notifications for new invoices
 • Multi-NIP support – monitor multiple businesses simultaneously
+• Log in with a KSeF token or a KSeF certificate
+• A reminder before your token or certificate expires
+• KSeF connection status in the extension window
 
 SECURITY
 
-Your KSeF token is encrypted locally using AES-256-GCM. The encryption key is derived from your PIN and is never stored. The invoice list locks with the PIN when the computer is idle, while the new-invoice counter keeps working. The extension connects only to servers of the Polish Ministry of Finance: KSeF (invoices) and the VAT taxpayers register (company name when you add a tax number). No data goes to the developer or any other party.
+Your KSeF token, or KSeF certificate with its private key, is encrypted locally using AES-256-GCM. The encryption key is derived from your PIN and is never stored; the certificate key's password is only used to read the key during setup. The invoice list locks with the PIN when the computer is idle, while the new-invoice counter keeps working. The extension connects only to servers of the Polish Ministry of Finance: KSeF (invoices) and the VAT taxpayers register (company name when you add a tax number). No data goes to the developer or any other party.
 
 REQUIREMENTS
 
 • Chrome 103+ or Firefox 142+
-• A KSeF token with "invoice viewing" permission (generated at ksef.podatki.gov.pl)
+• A KSeF token with "invoice viewing" permission or a KSeF certificate (both generated at ksef.podatki.gov.pl)
 
 CONTACT AND BUG REPORTS
 
