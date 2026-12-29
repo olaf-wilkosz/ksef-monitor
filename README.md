@@ -108,7 +108,7 @@ Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 | Podpięte NIP-y       | Lista kont; edycja nazwy firmy, logowanie, dodawanie i usuwanie NIP-ów |
 | Interwał sprawdzania | Jak często rozszerzenie sprawdza KSeF: od 15 minut do raz dziennie     |
 | Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u                    |
-| Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze              |
+| Powiadomienia push   | Powiadomienia o nowych fakturach i przypomnienia o logowaniu           |
 | Odśwież archiwum     | Uzupełnia listę z ostatnich 100 dni, przywraca też ukryte              |
 
 Kłódka przy NIP-ie mówi, czym firma się loguje i do kiedy. Pomarańczowa ostrzega przed końcem ważności, czerwona – że logowanie już nie działa. Kliknięcie otwiera kreator zmiany tokenu albo certyfikatu.
