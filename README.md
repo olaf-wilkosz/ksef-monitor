@@ -13,7 +13,7 @@ Rozszerzenie przeglądarki, które monitoruje nowe faktury zakupowe w Krajowym S
 
 ## Co robi
 
-- Sprawdza KSeF w tle co godzinę (lub rzadziej – do wyboru)
+- Sprawdza KSeF w tle tak często, jak wybierzesz: od co godzinę do raz dziennie
 - Pokazuje liczbę nieprzejrzanych faktur na ikonie w pasku przeglądarki
 - Wyświetla listę nowych faktur z nazwą wystawcy, numerem i kwotą
 - Wysyła powiadomienie push gdy przyjdzie nowa faktura (opcjonalnie)
@@ -93,7 +93,7 @@ Po oznaczeniu możesz cofnąć akcję przez **Cofnij** (masz 4 sekundy).
 
 ### Wiele NIP-ów
 
-Jeśli prowadzisz kilka działalności, możesz dodać token albo certyfikat dla każdego NIP-u. Przełącznik w głównym widoku pozwala błyskawicznie zmieniać kontekst i pokazuje kłódką firmę, której logowanie się kończy. Każdy NIP ma niezależne faktury i historię, a jeden PIN zabezpiecza je wszystkie.
+Jeśli prowadzisz kilka działalności, możesz dodać token albo certyfikat dla każdego NIP-u. Przełącznik w głównym widoku pozwala błyskawicznie zmieniać kontekst, a kłódka przy nazwie firmy ostrzega, że jej logowanie wkrótce wygaśnie. Każdy NIP ma niezależne faktury i historię, a jeden PIN zabezpiecza je wszystkie.
 
 ---
 
@@ -106,7 +106,7 @@ Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 | Ustawienie           | Opis                                                                   |
 | -------------------- | ---------------------------------------------------------------------- |
 | Podpięte NIP-y       | Lista kont; edycja nazwy firmy, logowanie, dodawanie i usuwanie NIP-ów |
-| Interwał sprawdzania | Co ile godzin rozszerzenie odpytuje KSeF (min. 1h)                     |
+| Interwał sprawdzania | Jak często rozszerzenie sprawdza KSeF: od co godzinę do raz dziennie   |
 | Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u                    |
 | Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze              |
 | Odśwież archiwum     | Uzupełnia listę z ostatnich 100 dni, przywraca też ukryte              |

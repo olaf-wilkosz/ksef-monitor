@@ -23,7 +23,7 @@ Po jednorazowej konfiguracji (wklejenie tokenu KSeF albo wskazanie certyfikatu K
 
 GŁÓWNE FUNKCJE
 
-• Automatyczne sprawdzanie KSeF co godzinę lub rzadziej – Ty decydujesz
+• Automatyczne sprawdzanie KSeF w tle – Ty wybierasz, jak często: od co godzinę do raz dziennie
 • Licznik nieprzejrzanych faktur na ikonie rozszerzenia
 • Lista faktur z nazwą wystawcy, numerem i kwotą brutto
 • Oznaczanie faktur jako przejrzane z możliwością cofnięcia
@@ -121,7 +121,7 @@ After a one-time setup (paste your KSeF token or choose your KSeF certificate, s
 
 KEY FEATURES
 
-• Automatic KSeF polling every hour or less frequently – your choice
+• Automatic KSeF checks in the background – you choose how often, from hourly to daily
 • Unread invoice counter on the extension icon
 • Invoice list with vendor name, number, and gross amount
 • Mark invoices as reviewed with undo support
