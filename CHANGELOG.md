@@ -12,9 +12,11 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 - To samo przypomnienie dla tokenów z datą ważności w treści (człon `exp`, tokeny wydawane od 2027 r.): token działa do końca tego dnia, a pigułka mówi „Token do DD.MM”. Przy kilku firmach przełącznik pokazuje przy firmie pomarańczową (kończy się) albo czerwoną (wygasło) kłódkę, więc widać to bez przełączania. Tokeny bez tej daty nie dostają przypomnienia; gdy wygasną, KSeF odrzuci logowanie i popup poprosi o nowy token.
 - W ustawieniach przy każdej firmie jest kłódka logowania: szara, gdy wszystko gra, pomarańczowa z „!” przed końcem certyfikatu, czerwona z „!”, gdy KSeF odrzucił logowanie albo certyfikat wygasł. Dymek (po najechaniu albo z klawiatury) mówi, czym firma się loguje i do kiedy, a kliknięcie otwiera kreator.
 - W nagłówku popupu widać, czy KSeF odpowiada: „KSeF działa” albo „Brak połączenia od HH:MM”, a po najechaniu myszą czas ostatniej odpowiedzi i przyczynę błędu. Wskaźnik korzysta wyłącznie z zapytań, które rozszerzenie i tak wysyła do KSeF; błędy logowania nie są traktowane jako awaria.
+- Interwał sprawdzania co 15 albo co 30 minut, w ustawieniach i w kreatorze. Częściej MF nie zaleca odpytywać KSeF. Domyślnie nadal co godzinę.
 
 ### Poprawione
 
+- Opis powiadomień w ustawieniach mówi „Nowe faktury i przypomnienia o logowaniu”, bo powiadomienia przypominają też o końcu ważności tokenu i certyfikatu.
 - Po wykorzystaniu limitu zapytań do KSeF popup pokazuje „Wykorzystano limit zapytań”, a zamiast „Sprawdź teraz” jest wyłączony przycisk z odliczaniem do sprawdzenia, które przyjdzie samo („Ponowne sprawdzenie za 11:42”). Wcześniej kliknięcie kasowało to oczekiwanie i pytało KSeF od nowa. Po przerwie faktury sprawdzają się od razu, a nie dopiero po pełnym interwale.
 - Popup po odrzuceniu tokenu: token innej firmy jest od razu odrzucany z wyjaśnieniem, a komunikaty o błędach (np. zły PIN) są wreszcie widoczne. Wcześniej token innej firmy przechodził bez słowa i niczego nie naprawiał.
 - Przy kilku firmach widok odrzuconego logowania mówi, której firmy dotyczy, i ma ten sam przełącznik firm co lista faktur, więc łatwo przejść do pozostałych, które działają normalnie. Odrzucona firma ma na nim znak „!”.
