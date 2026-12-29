@@ -13,7 +13,7 @@ Rozszerzenie przeglądarki, które monitoruje nowe faktury zakupowe w Krajowym S
 
 ## Co robi
 
-- Sprawdza KSeF w tle tak często, jak wybierzesz: od co godzinę do raz dziennie
+- Sprawdza KSeF w tle tak często, jak wybierzesz: od 15 minut do raz dziennie
 - Pokazuje liczbę nieprzejrzanych faktur na ikonie w pasku przeglądarki
 - Wyświetla listę nowych faktur z nazwą wystawcy, numerem i kwotą
 - Wysyła powiadomienie push gdy przyjdzie nowa faktura (opcjonalnie)
@@ -106,7 +106,7 @@ Otwórz rozszerzenie → ikona ⚙️ obok przycisku „Sprawdź teraz”.
 | Ustawienie           | Opis                                                                   |
 | -------------------- | ---------------------------------------------------------------------- |
 | Podpięte NIP-y       | Lista kont; edycja nazwy firmy, logowanie, dodawanie i usuwanie NIP-ów |
-| Interwał sprawdzania | Jak często rozszerzenie sprawdza KSeF: od co godzinę do raz dziennie   |
+| Interwał sprawdzania | Jak często rozszerzenie sprawdza KSeF: od 15 minut do raz dziennie     |
 | Blokuj listę PIN-em  | Po jakiej bezczynności komputera lista wymaga PIN-u                    |
 | Powiadomienia push   | Czy pokazywać powiadomienie systemowe przy nowej fakturze              |
 | Odśwież archiwum     | Uzupełnia listę z ostatnich 100 dni, przywraca też ukryte              |
