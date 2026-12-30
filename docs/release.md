@@ -33,7 +33,7 @@ Workflow `release.yml` buduje ZIP-y Chrome i Firefox, tworzy wydanie na GitHubie
 
 Panel dewelopera, Pakiet, Prześlij nowy pakiet, wybrać ZIP Chrome z wydania na GitHubie.
 
-- [ ] Opis PL/EN z `store/listing.md`, jeśli zmieniły się funkcje.
+- [ ] Opis z `store/listing.md`, jeśli zmieniły się funkcje.
 - [ ] Zakładka Prywatność: uzasadnienia uprawnień i deklaracje danych, jeśli zmieniły się uprawnienia albo dane.
 - [ ] Grafiki, jeśli zmienił się UI: `npm run store:images` robi zrzuty popupu i kreatora na przykładowych danych i renderuje slajdy (źródła HTML w `store/screenshots/`). Do sklepów idą pliki `*-store.png`: zrzuty 1280×800, kafelki 440×280 i 1400×560, 24 bity bez kanału alfa.
 - [ ] Wysłać do recenzji. Trwa zwykle 1–7 dni, w święta dłużej. Póki wersja jest w recenzji, nie da się wgrać kolejnej (można ją wycofać z recenzji).
