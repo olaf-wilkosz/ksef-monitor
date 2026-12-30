@@ -79,10 +79,9 @@ async function build(target) {
 	try {
 		writeFileSync(zipPath, zipSync(files, { level: 9, mtime: new Date('2026-01-01T00:00:00Z') }));
 	} catch (error) {
-		throw new Error(
-			`Could not write ${relative(ROOT, zipPath)} (${error.code}). Is a browser using that file? The folder dist/${target} is up to date.`,
-			{ cause: error },
-		);
+		throw new Error(`Could not write ${relative(ROOT, zipPath)} (${error.code}). Is a browser using that file? The folder dist/${target} is up to date.`, {
+			cause: error,
+		});
 	}
 	const kb = (statSync(zipPath).size / 1024).toFixed(1);
 	console.log(`${target}: ${relative(ROOT, zipPath)} (${Object.keys(files).length} files, ${kb} KB)`);

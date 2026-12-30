@@ -1317,15 +1317,7 @@
 							aria-label="Cyfra 4 z 4"
 							aria-describedby="pinError"
 						/>
-						<button
-							type="button"
-							class="otp-toggle"
-							id="pinToggle"
-							aria-label="Pokaż PIN"
-							aria-pressed="false"
-						>
-							👁
-						</button>
+						<button type="button" class="otp-toggle" id="pinToggle" aria-label="Pokaż PIN" aria-pressed="false">👁</button>
 					</div>
 					<div class="btn-row">
 						<button class="btn btn-primary" id="btnPinConfirm">Zaloguj ponownie</button>
@@ -1350,83 +1342,71 @@
 				<div class="pin-title" id="newLoginTitle">⚠️ Token unieważniony</div>
 				<div class="pin-hint" id="newLoginCompany" style="font-weight: 600; color: #013f71"></div>
 				<div class="pin-hint" id="newLoginReason" hidden></div>
-				<div class="pin-hint" id="newLoginHint">
-					Wygeneruj nowy token w portalu KSeF, wklej go poniżej i potwierdź PIN-em.
-				</div>
+				<div class="pin-hint" id="newLoginHint">Wygeneruj nowy token w portalu KSeF, wklej go poniżej i potwierdź PIN-em.</div>
 				<div id="newTokenForm">
-				<textarea
-					class="pin-input"
-					id="newTokenInput"
-					rows="3"
-					aria-label="Nowy token KSeF"
-					placeholder="Wklej nowy token KSeF..."
-					style="resize: none; font-size: 12px; line-height: 1.6; margin-bottom: 8px"
-				></textarea>
-				<div class="otp-row" role="group" aria-labelledby="newTokenPinGroupLabel" style="margin-bottom: 0">
-					<span id="newTokenPinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox0"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 1 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox1"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 2 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox2"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 3 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox3"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 4 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<button
-						type="button"
-						class="otp-toggle"
-						id="newTokenPinToggle"
-						aria-label="Pokaż PIN"
-						aria-pressed="false"
-					>
-						👁
-					</button>
-				</div>
-				<!-- One message room under the PIN: an error, or else the NIP check of the pasted token -->
-				<div id="newTokenMessages">
-					<div class="pin-error" id="newTokenError" role="alert" aria-live="polite" aria-atomic="true"></div>
-					<div id="newTokenNipConfirm" role="status"></div>
-				</div>
-				<div class="btn-row" style="margin-top: 0">
-					<button class="btn btn-primary" id="btnNewTokenConfirm">Zapisz nowy token</button>
-				</div>
+					<textarea
+						class="pin-input"
+						id="newTokenInput"
+						rows="3"
+						aria-label="Nowy token KSeF"
+						placeholder="Wklej nowy token KSeF..."
+						style="resize: none; font-size: 12px; line-height: 1.6; margin-bottom: 8px"
+					></textarea>
+					<div class="otp-row" role="group" aria-labelledby="newTokenPinGroupLabel" style="margin-bottom: 0">
+						<span id="newTokenPinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox0"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 1 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox1"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 2 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox2"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 3 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox3"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 4 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<button type="button" class="otp-toggle" id="newTokenPinToggle" aria-label="Pokaż PIN" aria-pressed="false">👁</button>
+					</div>
+					<!-- One message room under the PIN: an error, or else the NIP check of the pasted token -->
+					<div id="newTokenMessages">
+						<div class="pin-error" id="newTokenError" role="alert" aria-live="polite" aria-atomic="true"></div>
+						<div id="newTokenNipConfirm" role="status"></div>
+					</div>
+					<div class="btn-row" style="margin-top: 0">
+						<button class="btn btn-primary" id="btnNewTokenConfirm">Zapisz nowy token</button>
+					</div>
 				</div>
 				<!-- Certificate files are picked in the wizard window: a file dialog closes the popup in Firefox -->
-				<button class="btn btn-secondary" id="btnRenewLogin" style="width: 100%; margin-top: 10px">
-					Albo wybierz inny sposób logowania
-				</button>
+				<button class="btn btn-secondary" id="btnRenewLogin" style="width: 100%; margin-top: 10px">Albo wybierz inny sposób logowania</button>
 			</div>
 		</div>
 
@@ -1451,21 +1431,9 @@
 				<div class="invoice-list" id="invoiceList">
 					<div class="empty-state">
 						<div class="empty-state-icon">
-							<svg
-								width="36"
-								height="36"
-								viewBox="0 0 36 36"
-								fill="none"
-								xmlns="http://www.w3.org/2000/svg"
-							>
+							<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
 								<circle cx="18" cy="18" r="17" stroke="#b0c8e0" stroke-width="1.5" />
-								<path
-									d="M11 18.5l5 5 9-9"
-									stroke="#013f71"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
+								<path d="M11 18.5l5 5 9-9" stroke="#013f71" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 							</svg>
 						</div>
 						<div class="empty-state-text">Wszystko przejrzane</div>
@@ -1482,14 +1450,7 @@
 
 			<div class="btn-row" style="padding: 8px 12px 12px">
 				<button class="btn btn-primary" id="btnCheckNow">🔄 Sprawdź teraz</button>
-				<button
-					class="btn btn-primary btn-icon"
-					id="btnSettings"
-					aria-label="Ustawienia"
-					style="width: auto; flex: none; opacity: 0.75"
-				>
-					⚙️
-				</button>
+				<button class="btn btn-primary btn-icon" id="btnSettings" aria-label="Ustawienia" style="width: auto; flex: none; opacity: 0.75">⚙️</button>
 			</div>
 		</div>
 
@@ -1499,9 +1460,7 @@
 				<!-- Focus starts here, so Tab goes through the settings from the top -->
 				<div class="section-title" id="settingsStart" tabindex="-1" style="outline: none">Podpięte NIP-y</div>
 				<div id="nipListSettings" style="margin-bottom: 8px"></div>
-				<button class="btn btn-secondary" id="btnAddNip" style="width: 100%; margin-bottom: 10px">
-					+ Dodaj NIP
-				</button>
+				<button class="btn btn-secondary" id="btnAddNip" style="width: 100%; margin-bottom: 10px">+ Dodaj NIP</button>
 
 				<hr class="sep" />
 				<div class="section-title">Polling</div>
@@ -1550,22 +1509,12 @@
 			</div>
 			<!-- Wszystkie przyciski akcji przyklejone do dołu, poza scrollowalnym settings-wrap -->
 			<div class="settings-actions">
-				<button class="btn btn-primary" id="btnReinitArchive" style="width: 100%; margin-bottom: 6px">
-					🔄 Odśwież archiwum faktur
-				</button>
+				<button class="btn btn-primary" id="btnReinitArchive" style="width: 100%; margin-bottom: 6px">🔄 Odśwież archiwum faktur</button>
 				<div
 					id="reinitError"
 					role="alert"
 					aria-live="polite"
-					style="
-						font-size: 11px;
-						color: #c62828;
-						margin-bottom: 6px;
-						padding: 6px 8px;
-						background: #ffebee;
-						border-radius: 6px;
-						line-height: 1.4;
-					"
+					style="font-size: 11px; color: #c62828; margin-bottom: 6px; padding: 6px 8px; background: #ffebee; border-radius: 6px; line-height: 1.4"
 				></div>
 				<button class="btn btn-secondary" id="btnBackFromSettings" style="width: 100%">← Wróć</button>
 			</div>
@@ -1625,15 +1574,7 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="confirmModalTitle"
-			style="
-				display: none;
-				position: fixed;
-				inset: 0;
-				background: rgba(0, 0, 0, 0.45);
-				z-index: 1000;
-				align-items: center;
-				justify-content: center;
-			"
+			style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 1000; align-items: center; justify-content: center"
 		>
 			<div
 				style="
@@ -1645,26 +1586,12 @@
 					box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
 				"
 			>
-				<div
-					id="confirmModalTitle"
-					style="font-size: 13px; font-weight: 600; color: #1a1a2e; margin-bottom: 8px"
-				></div>
-				<div
-					id="confirmModalDesc"
-					style="font-size: 12px; color: #666; margin-bottom: 16px; line-height: 1.5"
-				></div>
+				<div id="confirmModalTitle" style="font-size: 13px; font-weight: 600; color: #1a1a2e; margin-bottom: 8px"></div>
+				<div id="confirmModalDesc" style="font-size: 12px; color: #666; margin-bottom: 16px; line-height: 1.5"></div>
 				<div style="display: flex; gap: 8px; justify-content: flex-end">
 					<button
 						id="confirmCancel"
-						style="
-							background: #f0f0f0;
-							border: none;
-							border-radius: 7px;
-							padding: 7px 14px;
-							font-size: 12px;
-							cursor: pointer;
-							color: #333;
-						"
+						style="background: #f0f0f0; border: none; border-radius: 7px; padding: 7px 14px; font-size: 12px; cursor: pointer; color: #333"
 					>
 						Anuluj
 					</button>

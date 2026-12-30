@@ -191,8 +191,7 @@ function applyAddModeUI() {
 	const title1 = document.getElementById('step1title');
 	if (title1) title1.textContent = renewNip ? '🔑 Nowe logowanie do KSeF' : '🔑 Dodaj kolejną firmę';
 	// The company stays in the title whichever method is chosen
-	if (title1 && renewNip)
-		renewCompanyName.then((name) => (title1.textContent = `🔑 Nowe logowanie: ${name ?? `NIP ${renewNip}`}`));
+	if (title1 && renewNip) renewCompanyName.then((name) => (title1.textContent = `🔑 Nowe logowanie: ${name ?? `NIP ${renewNip}`}`));
 	const sub1 = document.getElementById('step1subtitle');
 	if (sub1)
 		sub1.textContent = renewNip
@@ -220,16 +219,13 @@ function selectMethod(method) {
 	document.getElementById('methodChosen').hidden = !method;
 	document.getElementById('panelToken').hidden = method !== 'token';
 	document.getElementById('panelCertificate').hidden = method !== 'certificate';
-	document.getElementById('methodName').textContent =
-		method === 'certificate' ? '📄 Certyfikat KSeF' : method === 'token' ? '🔑 Token KSeF' : '';
+	document.getElementById('methodName').textContent = method === 'certificate' ? '📄 Certyfikat KSeF' : method === 'token' ? '🔑 Token KSeF' : '';
 	if (method === 'certificate') document.getElementById('inputNip').value = certificateNip;
 	const subtitle = document.getElementById('step1subtitle');
 	subtitle.dataset.choice ??= subtitle.textContent;
 	subtitle.textContent =
 		{
-			token: renewNip
-				? `Wklej nowy token tej firmy (NIP ${renewNip}) z portalu KSeF.`
-				: 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
+			token: renewNip ? `Wklej nowy token tej firmy (NIP ${renewNip}) z portalu KSeF.` : 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
 			certificate: renewNip
 				? 'Wskaż nowe pliki z portalu KSeF i hasło do klucza (nie zapisujemy go).'
 				: 'Wskaż pliki z portalu KSeF, hasło do klucza (nie zapisujemy go) i NIP.',
@@ -270,9 +266,7 @@ getNipList().then((nips) => (knownNips = nips));
 function renderSummary() {
 	const method = pendingConfig.method;
 	const t = method === 'token' ? readState.token : null;
-	document.getElementById('tokenInfo').textContent = t
-		? `Token wygenerowany ${t.createdAt}` + (t.validTo ? `, ważny do ${t.validTo}` : '')
-		: '';
+	document.getElementById('tokenInfo').textContent = t ? `Token wygenerowany ${t.createdAt}` + (t.validTo ? `, ważny do ${t.validTo}` : '') : '';
 
 	const c = method === 'certificate' ? readState.certificate : null;
 	const certInfo = document.getElementById('certInfo');
@@ -380,8 +374,7 @@ async function onCertificateFile() {
 	if (file) {
 		try {
 			const cert = readCertificate(await file.arrayBuffer());
-			const owner =
-				cert.subject.commonName ?? [cert.subject.givenName, cert.subject.surname].filter(Boolean).join(' ');
+			const owner = cert.subject.commonName ?? [cert.subject.givenName, cert.subject.surname].filter(Boolean).join(' ');
 			readState.certificate = { owner: owner || 'Certyfikat', notAfter: cert.notAfter };
 		} catch {
 			errorEl.textContent = 'To nie jest plik certyfikatu (.crt) z portalu KSeF.';
@@ -526,12 +519,8 @@ function resetTestUI() {
 	const backBtn = document.getElementById('btn2Back');
 	if (backBtn) backBtn.style.display = '';
 	const certificate = pendingConfig.method === 'certificate';
-	document.getElementById('labelAuth').textContent = certificate
-		? 'Logowanie certyfikatem (podpis XAdES)'
-		: 'Logowanie tokenem';
-	document.getElementById('step2title').textContent = certificate
-		? '🔌 Weryfikacja certyfikatu'
-		: '🔌 Weryfikacja tokenu';
+	document.getElementById('labelAuth').textContent = certificate ? 'Logowanie certyfikatem (podpis XAdES)' : 'Logowanie tokenem';
+	document.getElementById('step2title').textContent = certificate ? '🔌 Weryfikacja certyfikatu' : '🔌 Weryfikacja tokenu';
 	setPanel('testPanel', 'loading', 'Łączę z KSeF API...', '');
 	setIcon('iconKey', '⏳');
 	setIcon('iconAuth', '⏳');
@@ -586,12 +575,7 @@ async function runTokenTest() {
 			if (certificate) {
 				const { advice, retry } = certificateRejectionAdvice(response?.status);
 				const reason = response?.reason ?? response?.error ?? 'Błąd logowania';
-				showError(
-					'KSeF odrzucił certyfikat',
-					`Powód podany przez KSeF: ${reason}`,
-					[advice],
-					retry ? 'retry' : 'back',
-				);
+				showError('KSeF odrzucił certyfikat', `Powód podany przez KSeF: ${reason}`, [advice], retry ? 'retry' : 'back');
 			} else if (is450) {
 				const { advice, retry } = tokenRejectionAdvice(response.reason);
 				showError('KSeF odrzucił token', `Powód podany przez KSeF: ${response.reason}`, [advice], retry ? 'retry' : 'back');
@@ -599,31 +583,21 @@ async function runTokenTest() {
 				showError(
 					'Autoryzacja nieudana',
 					response?.error || 'Błąd autoryzacji',
-					[
-						'Upewnij się, że token ma uprawnienie "przeglądanie faktur"',
-						'Sprawdź czy NIP odpowiada właścicielowi tokenu',
-					],
-					'back'
+					['Upewnij się, że token ma uprawnienie "przeglądanie faktur"', 'Sprawdź czy NIP odpowiada właścicielowi tokenu'],
+					'back',
 				);
 			}
 		}
 	} catch (err) {
 		setIcon('iconAuth', '❌');
-		showError('Błąd komunikacji z rozszerzeniem', err.message, [
-			'Spróbuj ponownie – to może być chwilowy błąd service workera',
-		]);
+		showError('Błąd komunikacji z rozszerzeniem', err.message, ['Spróbuj ponownie – to może być chwilowy błąd service workera']);
 	}
 }
 
 function onTokenTestSuccess() {
 	const certificate = pendingConfig.method === 'certificate';
 	const what = certificate ? 'certyfikat z kluczem' : 'token';
-	setPanel(
-		'testPanel',
-		'success',
-		certificate ? '✅ Logowanie certyfikatem działa!' : '✅ Token zweryfikowany!',
-		'Możesz teraz ustawić PIN.',
-	);
+	setPanel('testPanel', 'success', certificate ? '✅ Logowanie certyfikatem działa!' : '✅ Token zweryfikowany!', 'Możesz teraz ustawić PIN.');
 
 	// W trybie add – "Potwierdź PIN", w normalnym – "Ustaw PIN"
 	document.getElementById('step2title').textContent = isAddMode ? '🔒 Potwierdź PIN' : '🔒 Ustaw PIN';
@@ -844,7 +818,7 @@ async function runFetchInvoices() {
 				'fetchPanel',
 				'success',
 				`Pobrano ${count} ${pluralFaktury(count)}.`,
-				count > 0 ? `${count} nieprzejrzanych z bieżącego miesiąca.` : 'Brak faktur z bieżącego miesiąca.'
+				count > 0 ? `${count} nieprzejrzanych z bieżącego miesiąca.` : 'Brak faktur z bieżącego miesiąca.',
 			);
 			await chrome.runtime.sendMessage({
 				type: 'UPDATE_INTERVAL',
@@ -855,17 +829,11 @@ async function runFetchInvoices() {
 				'fetchPanel',
 				'error',
 				'Nie udało się pobrać faktur',
-				(response?.error || 'Nieznany błąd') +
-					'\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach, kiedy będziesz gotowy.'
+				(response?.error || 'Nieznany błąd') + '\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach, kiedy będziesz gotowy.',
 			);
 		}
 	} catch {
-		setPanel(
-			'fetchPanel',
-			'error',
-			'Błąd połączenia',
-			'Rozszerzenie zostało skonfigurowane. Spróbuj odświeżyć archiwum z poziomu ustawień.'
-		);
+		setPanel('fetchPanel', 'error', 'Błąd połączenia', 'Rozszerzenie zostało skonfigurowane. Spróbuj odświeżyć archiwum z poziomu ustawień.');
 	}
 
 	const summary = document.getElementById('finalSummary');

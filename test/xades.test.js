@@ -61,7 +61,7 @@ for (const kind of ['ec', 'rsa']) {
 		const request = xml.replace(/<ds:Signature [\s\S]*<\/ds:Signature>/, '');
 		assert.equal(
 			request,
-			`<AuthTokenRequest xmlns="http://ksef.mf.gov.pl/auth/token/2.1"><Challenge>${CHALLENGE}</Challenge><ContextIdentifier><Nip>${NIP}</Nip></ContextIdentifier><SubjectIdentifierType>certificateSubject</SubjectIdentifierType></AuthTokenRequest>`
+			`<AuthTokenRequest xmlns="http://ksef.mf.gov.pl/auth/token/2.1"><Challenge>${CHALLENGE}</Challenge><ContextIdentifier><Nip>${NIP}</Nip></ContextIdentifier><SubjectIdentifierType>certificateSubject</SubjectIdentifierType></AuthTokenRequest>`,
 		);
 		const signedInfo = xml.match(/<ds:SignedInfo [\s\S]*<\/ds:SignedInfo>/)[0];
 		const properties = xml.match(/<xades:SignedProperties [\s\S]*<\/xades:SignedProperties>/)[0];
@@ -90,6 +90,14 @@ test('values that do not fit the schema are not put into the XML', async () => {
 
 /** The public half of a private key, as a JWK the verify key can be made from. */
 async function exportPublic(pkcs8, algorithm) {
-	const { d: _d, p: _p, q: _q, dp: _dp, dq: _dq, qi: _qi, ...jwk } = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', pkcs8, algorithm, true, ['sign']));
+	const {
+		d: _d,
+		p: _p,
+		q: _q,
+		dp: _dp,
+		dq: _dq,
+		qi: _qi,
+		...jwk
+	} = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', pkcs8, algorithm, true, ['sign']));
 	return { ...jwk, key_ops: ['verify'] };
 }

@@ -472,9 +472,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 			console.error('[KSeF Monitor] Błąd obsługi wiadomości:', err);
 			sendResponse({
 				ok: false,
-				error: [err.message, err.code ? `[${err.code}]` : '', err.status ? `HTTP ${err.status}` : '']
-					.filter(Boolean)
-					.join(' '),
+				error: [err.message, err.code ? `[${err.code}]` : '', err.status ? `HTTP ${err.status}` : ''].filter(Boolean).join(' '),
 				code: err.code,
 				status: err.status,
 			});
@@ -492,7 +490,7 @@ function runPoll(nip) {
 	if (!pollsInProgress.has(nip)) {
 		pollsInProgress.set(
 			nip,
-			pollOnce(nip).finally(() => pollsInProgress.delete(nip))
+			pollOnce(nip).finally(() => pollsInProgress.delete(nip)),
 		);
 	}
 	return pollsInProgress.get(nip);
@@ -675,7 +673,7 @@ async function pinOpensStoredToken(pin) {
 		if (!encrypted) continue;
 		return decryptToken(encrypted, pin).then(
 			() => true,
-			() => false
+			() => false,
 		);
 	}
 	return null;

@@ -8,7 +8,9 @@ desktop.ini
 *.crx
 
 # Edytory
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 *.swp
 

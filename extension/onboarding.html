@@ -639,9 +639,7 @@
 				<div class="card-header">
 					<div class="step-indicator">Krok 1 z 3</div>
 					<div class="card-title" id="step1title">🔑 Logowanie do KSeF</div>
-					<div class="card-subtitle" id="step1subtitle">
-						Wybierz, czym rozszerzenie ma się logować. Zawsze możesz zmienić wybór.
-					</div>
+					<div class="card-subtitle" id="step1subtitle">Wybierz, czym rozszerzenie ma się logować. Zawsze możesz zmienić wybór.</div>
 				</div>
 				<div class="card-body">
 					<!-- Login method: two options; choosing one hides the list until "Zmień" -->
@@ -680,13 +678,7 @@
 								<div class="form-error" id="tokenError" role="alert" aria-live="polite"></div>
 							</div>
 							<div class="collapsible" id="howToCollapsible">
-								<button
-									class="collapsible-trigger"
-									id="btnHowTo"
-									type="button"
-									aria-expanded="false"
-									aria-controls="bodyHowTo"
-								>
+								<button class="collapsible-trigger" id="btnHowTo" type="button" aria-expanded="false" aria-controls="bodyHowTo">
 									<span class="collapsible-arrow" id="arrowHowTo">▶</span>
 									Jak wygenerować token KSeF?
 								</button>
@@ -697,9 +689,7 @@
 										<ol>
 											<li>
 												Zaloguj się do
-												<a href="https://ksef.podatki.gov.pl" target="_blank"
-													>ksef.podatki.gov.pl</a
-												>
+												<a href="https://ksef.podatki.gov.pl" target="_blank">ksef.podatki.gov.pl</a>
 												(Profil Zaufany / e-Dowód / cert. kwalifikowany)
 											</li>
 											<li>
@@ -754,13 +744,7 @@
 							/>
 							<div class="form-error" id="certError" role="alert" aria-live="polite"></div>
 							<div class="collapsible">
-								<button
-									class="collapsible-trigger"
-									id="btnHowToCert"
-									type="button"
-									aria-expanded="false"
-									aria-controls="bodyHowToCert"
-								>
+								<button class="collapsible-trigger" id="btnHowToCert" type="button" aria-expanded="false" aria-controls="bodyHowToCert">
 									<span class="collapsible-arrow" id="arrowHowToCert">▶</span>
 									Jak wygenerować certyfikat KSeF?
 								</button>
@@ -769,9 +753,7 @@
 										<ol>
 											<li>
 												Zaloguj się do
-												<a href="https://ksef.podatki.gov.pl" target="_blank"
-													>ksef.podatki.gov.pl</a
-												>
+												<a href="https://ksef.podatki.gov.pl" target="_blank">ksef.podatki.gov.pl</a>
 											</li>
 											<li>
 												Menu → <b>Certyfikaty</b> →
@@ -793,9 +775,8 @@
 											</li>
 										</ol>
 										<div style="margin-top: 8px; color: #c62828">
-											⚠️ Certyfikat daje wszystkie Twoje uprawnienia w KSeF, także np. wystawianie
-											faktur. Rozszerzenie tylko odczytuje faktury, ale jeśli wolisz dać mu sam
-											odczyt, wybierz token z uprawnieniem „przeglądanie faktur".
+											⚠️ Certyfikat daje wszystkie Twoje uprawnienia w KSeF, także np. wystawianie faktur. Rozszerzenie tylko odczytuje
+											faktury, ale jeśli wolisz dać mu sam odczyt, wybierz token z uprawnieniem „przeglądanie faktur".
 										</div>
 									</div>
 								</div>
@@ -846,13 +827,7 @@
 
 					<!-- Collapsible: Opcje zaawansowane -->
 					<div class="collapsible">
-						<button
-							class="collapsible-trigger"
-							id="btnAdvanced"
-							type="button"
-							aria-expanded="false"
-							aria-controls="bodyAdvanced"
-						>
+						<button class="collapsible-trigger" id="btnAdvanced" type="button" aria-expanded="false" aria-controls="bodyAdvanced">
 							<span class="collapsible-arrow" id="arrowAdvanced">▶</span>
 							Opcje zaawansowane
 						</button>
@@ -916,25 +891,12 @@
 					<div class="pin-section" id="pinSection">
 						<hr class="pin-divider" />
 						<div class="slide-in">
-							<div
-								id="pinSectionTitle"
-								style="font-size: 13px; font-weight: 700; color: #1a1a2e; margin-bottom: 10px"
-							>
-								🔒 Ustaw PIN
-							</div>
-							<div
-								id="pinSectionText"
-								style="font-size: 11px; color: #777; margin-bottom: 14px; line-height: 1.5"
-							>
-								Token zostanie zaszyfrowany kluczem z PIN-u (AES-256-GCM). PIN wpisujesz przy
-								odblokowaniu listy i gdy wygaśnie sesja.
+							<div id="pinSectionTitle" style="font-size: 13px; font-weight: 700; color: #1a1a2e; margin-bottom: 10px">🔒 Ustaw PIN</div>
+							<div id="pinSectionText" style="font-size: 11px; color: #777; margin-bottom: 14px; line-height: 1.5">
+								Token zostanie zaszyfrowany kluczem z PIN-u (AES-256-GCM). PIN wpisujesz przy odblokowaniu listy i gdy wygaśnie sesja.
 							</div>
 							<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px">
-								<div
-									style="display: flex; gap: 8px"
-									role="group"
-									aria-labelledby="pinGroupLabelOnboarding"
-								>
+								<div style="display: flex; gap: 8px" role="group" aria-labelledby="pinGroupLabelOnboarding">
 									<span id="pinGroupLabelOnboarding" class="sr-only">4-cyfrowy PIN</span>
 									<input
 										type="password"
@@ -996,28 +958,16 @@
 									👁
 								</button>
 							</div>
-							<div
-								class="form-error"
-								id="pinError"
-								role="alert"
-								aria-live="polite"
-								aria-atomic="true"
-							></div>
-							<div class="warn-inline">
-								⚠️ Zapamiętaj PIN – bez niego trzeba wygenerować nowy token w portalu KSeF.
-							</div>
+							<div class="form-error" id="pinError" role="alert" aria-live="polite" aria-atomic="true"></div>
+							<div class="warn-inline">⚠️ Zapamiętaj PIN – bez niego trzeba wygenerować nowy token w portalu KSeF.</div>
 						</div>
 					</div>
 				</div>
 				<div class="card-footer">
 					<button class="btn btn-ghost" id="btn2Back">← Wstecz</button>
 					<div style="display: flex; gap: 8px; align-items: center">
-						<button class="btn btn-secondary btn-sm" id="btnRetryTest" style="display: none">
-							🔄 Spróbuj ponownie
-						</button>
-						<button class="btn btn-primary" id="btnConfirmPin" style="display: none">
-							Szyfruj i dalej →
-						</button>
+						<button class="btn btn-secondary btn-sm" id="btnRetryTest" style="display: none">🔄 Spróbuj ponownie</button>
+						<button class="btn btn-primary" id="btnConfirmPin" style="display: none">Szyfruj i dalej →</button>
 					</div>
 				</div>
 			</div>
@@ -1064,39 +1014,17 @@
 							"
 						>
 							<div>
-								<div style="font-size: 13px; font-weight: 600; color: #013f71">
-									🔔 Powiadomienia systemowe
-								</div>
-								<div style="font-size: 11px; color: #888; margin-top: 2px">
-									Nowe faktury i przypomnienia o logowaniu
-								</div>
+								<div style="font-size: 13px; font-weight: 600; color: #013f71">🔔 Powiadomienia systemowe</div>
+								<div style="font-size: 11px; color: #888; margin-top: 2px">Nowe faktury i przypomnienia o logowaniu</div>
 							</div>
-							<label
-								style="
-									position: relative;
-									display: inline-block;
-									width: 40px;
-									height: 22px;
-									flex-shrink: 0;
-									cursor: pointer;
-								"
-							>
+							<label style="position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; cursor: pointer">
 								<input
 									type="checkbox"
 									id="toggleNotificationsOnboarding"
 									aria-label="Włącz powiadomienia systemowe"
 									style="opacity: 0; width: 0; height: 0; position: absolute"
 								/>
-								<span
-									id="notifSlider"
-									style="
-										position: absolute;
-										inset: 0;
-										border-radius: 22px;
-										background: #ccc;
-										transition: background 0.2s;
-									"
-								>
+								<span id="notifSlider" style="position: absolute; inset: 0; border-radius: 22px; background: #ccc; transition: background 0.2s">
 									<span
 										id="notifThumb"
 										style="
@@ -1116,29 +1044,16 @@
 						</div>
 
 						<div class="final-sub" style="margin-top: 12px">
-							Rozszerzenie sprawdza nowe faktury co <span id="finalInterval2">60</span> min — liczba
-							pojawi się na ikonie w pasku przeglądarki. Włącz powiadomienia powyżej, by dostawać też
-							systemowe alerty.
+							Rozszerzenie sprawdza nowe faktury co <span id="finalInterval2">60</span> min — liczba pojawi się na ikonie w pasku przeglądarki.
+							Włącz powiadomienia powyżej, by dostawać też systemowe alerty.
 						</div>
 					</div>
 				</div>
 				<div class="card-footer" style="justify-content: flex-end">
 					<button class="btn btn-primary" id="btnClose" style="display: none">Zamknij ✕</button>
-					<button class="btn btn-secondary" id="btnAddAnother" style="display: none">
-						+ Dodaj kolejny NIP
-					</button>
+					<button class="btn btn-secondary" id="btnAddAnother" style="display: none">+ Dodaj kolejny NIP</button>
 				</div>
-				<div
-					id="toolbarHint"
-					style="
-						display: none;
-						font-size: 11px;
-						color: #888;
-						text-align: center;
-						padding: 0 28px 14px;
-						line-height: 1.6;
-					"
-				>
+				<div id="toolbarHint" style="display: none; font-size: 11px; color: #888; text-align: center; padding: 0 28px 14px; line-height: 1.6">
 					Kliknij ikonę rozszerzenia w pasku przeglądarki, aby otworzyć KSeF Monitor →
 				</div>
 			</div>

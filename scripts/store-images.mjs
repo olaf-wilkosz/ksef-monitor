@@ -197,7 +197,9 @@ async function capture() {
 		popup = await page('popup.html', 380, 600);
 		await popup.run(`document.getElementById('btnSettings').click()`);
 		await sleep(600);
-		await popup.run(`const lock = document.querySelector('.nip-list-login'); lock.focus(); lock.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));`);
+		await popup.run(
+			`const lock = document.querySelector('.nip-list-login'); lock.focus(); lock.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));`,
+		);
 		await popup.shot(join(CAPTURES, 'popup-settings.png'));
 		await popup.close();
 		await control.close();

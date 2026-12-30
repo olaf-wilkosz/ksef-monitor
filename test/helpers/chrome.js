@@ -37,7 +37,20 @@ function storageArea() {
 	};
 }
 
-const FIREFOX_NOTIFICATION_OPTIONS = new Set(['type', 'iconUrl', 'title', 'message', 'contextMessage', 'priority', 'eventTime', 'buttons', 'items', 'imageUrl', 'progress', 'isClickable']);
+const FIREFOX_NOTIFICATION_OPTIONS = new Set([
+	'type',
+	'iconUrl',
+	'title',
+	'message',
+	'contextMessage',
+	'priority',
+	'eventTime',
+	'buttons',
+	'items',
+	'imageUrl',
+	'progress',
+	'isClickable',
+]);
 
 export function installChrome({ firefox = false } = {}) {
 	const listeners = {};

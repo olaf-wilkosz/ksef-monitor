@@ -84,7 +84,11 @@ test('a query returns the purchase invoices from the requested period', async ()
 	installKsefServer({
 		ksefToken: TOKEN,
 		nip: NIP,
-		invoices: [invoice({ nip: NIP, issueDate: daysAgo(3) }), invoice({ nip: NIP, issueDate: daysAgo(40) }), invoice({ nip: '9999999999', issueDate: daysAgo(3) })],
+		invoices: [
+			invoice({ nip: NIP, issueDate: daysAgo(3) }),
+			invoice({ nip: NIP, issueDate: daysAgo(40) }),
+			invoice({ nip: '9999999999', issueDate: daysAgo(3) }),
+		],
 	});
 	const { auth, client } = await login();
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 10 * DAY));
@@ -98,7 +102,10 @@ test('a query returns every invoice, not only the first page', async () => {
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 80 * DAY));
 	assert.equal(invoices.length, 600);
 	const queries = server.calls.filter((c) => c.path === '/invoices/query/metadata');
-	assert.deepEqual(queries.map((c) => c.query.pageOffset), ['0', '250', '500']);
+	assert.deepEqual(
+		queries.map((c) => c.query.pageOffset),
+		['0', '250', '500'],
+	);
 	assert.ok(queries.every((c) => c.query.pageSize === '250' && c.query.sortOrder === 'Asc'));
 });
 
@@ -137,7 +144,10 @@ test('an invoice issued days ago but sent to KSeF after the last poll is found',
 	installKsefServer({ ksefToken: TOKEN, nip: NIP, invoices: [late] });
 	const { auth, client } = await login();
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, lastPoll);
-	assert.deepEqual(invoices.map((i) => i.ksefNumber), [late.ksefNumber]);
+	assert.deepEqual(
+		invoices.map((i) => i.ksefNumber),
+		[late.ksefNumber],
+	);
 });
 
 test('an error page instead of JSON gives only the status, a KSeF error gives its code and details', async () => {

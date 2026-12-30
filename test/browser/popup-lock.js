@@ -57,7 +57,7 @@ const browser = spawn(
 		'--no-first-run',
 		'about:blank',
 	],
-	{ stdio: 'ignore' }
+	{ stdio: 'ignore' },
 );
 
 try {

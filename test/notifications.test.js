@@ -38,8 +38,13 @@ test('a notification that cannot be shown does not throw', async () => {
 });
 
 test('the invoice count uses Polish plural forms', () => {
-	assert.deepEqual(
-		[1, 2, 4, 5, 12, 22, 25].map(newInvoicesText),
-		['1 nowa faktura', '2 nowe faktury', '4 nowe faktury', '5 nowych faktur', '12 nowych faktur', '22 nowe faktury', '25 nowych faktur'],
-	);
+	assert.deepEqual([1, 2, 4, 5, 12, 22, 25].map(newInvoicesText), [
+		'1 nowa faktura',
+		'2 nowe faktury',
+		'4 nowe faktury',
+		'5 nowych faktur',
+		'12 nowych faktur',
+		'22 nowe faktury',
+		'25 nowych faktur',
+	]);
 });

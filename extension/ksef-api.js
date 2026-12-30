@@ -94,11 +94,7 @@ async function apiRequest(baseUrl, path, options = {}) {
 	} catch (netErr) {
 		const failure = netErr?.name === 'TimeoutError' ? 'timeout' : 'network';
 		reportContact({ up: false, at: Date.now(), ms: Date.now() - started, failure });
-		throw new KSeFError(
-			0,
-			'NETWORK_ERROR',
-			'Błąd sieci – sprawdź połączenie i dostępność serwera KSeF. Szczegóły: ' + netErr.message
-		);
+		throw new KSeFError(0, 'NETWORK_ERROR', 'Błąd sieci – sprawdź połączenie i dostępność serwera KSeF. Szczegóły: ' + netErr.message);
 	}
 
 	const ms = Date.now() - started;
@@ -144,14 +140,7 @@ export class KSeFClient {
 			data = await apiRequest(this.baseUrl, '/security/public-key-certificates');
 		} catch (err) {
 			if (err.code === 'NETWORK_ERROR') {
-				throw new KSeFError(
-					0,
-					'NO_KEY',
-					'Nie można połączyć się z API KSeF (' +
-						this.baseUrl +
-						'). ' +
-						'Sprawdź środowisko i dostępność serwerów MF.'
-				);
+				throw new KSeFError(0, 'NO_KEY', 'Nie można połączyć się z API KSeF (' + this.baseUrl + '). ' + 'Sprawdź środowisko i dostępność serwerów MF.');
 			}
 			throw err;
 		}
@@ -218,9 +207,7 @@ export class KSeFClient {
 			accessToken: access,
 			refreshToken: refresh,
 			accessTokenExpiry: getJWTExpiry(access),
-			refreshTokenExpiry: data.refreshToken?.validUntil
-				? new Date(data.refreshToken.validUntil).getTime()
-				: Date.now() + 86_400_000,
+			refreshTokenExpiry: data.refreshToken?.validUntil ? new Date(data.refreshToken.validUntil).getTime() : Date.now() + 86_400_000,
 		};
 	}
 
@@ -382,10 +369,7 @@ export const isLoginRefusal = (err) => err instanceof KSeFError && [415, 450, 46
 /** Steps 5 and 6, common to every login method. */
 async function finishLogin(client, authResponse) {
 	const authTokenObj = authResponse.authenticationToken || authResponse.authToken;
-	const authToken =
-		authTokenObj && typeof authTokenObj === 'object'
-			? authTokenObj.token || authTokenObj.value || String(authTokenObj)
-			: authTokenObj;
+	const authToken = authTokenObj && typeof authTokenObj === 'object' ? authTokenObj.token || authTokenObj.value || String(authTokenObj) : authTokenObj;
 	const refNo = authResponse.referenceNumber;
 
 	const waitResult = await client.waitForAuth(refNo, authToken);

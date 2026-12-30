@@ -31,7 +31,14 @@ const OID = {
 };
 const PRF = { '2a864886f70d0207': 'SHA-1', '2a864886f70d0209': 'SHA-256', '2a864886f70d020a': 'SHA-384', '2a864886f70d020b': 'SHA-512' };
 const AES_CBC = { '60864801650304012a': 256, '608648016503040116': 192, '608648016503040102': 128 };
-const NAME = { '550403': 'commonName', '550405': 'serialNumber', '55042a': 'givenName', '550404': 'surname', '55040a': 'organizationName', '550461': 'organizationIdentifier' };
+const NAME = {
+	550403: 'commonName',
+	550405: 'serialNumber',
+	'55042a': 'givenName',
+	550404: 'surname',
+	'55040a': 'organizationName',
+	550461: 'organizationIdentifier',
+};
 
 /** Error with a code the UI turns into a message. */
 export class CertificateError extends Error {
@@ -171,7 +178,7 @@ export async function readPrivateKey(input, password) {
 		base,
 		{ name: 'AES-CBC', length },
 		false,
-		['decrypt']
+		['decrypt'],
 	);
 	try {
 		return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: iv.value }, aes, second.value));
@@ -204,7 +211,9 @@ export async function keyMatchesCertificate(pkcs8, certificate) {
 	const publicAlgorithm = certificate.keyType === 'RSA' ? { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } : { name: 'ECDSA', namedCurve: 'P-256' };
 	const publicKey = await crypto.subtle.importKey('spki', spki.raw, publicAlgorithm, true, ['verify']);
 	const publicJwk = await crypto.subtle.exportKey('jwk', publicKey);
-	return certificate.keyType === 'RSA' ? privateJwk.n === publicJwk.n && privateJwk.e === publicJwk.e : privateJwk.x === publicJwk.x && privateJwk.y === publicJwk.y;
+	return certificate.keyType === 'RSA'
+		? privateJwk.n === publicJwk.n && privateJwk.e === publicJwk.e
+		: privateJwk.x === publicJwk.x && privateJwk.y === publicJwk.y;
 }
 
 // ── Signature ─────────────────────────────────────────────────────────────────
@@ -252,6 +261,6 @@ export async function signAuthTokenRequest({ challenge, nip, certificate, privat
 	return request(
 		`<ds:Signature xmlns:ds="${DS}" Id="Signature">${signedInfo}<ds:SignatureValue>${bufToB64(value)}</ds:SignatureValue>` +
 			`<ds:KeyInfo><ds:X509Data><ds:X509Certificate>${bufToB64(certificate.der)}</ds:X509Certificate></ds:X509Data></ds:KeyInfo>` +
-			`<ds:Object><xades:QualifyingProperties xmlns:xades="${XADES}" Target="#Signature">${signedProperties}</xades:QualifyingProperties></ds:Object></ds:Signature>`
+			`<ds:Object><xades:QualifyingProperties xmlns:xades="${XADES}" Target="#Signature">${signedProperties}</xades:QualifyingProperties></ds:Object></ds:Signature>`,
 	);
 }

@@ -6,8 +6,7 @@
  * (OpenAPI: GenerateTokenResponseRev2.token). Segments we do not know are accepted and ignored.
  */
 
-const TOKEN_RE =
-	/^(\d{4})(\d{2})(\d{2})-[A-Z0-9]{2}-[A-F0-9]{10}-[A-F0-9]{10}-[A-Z0-9]{2}\|nip-(\d{10})((?:\|[a-z][a-z0-9]*-[!-{}~]+)*)\|[a-f0-9]+$/;
+const TOKEN_RE = /^(\d{4})(\d{2})(\d{2})-[A-Z0-9]{2}-[A-F0-9]{10}-[A-F0-9]{10}-[A-Z0-9]{2}\|nip-(\d{10})((?:\|[a-z][a-z0-9]*-[!-{}~]+)*)\|[a-f0-9]+$/;
 
 /**
  * Dates are ready to show (DD.MM.YYYY). `validTo` is null when the token does not say it,
@@ -62,14 +61,12 @@ export function tokenRejectionAdvice(reason) {
  * @returns {{ advice: string, retry: boolean }}
  */
 export function certificateRejectionAdvice(status) {
-	if (status === 415)
-		return { advice: 'Właściciel certyfikatu nie ma uprawnień w tej firmie. Sprawdź NIP albo uprawnienia w portalu KSeF.', retry: false };
+	if (status === 415) return { advice: 'Właściciel certyfikatu nie ma uprawnień w tej firmie. Sprawdź NIP albo uprawnienia w portalu KSeF.', retry: false };
 	if (status === 460)
 		return {
 			advice: 'Certyfikat jest nieważny, odwołany albo nie służy do logowania. Wygeneruj nowy w portalu KSeF z przeznaczeniem „Uwierzytelnienie w systemie KSeF".',
 			retry: false,
 		};
-	if (status === 400)
-		return { advice: 'Sprawdź, czy certyfikat ma przeznaczenie „Uwierzytelnienie w systemie KSeF", a nie „Podpis linku".', retry: false };
+	if (status === 400) return { advice: 'Sprawdź, czy certyfikat ma przeznaczenie „Uwierzytelnienie w systemie KSeF", a nie „Podpis linku".', retry: false };
 	return { advice: 'Sprawdź certyfikat w portalu KSeF albo spróbuj ponownie.', retry: true };
 }

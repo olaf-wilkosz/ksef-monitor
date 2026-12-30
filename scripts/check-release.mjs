@@ -50,7 +50,10 @@ for (const file of referenced) check(existsSync(join(ROOT, 'extension', file)), 
 
 // Permissions
 for (const permission of manifest.permissions ?? []) {
-	check(ALLOWED_PERMISSIONS.includes(permission), `permission "${permission}" is new: update the privacy policy, the store privacy tabs and ALLOWED_PERMISSIONS`);
+	check(
+		ALLOWED_PERMISSIONS.includes(permission),
+		`permission "${permission}" is new: update the privacy policy, the store privacy tabs and ALLOWED_PERMISSIONS`,
+	);
 }
 for (const host of manifest.host_permissions ?? []) {
 	check(ALLOWED_HOSTS.includes(host), `host permission "${host}" is new: update the privacy policy, the store privacy tabs and ALLOWED_HOSTS`);

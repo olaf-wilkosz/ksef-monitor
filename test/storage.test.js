@@ -37,7 +37,10 @@ test('a poll counts only invoices it has not seen before', async () => {
 	assert.equal(await storage.updateInvoices(NIP, [first, second]), 1);
 	assert.equal(await storage.updateInvoices(NIP, [first, second]), 0);
 	const state = await storage.getInvoiceState(NIP);
-	assert.deepEqual(state.pendingInvoices.map((i) => i.id), [first.ksefNumber, second.ksefNumber]);
+	assert.deepEqual(
+		state.pendingInvoices.map((i) => i.id),
+		[first.ksefNumber, second.ksefNumber],
+	);
 });
 
 test('marking an invoice as noticed moves it to the archive and undo brings it back', async () => {
@@ -111,8 +114,14 @@ test('changes made at the same time do not overwrite each other', async () => {
 		storage.recordPollSuccess(nip),
 	]);
 	const state = await storage.getInvoiceState(nip);
-	assert.deepEqual(state.pendingInvoices.map((i) => i.id), [b.ksefNumber]);
-	assert.deepEqual(state.recentArchive.map((i) => i.id), [a.ksefNumber]);
+	assert.deepEqual(
+		state.pendingInvoices.map((i) => i.id),
+		[b.ksefNumber],
+	);
+	assert.deepEqual(
+		state.recentArchive.map((i) => i.id),
+		[a.ksefNumber],
+	);
 	assert.equal((await storage.getAccount(nip)).companyName, 'Nowa nazwa');
 	assert.ok((await storage.getPollState(nip)).lastSuccessTime);
 });
@@ -133,7 +142,13 @@ test('a new NIP shows as new the invoices of this month, whatever an older confi
 	const lastMonth = invoice({ nip, issueDate: day(new Date(now.getFullYear(), now.getMonth(), 0)) });
 	assert.equal(await storage.initializeArchive(nip, [first, lastMonth]), 1);
 	const state = await storage.getInvoiceState(nip);
-	assert.deepEqual(state.pendingInvoices.map((inv) => inv.id), [first.ksefNumber]);
-	assert.deepEqual(state.recentArchive.map((inv) => inv.id), [lastMonth.ksefNumber]);
+	assert.deepEqual(
+		state.pendingInvoices.map((inv) => inv.id),
+		[first.ksefNumber],
+	);
+	assert.deepEqual(
+		state.recentArchive.map((inv) => inv.id),
+		[lastMonth.ksefNumber],
+	);
 	await storage.removeAccount(nip);
 });

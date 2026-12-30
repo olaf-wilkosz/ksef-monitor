@@ -40,11 +40,11 @@ Panel dewelopera, Pakiet, Prześlij nowy pakiet, wybrać ZIP Chrome z wydania na
 
 Czasy recenzji w CWS (od wysłania do publikacji):
 
-| Wersja | Wysłana | Opublikowana | Uwagi |
-|---|---|---|---|
-| 1.2.0 | 17.12.2026 | 18.12.2026, 06:56 | poniżej doby |
-| 1.2.1 | 18.12.2026 | 18.12.2026, 09:26 | kilka godzin, te same uprawnienia co 1.2.0 |
-| 2.0.0 | 30.12.2026 | w recenzji | panel ostrzega, że uprawnienia do hosta mogą wydłużyć weryfikację |
+| Wersja | Wysłana    | Opublikowana      | Uwagi                                                             |
+| ------ | ---------- | ----------------- | ----------------------------------------------------------------- |
+| 1.2.0  | 17.12.2026 | 18.12.2026, 06:56 | poniżej doby                                                      |
+| 1.2.1  | 18.12.2026 | 18.12.2026, 09:26 | kilka godzin, te same uprawnienia co 1.2.0                        |
+| 2.0.0  | 30.12.2026 | w recenzji        | panel ostrzega, że uprawnienia do hosta mogą wydłużyć weryfikację |
 
 ## 4. Po publikacji
 

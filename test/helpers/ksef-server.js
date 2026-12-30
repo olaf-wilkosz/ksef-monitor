@@ -27,7 +27,13 @@ const json = (status, body, headers = {}) =>
 	new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 
 const exception = (status, code, description) =>
-	json(status, { exception: { exceptionDetailList: [{ exceptionCode: code, exceptionDescription: description }], serviceCode: 'test', timestamp: new Date().toISOString() } });
+	json(status, {
+		exception: {
+			exceptionDetailList: [{ exceptionCode: code, exceptionDescription: description }],
+			serviceCode: 'test',
+			timestamp: new Date().toISOString(),
+		},
+	});
 
 const SUCCESS = { code: 200, description: 'Uwierzytelnianie zakończone sukcesem' };
 /** Refusals of a certificate login, as the status table in the OpenAPI lists them */
@@ -55,7 +61,12 @@ function readSignedRequest(xml) {
 	if (digests[0] !== sha256(xml.replace(signature, '')) || digests[1] !== sha256(properties)) return null;
 	const cert = new X509Certificate(Buffer.from(certificate, 'base64'));
 	const ec = cert.publicKey.asymmetricKeyType === 'ec';
-	const valid = verifySignature('sha256', Buffer.from(signedInfo), { key: cert.publicKey, dsaEncoding: ec ? 'ieee-p1363' : undefined }, Buffer.from(value, 'base64'));
+	const valid = verifySignature(
+		'sha256',
+		Buffer.from(signedInfo),
+		{ key: cert.publicKey, dsaEncoding: ec ? 'ieee-p1363' : undefined },
+		Buffer.from(value, 'base64'),
+	);
 	return valid ? { challenge: pick(/<Challenge>([^<]+)</), nip: pick(/<Nip>([^<]+)</), subject: cert.subject } : null;
 }
 
@@ -111,18 +122,31 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 
 		'POST /auth/ksef-token': async (_req, body) => {
 			const { challenge, contextIdentifier, encryptedToken } = body ?? {};
-			if (!challenge || !contextIdentifier?.type || !contextIdentifier?.value || !encryptedToken) return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
+			if (!challenge || !contextIdentifier?.type || !contextIdentifier?.value || !encryptedToken)
+				return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
 			let plain = '';
 			try {
 				plain = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, fromB64(encryptedToken)));
 			} catch {
 				/* the status check reports it */
 			}
-			const ok = !state.tokenRevoked && state.challenges.has(challenge) && plain === `${ksefToken}|${state.challenges.get(challenge)}` && contextIdentifier.value === nip;
+			const ok =
+				!state.tokenRevoked &&
+				state.challenges.has(challenge) &&
+				plain === `${ksefToken}|${state.challenges.get(challenge)}` &&
+				contextIdentifier.value === nip;
 			const referenceNumber = `20260101-AU-${crypto.randomUUID().slice(0, 18).toUpperCase()}`;
 			const authenticationToken = tokenInfo('OperationToken', 15 * 60_000);
-			const status = ok ? SUCCESS : { code: 450, description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędnego tokenu', details: [state.tokenRefusal] };
-			state.authOperations.set(referenceNumber, { status, method: 'Token', token: authenticationToken.token, contextType: contextIdentifier.type, redeemed: false });
+			const status = ok
+				? SUCCESS
+				: { code: 450, description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędnego tokenu', details: [state.tokenRefusal] };
+			state.authOperations.set(referenceNumber, {
+				status,
+				method: 'Token',
+				token: authenticationToken.token,
+				contextType: contextIdentifier.type,
+				redeemed: false,
+			});
 			return json(202, { referenceNumber, authenticationToken });
 		},
 
@@ -136,7 +160,13 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 			const status = state.certificateRefusal ?? (signed.nip === nip ? SUCCESS : CERTIFICATE_REFUSALS.noPermissions);
 			const referenceNumber = `20260101-AU-${crypto.randomUUID().slice(0, 18).toUpperCase()}`;
 			const authenticationToken = tokenInfo('OperationToken', 15 * 60_000);
-			state.authOperations.set(referenceNumber, { status, method: 'InternalCertificate', token: authenticationToken.token, contextType: 'Nip', redeemed: false });
+			state.authOperations.set(referenceNumber, {
+				status,
+				method: 'InternalCertificate',
+				token: authenticationToken.token,
+				contextType: 'Nip',
+				redeemed: false,
+			});
 			return json(202, { referenceNumber, authenticationToken });
 		},
 
