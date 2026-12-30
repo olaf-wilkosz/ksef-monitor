@@ -745,7 +745,7 @@ async function confirmPin() {
 	if (isAddMode) {
 		const verify = await chrome.runtime.sendMessage({ type: 'VERIFY_PIN', pin });
 		if (!verify.ok) {
-			errEl.textContent = 'Nieprawidłowy PIN – to musi być PIN który ustawiłeś przy pierwszym NIP-ie';
+			errEl.textContent = 'Nieprawidłowy PIN – to musi być PIN, który ustawiłeś przy pierwszym NIP-ie';
 			otpBoxes().forEach((b) => {
 				b.value = '';
 				b.classList.remove('filled');
@@ -856,7 +856,7 @@ async function runFetchInvoices() {
 				'error',
 				'Nie udało się pobrać faktur',
 				(response?.error || 'Nieznany błąd') +
-					'\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach kiedy będziesz gotowy.'
+					'\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach, kiedy będziesz gotowy.'
 			);
 		}
 	} catch {

@@ -2,7 +2,7 @@
 
 ![Wersja](https://img.shields.io/github/manifest-json/v/olaf-wilkosz/ksef-monitor?filename=extension%2Fmanifest.json&branch=main&color=013f71&label=wersja) ![Licencja](https://img.shields.io/badge/licencja-MIT-green) ![Chrome](https://img.shields.io/badge/Chrome-103%2B-yellow) ![Firefox](https://img.shields.io/badge/Firefox-142%2B-orange)
 
-Rozszerzenie przeglądarki, które monitoruje nowe faktury zakupowe w Krajowym Systemie e-Faktur i powiadamia Cię gdy pojawi się coś nowego – bez logowania do portalu.
+Rozszerzenie przeglądarki, które monitoruje nowe faktury zakupowe w Krajowym Systemie e-Faktur i powiadamia Cię, gdy pojawi się coś nowego – bez logowania do portalu.
 
 [![Dostępne w Chrome Web Store](store/cws-badge.png)](https://chromewebstore.google.com/detail/ksef-monitor/adfieckbhbajegaomloplmkiimcgamgk)
 [![Get the Add-on for Firefox](store/amo-badge.png)](https://addons.mozilla.org/pl/firefox/addon/ksef-monitor/)
@@ -16,7 +16,7 @@ Rozszerzenie przeglądarki, które monitoruje nowe faktury zakupowe w Krajowym S
 - Sprawdza KSeF w tle tak często, jak wybierzesz: od 15 minut do raz dziennie
 - Pokazuje liczbę nieprzejrzanych faktur na ikonie w pasku przeglądarki
 - Wyświetla listę nowych faktur z nazwą wystawcy, numerem i kwotą
-- Wysyła powiadomienie push gdy przyjdzie nowa faktura (opcjonalnie)
+- Wysyła powiadomienie push, gdy przyjdzie nowa faktura (opcjonalnie)
 - Obsługuje **wiele NIP-ów** – przełączaj między działalnościami jednym kliknięciem
 - Loguje się **tokenem albo certyfikatem KSeF** i przypomina, zanim stracą ważność
 
