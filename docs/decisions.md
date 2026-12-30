@@ -90,6 +90,7 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 - AMO wymaga paczki ze źródłami, bo kod jest łączony przez esbuild. Politykę prywatności wkleja się tam ręcznie. Kolejne wersje przechodzą automatycznie w kilka godzin (2026-04-12/20).
 - Wersja w manifeście to same cyfry i kropki, bez `-rc1`. Podnosimy ją tuż przed wydaniem, a nie przy każdej zmianie (2026-03-07, 2026-03-31).
 - Odrzucono Google Analytics w CWS (2026-04-12). Odrzucono też odznaki z shields.io zamiast oficjalnych grafik sklepów, które trzymamy lokalnie (2026-03-18, 2026-04-20).
+- Opisy w sklepach są tylko po polsku. Rozszerzenie jest dla polskich przedsiębiorców, a AMO bez angielskiej wersji pokazuje polską; nieużywane teksty angielskie usunięto ze `store/listing.md` (2026-12-31).
 
 ## Historia wersji (do CHANGELOG)
 

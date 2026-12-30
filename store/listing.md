@@ -100,48 +100,9 @@ Komunikacja z KSeF API Ministerstwa Finansów (api.ksef.mf.gov.pl) – wymagana 
 
 ## FIREFOX ADD-ONS
 
-Opis polski jak w Chrome Web Store.
+Opis jak w Chrome Web Store. Sklepy są tylko po polsku (bez wersji angielskiej).
 
 ### Podsumowanie
 
-**PL:**
-Monitoruj nowe faktury w KSeF bez logowania do portalu. Powiadomienie gdy pojawi się nowa faktura.
+Monitoruj nowe faktury w KSeF bez logowania do portalu. Powiadomienie, gdy pojawi się nowa faktura.
 
-**EN:**
-Monitor new invoices in Poland's KSeF system without logging into the portal. Get notified instantly.
-
-### Opis – English
-
-```text
-KSeF Monitor is a browser extension that checks Poland's National e-Invoice System (KSeF) in the background and notifies you when a new purchase invoice arrives – no need to log into the portal manually.
-
-HOW IT WORKS
-
-After a one-time setup (paste your KSeF token or choose your KSeF certificate, set a PIN), the extension works on its own. It authenticates with the KSeF API, checks for new invoices on a schedule, and displays the count on the extension icon. Click the icon to see a list with vendor name, invoice number, and amount.
-
-KEY FEATURES
-
-• Automatic KSeF checks in the background – you choose how often, from every 15 minutes to once a day
-• Unread invoice counter on the extension icon
-• Invoice list with vendor name, number, and gross amount
-• Mark invoices as reviewed with undo support
-• Optional system notifications for new invoices
-• Multi-NIP support – monitor multiple businesses simultaneously
-• Log in with a KSeF token or a KSeF certificate
-• A reminder before your token or certificate expires
-• KSeF connection status in the extension window
-
-SECURITY
-
-Your KSeF token, or KSeF certificate with its private key, is encrypted locally using AES-256-GCM. The encryption key is derived from your PIN and is never stored; the certificate key's password is only used to read the key during setup. The invoice list locks with the PIN when the computer is idle, while the new-invoice counter keeps working. The extension connects only to servers of the Polish Ministry of Finance: KSeF (invoices) and the VAT taxpayers register (company name when you add a tax number). No data goes to the developer or any other party.
-
-REQUIREMENTS
-
-• Chrome 103+ or Firefox 142+
-• A KSeF token with "invoice viewing" permission or a KSeF certificate (both generated at ksef.podatki.gov.pl)
-
-CONTACT AND BUG REPORTS
-
-Questions and feedback: ksef-monitor@pm.me
-Bug reports: github.com/olaf-wilkosz/ksef-monitor/issues
-```
