@@ -364,7 +364,7 @@ function renderNipSelector(containerId = 'nipSelector') {
 			if (login && login.level !== 'ok') {
 				const mark = document.createElement('span');
 				mark.className = `nip-login-mark login-${login.level}`;
-				mark.innerHTML = LOCK_ICON;
+				mark.appendChild(iconFrom('tplLockIcon'));
 				btn.appendChild(mark);
 			}
 			if (refused || account.pendingCount > 0) {
@@ -486,9 +486,13 @@ function loginEndsSoon() {
 
 // ─── Lista faktur ─────────────────────────────────────────────────────────────
 
-const CHEVRON_SVG = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
+/**
+ * A copy of an icon kept in a <template> of popup.html, so no markup goes through innerHTML.
+ * @param {string} id
+ */
+function iconFrom(id) {
+	return /** @type {HTMLTemplateElement} */ (document.getElementById(id)).content.firstElementChild.cloneNode(true);
+}
 
 // Persists collapse state across re-renders during the session
 const sectionCollapsed = { pending: false, archive: false };
@@ -521,7 +525,7 @@ function makeSectionLabel(text, type, bodyEl, bodyId) {
 	// Chevron – zwija/rozwija
 	const btnToggle = document.createElement('button');
 	btnToggle.className = 'section-chevron';
-	btnToggle.innerHTML = CHEVRON_SVG;
+	btnToggle.appendChild(iconFrom('tplChevron'));
 	btnToggle.setAttribute('aria-expanded', sectionCollapsed[type] ? 'false' : 'true');
 	if (bodyId) btnToggle.setAttribute('aria-controls', bodyId);
 	btnToggle.setAttribute(
@@ -1455,12 +1459,6 @@ function endsWhen(time) {
 	return days === 1 ? 'jutro' : `za ${days} dni`;
 }
 
-const LOCK_ICON =
-	'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
-	'<path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
-	'<rect class="lock-body" x="3" y="7" width="10" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>' +
-	'<text class="lock-mark" x="8" y="13.2" text-anchor="middle" font-size="6.5" font-weight="700">!</text></svg>';
-
 /**
  * The lock before the bin: its colour and a "!" show a login that needs attention (colour is never
  * the only cue), the tooltip shows the method and validity, a click opens the wizard to change it.
@@ -1470,7 +1468,7 @@ function loginButton(account) {
 	const btn = document.createElement('button');
 	btn.type = 'button';
 	btn.className = `nip-list-login login-${status.level}`;
-	btn.innerHTML = LOCK_ICON;
+	btn.appendChild(iconFrom('tplLockIcon'));
 	btn.setAttribute('aria-label', `Zmień logowanie NIP ${account.nip}`);
 	// The status is the button's description, so it is read without the visual tooltip
 	const description = document.createElement('span');

@@ -1603,6 +1603,20 @@
 			<a href="https://ksef.podatki.gov.pl" target="_blank" rel="noopener noreferrer">Portal KSeF ↗</a>
 		</div>
 
+		<!-- Icons that popup.js clones into the list and the settings -->
+		<template id="tplLockIcon">
+			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+				<path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6" />
+				<rect class="lock-body" x="3" y="7" width="10" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+				<text class="lock-mark" x="8" y="13.2" text-anchor="middle" font-size="6.5" font-weight="700">!</text>
+			</svg>
+		</template>
+		<template id="tplChevron">
+			<svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+				<path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+			</svg>
+		</template>
+
 		<script src="popup.js"></script>
 
 		<!-- Modal potwierdzenia usunięcia NIP -->
