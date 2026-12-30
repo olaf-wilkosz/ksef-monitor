@@ -4,6 +4,10 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+## [2.0.0] - 2026-12-30
+
+Aktualizacja z 1.x zachowuje firmy, PIN, faktury i ich oznaczenia; logowanie tokenem działa jak dotąd. Uprawnienia się nie zmieniły.
+
 ### Dodane
 
 - Logowanie certyfikatem KSeF obok tokenu. W pierwszym kroku kreatora wybierasz metodę; przy certyfikacie wskazujesz pliki `.crt` i `.key` z portalu KSeF, hasło do klucza i NIP firmy. Kreator od razu mówi, gdy hasło jest złe albo klucz nie pasuje do certyfikatu. Certyfikat z kluczem jest szyfrowany PIN-em jak token, a hasło do klucza nie jest zapisywane.
@@ -142,7 +146,8 @@ Pierwsze wydanie w Chrome Web Store:
 - lista „Nowe” i „Wcześniejsze” z cofaniem akcji,
 - token KSeF zaszyfrowany 4-cyfrowym PIN-em.
 
-[Niewydane]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.2.1...HEAD
+[Niewydane]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.2.1...v2.0.0
 [1.2.1]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/olaf-wilkosz/ksef-monitor/compare/v1.1.0...v1.1.1
