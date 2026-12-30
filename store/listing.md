@@ -71,7 +71,7 @@ Cykliczne uruchamianie sprawdzania faktur w tle co ustalony interwał czasowy.
 **idle – uzasadnienie** (od 1.2.0)
 
 ```text
-Zablokowanie listy faktur PIN-em, gdy komputer jest bezczynny albo jego ekran został zablokowany. Chroni to dane faktur przed przypadkowym podglądem. Stan bezczynności nie jest zapisywany ani nigdzie wysyłany.
+Zablokowanie listy faktur PIN-em, gdy komputer jest bezczynny albo jego ekran został zablokowany. Chroni to dane faktur przed wzrokiem osób postronnych. Stan bezczynności nie jest zapisywany ani nigdzie wysyłany.
 ```
 
 **notifications – uzasadnienie**
