@@ -38,6 +38,14 @@ Panel dewelopera, Pakiet, Prześlij nowy pakiet, wybrać ZIP Chrome z wydania na
 - [ ] Grafiki, jeśli zmienił się UI: `npm run store:images` robi zrzuty popupu i kreatora na przykładowych danych i renderuje slajdy (źródła HTML w `store/screenshots/`). Do sklepów idą pliki `*-store.png`: zrzuty 1280×800, kafelki 440×280 i 1400×560, 24 bity bez kanału alfa.
 - [ ] Wysłać do recenzji. Trwa zwykle 1–7 dni, w święta dłużej. Póki wersja jest w recenzji, nie da się wgrać kolejnej (można ją wycofać z recenzji).
 
+Czasy recenzji w CWS (od wysłania do publikacji):
+
+| Wersja | Wysłana | Opublikowana | Uwagi |
+|---|---|---|---|
+| 1.2.0 | 17.12.2026 | 18.12.2026, 06:56 | poniżej doby |
+| 1.2.1 | 18.12.2026 | 18.12.2026, 09:26 | kilka godzin, te same uprawnienia co 1.2.0 |
+| 2.0.0 | 30.12.2026 | w recenzji | panel ostrzega, że uprawnienia do hosta mogą wydłużyć weryfikację |
+
 ## 4. Po publikacji
 
 - [ ] AMO: polityka prywatności jest tam wklejona ręcznie, więc trzeba ją zaktualizować, jeśli zmieniła się w `docs/`. Pole przyjmuje Markdown, a nie HTML: nagłówki pogrubione (`**1. Tytuł**`), punktory od `- `. Samo `1.` na początku wiersza tworzy osobną listę i każdy punkt dostaje numer 1. Po zapisaniu sprawdzić [publiczną stronę](https://addons.mozilla.org/en-US/firefox/addon/ksef-monitor/privacy/).
