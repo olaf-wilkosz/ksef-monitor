@@ -618,6 +618,10 @@
 			}
 
 			/* ── Logs view ── */
+			/* 600 - header(42) - footer(30), like the list and the settings */
+			#viewLogs.active {
+				height: 528px;
+			}
 			.logs-wrap {
 				padding: 14px;
 				display: flex;
@@ -658,6 +662,10 @@
 				gap: 6px;
 				scrollbar-width: thin;
 				scrollbar-color: #b0c8e0 transparent;
+				scrollbar-gutter: stable;
+				min-height: 0;
+				/* The scrollbar sits in the padding, so the entries line up with the header and the button */
+				margin-right: -8px;
 			}
 			.log-entry {
 				font-size: 11px;
@@ -684,6 +692,7 @@
 				word-break: break-word;
 			}
 			.logs-empty {
+				flex: 1;
 				text-align: center;
 				color: #aaa;
 				font-size: 12px;
@@ -893,12 +902,21 @@
 				color: #999;
 				display: block;
 			}
+			/* Selects take the right half of the row, like the right button under Pomoc; own arrow with the same
+			   inset as the text, since the native one sits on the edge */
 			.setting-select {
+				flex: 0 0 calc(50% - 4px);
+				appearance: none;
 				border: 1.5px solid #ddd;
 				border-radius: 6px;
-				padding: 5px 8px;
+				padding: 5px 26px 5px 8px;
 				font-size: 12px;
-				background: white;
+				font-family: inherit;
+				color: #333;
+				background: white
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23333' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+					no-repeat right 8px center;
+				cursor: pointer;
 			}
 			.toggle {
 				position: relative;
@@ -948,6 +966,18 @@
 				text-align: center;
 			}
 
+			/* Two equal buttons in the Help section of the settings */
+			.help-row {
+				display: flex;
+				gap: 8px;
+			}
+			.help-row .btn {
+				flex: 1;
+			}
+			.footer-version {
+				font-size: 11px;
+				color: #999;
+			}
 			/* ── Footer ── */
 			.footer {
 				padding: 7px 14px;
@@ -1557,6 +1587,13 @@
 						<span class="toggle-slider"></span>
 					</label>
 				</div>
+
+				<hr class="sep" />
+				<div class="section-title">Pomoc</div>
+				<div class="help-row">
+					<button class="btn btn-secondary" id="lnkLogs">Logi błędów</button>
+					<button class="btn btn-secondary" id="lnkDiscussions">Pytania i pomysły ↗</button>
+				</div>
 			</div>
 			<!-- Wszystkie przyciski akcji przyklejone do dołu, poza scrollowalnym settings-wrap -->
 			<div class="settings-actions">
@@ -1608,8 +1645,8 @@
 		</div>
 
 		<div class="footer">
-			<button class="footer-link" id="lnkLogs">Logi błędów</button>
-			<button class="footer-link" id="lnkContact">Kontakt</button>
+			<button class="footer-link" id="lnkContact">✉ Kontakt</button>
+			<span class="footer-version" id="footerVersion"></span>
 			<a href="https://ksef.podatki.gov.pl" target="_blank" rel="noopener noreferrer">Portal KSeF ↗</a>
 		</div>
 

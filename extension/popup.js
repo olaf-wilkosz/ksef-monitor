@@ -989,7 +989,9 @@ function bindEvents() {
 		// Nie zamykamy popupa – czekamy na storage.onChanged gdy nowe konto zostanie dodane
 	});
 	document.getElementById('btnErrorBack').addEventListener('click', determineAndShowView);
-	document.getElementById('btnLogsBack').addEventListener('click', determineAndShowView);
+	// The logs open from the settings, so going back returns there
+	document.getElementById('btnLogsBack').addEventListener('click', showSettingsView);
+	document.getElementById('footerVersion').textContent = 'v' + chrome.runtime.getManifest().version;
 	document.getElementById('btnClearLogs').addEventListener('click', async () => {
 		await chrome.storage.local.remove('errorLog');
 		renderLogsList([]);
@@ -997,6 +999,9 @@ function bindEvents() {
 	document.getElementById('lnkLogs').addEventListener('click', (e) => {
 		e.preventDefault();
 		showErrorLogs();
+	});
+	document.getElementById('lnkDiscussions').addEventListener('click', () => {
+		window.open('https://github.com/olaf-wilkosz/ksef-monitor/discussions', '_blank', 'noopener');
 	});
 	document.getElementById('lnkContact').addEventListener('click', async (e) => {
 		e.preventDefault();
