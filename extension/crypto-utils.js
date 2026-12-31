@@ -26,7 +26,7 @@ export async function deriveKey(pin, salt) {
 		base,
 		{ name: 'AES-GCM', length: 256 },
 		false,
-		['encrypt', 'decrypt']
+		['encrypt', 'decrypt'],
 	);
 }
 
@@ -44,7 +44,7 @@ export async function decryptToken(stored, pin) {
 		const plain = await crypto.subtle.decrypt(
 			{ name: 'AES-GCM', iv: b64ToBuf(stored.iv) },
 			key,
-			b64ToBuf(stored.ciphertext)
+			b64ToBuf(stored.ciphertext),
 		);
 		return new TextDecoder().decode(plain);
 	} catch {
@@ -230,7 +230,9 @@ function extractSPKIFromCertDER(derBuffer) {
 	}
 
 	throw new Error(
-		'Nie można wyodrębnić SPKI z certyfikatu. ' + 'Pierwsze bajty (hex): ' + bufToHex(new Uint8Array(derBuffer), 16)
+		'Nie można wyodrębnić SPKI z certyfikatu. ' +
+			'Pierwsze bajty (hex): ' +
+			bufToHex(new Uint8Array(derBuffer), 16),
 	);
 }
 

@@ -37,7 +37,11 @@ async function connect(url) {
 			ws.send(JSON.stringify({ id, method, params }));
 		});
 	const run = async (code) => {
-		const { result } = await call('Runtime.evaluate', { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true });
+		const { result } = await call('Runtime.evaluate', {
+			expression: `(async()=>{${code}})()`,
+			awaitPromise: true,
+			returnByValue: true,
+		});
 		if (result?.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description);
 		return result?.result?.value;
 	};
@@ -57,14 +61,16 @@ const browser = spawn(
 		'--no-first-run',
 		'about:blank',
 	],
-	{ stdio: 'ignore' }
+	{ stdio: 'ignore' },
 );
 
 try {
 	const target = async (path) => (await getJson('/json/list')).find((t) => t.url.endsWith(path));
 	const worker = await until(() => target('/background.js'), 'the service worker');
 	const base = worker.url.replace('background.js', '');
-	const page = await connect((await getJson(`/json/new?${base}onboarding.html`, { method: 'PUT' })).webSocketDebuggerUrl);
+	const page = await connect(
+		(await getJson(`/json/new?${base}onboarding.html`, { method: 'PUT' })).webSocketDebuggerUrl,
+	);
 	await sleep(1000);
 
 	const seed = (authState, pollState) =>
@@ -92,10 +98,15 @@ try {
 		assert.equal(seen.focused, true, 'the popup had focus, as when a user opens it');
 		return { view: seen.view, rendered: seen.rendered };
 	};
-	const enterPin = (pin) => `[...'${pin}'].forEach((c, i) => { document.getElementById('pinBox' + i).value = c; }); await handlePinConfirm();`;
+	const enterPin = (pin) =>
+		`[...'${pin}'].forEach((c, i) => { document.getElementById('pinBox' + i).value = c; }); await handlePinConfirm();`;
 	const idleState = async (state) => {
-		const background = await connect((await until(() => target('/background.js'), 'the service worker')).webSocketDebuggerUrl);
-		await background.run(`chrome.idle.onStateChanged.dispatch('${state}'); await new Promise((r) => setTimeout(r, 300));`);
+		const background = await connect(
+			(await until(() => target('/background.js'), 'the service worker')).webSocketDebuggerUrl,
+		);
+		await background.run(
+			`chrome.idle.onStateChanged.dispatch('${state}'); await new Promise((r) => setTimeout(r, 300));`,
+		);
 	};
 	const LOCKED = { view: 'viewPin', rendered: false };
 	const OPEN = { view: 'viewMain', rendered: true };
@@ -104,7 +115,10 @@ try {
 		console.log(`ok - ${name}`);
 	};
 
-	await seed(`{ refreshToken: 'r', refreshTokenExpiry: Date.now() + 6.9 * 864e5 }`, `{ lastSuccessTime: new Date().toISOString() }`);
+	await seed(
+		`{ refreshToken: 'r', refreshTokenExpiry: Date.now() + 6.9 * 864e5 }`,
+		`{ lastSuccessTime: new Date().toISOString() }`,
+	);
 	await check('locked after a browser start', popup(), LOCKED);
 	await check('settings stay behind the lock', popup('showSettingsView();'), LOCKED);
 	await check('a wrong PIN does not open the list', popup(enterPin('0000')), LOCKED);

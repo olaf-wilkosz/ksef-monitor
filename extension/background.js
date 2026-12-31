@@ -246,7 +246,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				case 'OPEN_ONBOARDING': {
 					const { mode, nip } = message;
 					// add: another company; renew: a new token or certificate for one company KSeF refused
-					const query = mode === 'add' ? '?mode=add' : mode === 'renew' ? `?mode=renew&nip=${encodeURIComponent(nip)}` : '';
+					const query =
+						mode === 'add'
+							? '?mode=add'
+							: mode === 'renew'
+								? `?mode=renew&nip=${encodeURIComponent(nip)}`
+								: '';
 					const url = chrome.runtime.getURL(`onboarding.html${query}`);
 					const W = 580,
 						H = 680,
@@ -323,7 +328,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 				case 'UPDATE_TOKEN': {
 					// A new login secret after KSeF refused the old one: a token from the popup, or a token
 					// or certificate from the wizard in renew mode
-					const { token: newKsefToken, pin: tokenPin, nip: msgNip, loginMethod = 'token', certificateValidTo = null } = message;
+					const {
+						token: newKsefToken,
+						pin: tokenPin,
+						nip: msgNip,
+						loginMethod = 'token',
+						certificateValidTo = null,
+					} = message;
 					const nip = msgNip ?? activeNip;
 					if (!newKsefToken || !tokenPin || !nip) {
 						sendResponse({ ok: false, error: 'Brak tokenu, PIN-u lub NIP-a.' });
@@ -336,7 +347,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					// A token names its company: one for another NIP would log in there and fix nothing here
 					const tokenNip = loginMethod === 'token' ? parseKsefToken(newKsefToken)?.nip : null;
 					if (tokenNip && tokenNip !== nip) {
-						sendResponse({ ok: false, code: 'OTHER_NIP', error: `Ten token jest dla NIP-u ${tokenNip}, a nie ${nip}.` });
+						sendResponse({
+							ok: false,
+							code: 'OTHER_NIP',
+							error: `Ten token jest dla NIP-u ${tokenNip}, a nie ${nip}.`,
+						});
 						break;
 					}
 					// One PIN covers every NIP, so the stored secrets, the refused one included, open with it.
@@ -351,7 +366,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					} catch (err) {
 						const is450 = err.status === 450 || err.code === 'AUTH_FAILED_450';
 						let error = err.message;
-						if (is450) error = `KSeF odrzucił ten token: ${err.reason.replace(/\.$/, '')}. ${tokenRejectionAdvice(err.reason).advice}`;
+						if (is450)
+							error = `KSeF odrzucił ten token: ${err.reason.replace(/\.$/, '')}. ${tokenRejectionAdvice(err.reason).advice}`;
 						else if (loginMethod === 'certificate' && isLoginRefusal(err))
 							error = `KSeF odrzucił ten certyfikat: ${err.reason.replace(/\.$/, '')}. ${certificateRejectionAdvice(err.status).advice}`;
 						sendResponse({ ok: false, status: err.status, error });
@@ -492,7 +508,7 @@ function runPoll(nip) {
 	if (!pollsInProgress.has(nip)) {
 		pollsInProgress.set(
 			nip,
-			pollOnce(nip).finally(() => pollsInProgress.delete(nip))
+			pollOnce(nip).finally(() => pollsInProgress.delete(nip)),
 		);
 	}
 	return pollsInProgress.get(nip);
@@ -548,7 +564,12 @@ async function handlePollError(nip, err, companyName) {
 		await clearAuthState(nip);
 		// The popup is not a module, so the advice for a refused certificate is stored with the reason
 		const certificate = (await getAccount(nip))?.loginMethod === 'certificate';
-		await recordNeedsNewToken(nip, message, err.code, certificate ? certificateRejectionAdvice(err.status).advice : null);
+		await recordNeedsNewToken(
+			nip,
+			message,
+			err.code,
+			certificate ? certificateRejectionAdvice(err.status).advice : null,
+		);
 	} else if (status === 401 || status === 403) {
 		if (await recordNeedsPin(nip)) await maybeNotifyNeedsPin();
 	} else if (status === 429) {
@@ -675,7 +696,7 @@ async function pinOpensStoredToken(pin) {
 		if (!encrypted) continue;
 		return decryptToken(encrypted, pin).then(
 			() => true,
-			() => false
+			() => false,
 		);
 	}
 	return null;
@@ -693,7 +714,9 @@ async function maybeRemindSessionEnd(nip, companyName) {
 	const config = await getConfig();
 	if (!config.notificationsEnabled) return;
 	await showNotification('ksef-session-ending', {
-		title: companyName ? `🔑 KSeF Monitor (${companyName}): sesja kończy się jutro` : '🔑 KSeF Monitor: sesja kończy się jutro',
+		title: companyName
+			? `🔑 KSeF Monitor (${companyName}): sesja kończy się jutro`
+			: '🔑 KSeF Monitor: sesja kończy się jutro',
 		message: 'Kliknij ikonę rozszerzenia i wpisz PIN, żeby faktury dalej się sprawdzały.',
 	});
 }
@@ -747,7 +770,8 @@ function calendarDaysUntil(time) {
 /** "dziś o 13:45", "jutro" or "za 12 dni": a certificate ends at an exact moment, not at midnight. */
 function endsWhen(time) {
 	const days = calendarDaysUntil(time);
-	if (days === 0) return `dziś o ${new Date(time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+	if (days === 0)
+		return `dziś o ${new Date(time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
 	return days === 1 ? 'jutro' : `za ${days} dni`;
 }
 
@@ -871,7 +895,12 @@ chrome.notifications.onClicked.addListener(async (id) => {
 	} catch (err) {
 		// Older browsers, no browser window at all, or no user gesture (Firefox)
 		console.warn('openPopup failed again, opening a window', err);
-		await chrome.windows.create({ url: chrome.runtime.getURL('popup.html'), type: 'popup', width: 340, height: 640 });
+		await chrome.windows.create({
+			url: chrome.runtime.getURL('popup.html'),
+			type: 'popup',
+			width: 340,
+			height: 640,
+		});
 	}
 });
 

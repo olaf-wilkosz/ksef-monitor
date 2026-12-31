@@ -23,7 +23,10 @@ for (const [name, segments, validTo] of [
 
 test('a token works until the end of its exp day, in local time', () => {
 	const end = new Date(tokenValidUntil(`${REFERENCE}|nip-5265877635|exp-20280104|${SECRET}`));
-	assert.deepEqual([end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes()], [2028, 0, 4, 23, 59]);
+	assert.deepEqual(
+		[end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes()],
+		[2028, 0, 4, 23, 59],
+	);
 	assert.equal(tokenValidUntil(`${REFERENCE}|nip-5265877635|${SECRET}`), null);
 });
 

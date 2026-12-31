@@ -70,7 +70,11 @@ test('a rate-limited query fails with RATE_LIMIT and the Retry-After seconds', a
 	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	const { auth, client } = await login();
 	server.rateLimited = true;
-	await assert.rejects(client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 7 * DAY)), { status: 429, code: 'RATE_LIMIT', retryAfter: 120 });
+	await assert.rejects(client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 7 * DAY)), {
+		status: 429,
+		code: 'RATE_LIMIT',
+		retryAfter: 120,
+	});
 });
 
 test('no network gives NETWORK_ERROR', async () => {
@@ -84,7 +88,11 @@ test('a query returns the purchase invoices from the requested period', async ()
 	installKsefServer({
 		ksefToken: TOKEN,
 		nip: NIP,
-		invoices: [invoice({ nip: NIP, issueDate: daysAgo(3) }), invoice({ nip: NIP, issueDate: daysAgo(40) }), invoice({ nip: '9999999999', issueDate: daysAgo(3) })],
+		invoices: [
+			invoice({ nip: NIP, issueDate: daysAgo(3) }),
+			invoice({ nip: NIP, issueDate: daysAgo(40) }),
+			invoice({ nip: '9999999999', issueDate: daysAgo(3) }),
+		],
 	});
 	const { auth, client } = await login();
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 10 * DAY));
@@ -98,7 +106,10 @@ test('a query returns every invoice, not only the first page', async () => {
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 80 * DAY));
 	assert.equal(invoices.length, 600);
 	const queries = server.calls.filter((c) => c.path === '/invoices/query/metadata');
-	assert.deepEqual(queries.map((c) => c.query.pageOffset), ['0', '250', '500']);
+	assert.deepEqual(
+		queries.map((c) => c.query.pageOffset),
+		['0', '250', '500'],
+	);
 	assert.ok(queries.every((c) => c.query.pageSize === '250' && c.query.sortOrder === 'Asc'));
 });
 
@@ -133,17 +144,28 @@ test('incremental polling filters by PermanentStorage date and returns the HWM t
 
 test('an invoice issued days ago but sent to KSeF after the last poll is found', async () => {
 	const lastPoll = new Date(Date.now() - 3_600_000);
-	const late = invoice({ nip: NIP, issueDate: daysAgo(5), invoicingDate: new Date(Date.now() - 600_000).toISOString() });
+	const late = invoice({
+		nip: NIP,
+		issueDate: daysAgo(5),
+		invoicingDate: new Date(Date.now() - 600_000).toISOString(),
+	});
 	installKsefServer({ ksefToken: TOKEN, nip: NIP, invoices: [late] });
 	const { auth, client } = await login();
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, lastPoll);
-	assert.deepEqual(invoices.map((i) => i.ksefNumber), [late.ksefNumber]);
+	assert.deepEqual(
+		invoices.map((i) => i.ksefNumber),
+		[late.ksefNumber],
+	);
 });
 
 test('an error page instead of JSON gives only the status, a KSeF error gives its code and details', async () => {
 	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	const { client } = await login();
-	await assert.rejects(client.queryInvoiceMetadata('bad token', new Date()), { status: 401, code: 401, message: 'Wymagane jest uwierzytelnienie.' });
+	await assert.rejects(client.queryInvoiceMetadata('bad token', new Date()), {
+		status: 401,
+		code: 401,
+		message: 'Wymagane jest uwierzytelnienie.',
+	});
 	server.unavailable = true;
 	await assert.rejects(client.getChallenge(), { status: 503, code: 'HTTP_503', message: 'Błąd HTTP 503' });
 });

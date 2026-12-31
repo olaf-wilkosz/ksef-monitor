@@ -4,20 +4,20 @@ Stan na wersję 1.2.1.
 
 ## Pliki
 
-| Plik | Rola |
-|---|---|
-| `extension/manifest.json` | MV3: uprawnienia `alarms`, `idle`, `notifications`, `storage`; host `api.ksef.mf.gov.pl`; sekcja `gecko` (id, minimum 142, `data_collection_permissions`) |
-| `extension/background.js` | Service worker: alarmy per NIP, odpytywanie, łańcuch logowania, plakietka, powiadomienia, obsługa wiadomości z popupu i kreatora |
-| `extension/ksef-api.js` | Klient KSeF API 2.0: logowanie tokenem, odświeżanie sesji, zapytanie o metadane faktur |
-| `extension/storage.js` | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze” |
-| `extension/crypto-utils.js` | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES) |
-| `extension/ksef-token.js` | Odczyt tokenu KSeF (NIP, data wydania, data ważności) i podpowiedź do powodu, z jakim KSeF go odrzucił |
-| `extension/xades.js` | Logowanie certyfikatem KSeF (2.0.0, jeszcze niepodpięte): odczyt certyfikatu i klucza z hasłem, podpis XAdES dokumentu AuthTokenRequest bez bibliotek i bez DOM |
-| `extension/company-lookup.js` | Nazwa firmy z Białej Listy (`wykazpodatnikowvat.mf.gov.pl`), tylko w kreatorze; bez uprawnienia do hosta, bo API pozwala na CORS |
-| `extension/notifications.js` | Powiadomienia systemowe działające w Chrome i Firefoksie; nigdy nie rzucają wyjątku |
-| `extension/popup.html`, `popup.js` | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła) |
-| `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP, a `?mode=renew&nip=…` podmienia odrzucony token lub certyfikat jednej firmy (także na drugą metodę) |
-| `scripts/build.mjs` | Buduje `dist/chrome` (manifest bez sekcji `gecko`) i `dist/firefox` (`background.js` połączony przez esbuild w jeden skrypt, bo Firefox nie uruchamia service workera z modułami ES) oraz oba ZIP-y |
+| Plik                                         | Rola                                                                                                                                                                                                |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extension/manifest.json`                    | MV3: uprawnienia `alarms`, `idle`, `notifications`, `storage`; host `api.ksef.mf.gov.pl`; sekcja `gecko` (id, minimum 142, `data_collection_permissions`)                                           |
+| `extension/background.js`                    | Service worker: alarmy per NIP, odpytywanie, łańcuch logowania, plakietka, powiadomienia, obsługa wiadomości z popupu i kreatora                                                                    |
+| `extension/ksef-api.js`                      | Klient KSeF API 2.0: logowanie tokenem, odświeżanie sesji, zapytanie o metadane faktur                                                                                                              |
+| `extension/storage.js`                       | Schemat danych, migracja do multi-NIP, normalizacja faktur, podział na „Nowe” i „Wcześniejsze”                                                                                                      |
+| `extension/crypto-utils.js`                  | AES-256-GCM, PBKDF2 (200 000 iteracji), RSA-OAEP (moduł ES)                                                                                                                                         |
+| `extension/ksef-token.js`                    | Odczyt tokenu KSeF (NIP, data wydania, data ważności) i podpowiedź do powodu, z jakim KSeF go odrzucił                                                                                              |
+| `extension/xades.js`                         | Logowanie certyfikatem KSeF (2.0.0, jeszcze niepodpięte): odczyt certyfikatu i klucza z hasłem, podpis XAdES dokumentu AuthTokenRequest bez bibliotek i bez DOM                                     |
+| `extension/company-lookup.js`                | Nazwa firmy z Białej Listy (`wykazpodatnikowvat.mf.gov.pl`), tylko w kreatorze; bez uprawnienia do hosta, bo API pozwala na CORS                                                                    |
+| `extension/notifications.js`                 | Powiadomienia systemowe działające w Chrome i Firefoksie; nigdy nie rzucają wyjątku                                                                                                                 |
+| `extension/popup.html`, `popup.js`           | Widoki popupu (zwykły skrypt, nie moduł, więc kryptografia idzie przez wiadomości do tła)                                                                                                           |
+| `extension/onboarding.html`, `onboarding.js` | Kreator w osobnym oknie; tryb `?mode=add` dodaje kolejny NIP, a `?mode=renew&nip=…` podmienia odrzucony token lub certyfikat jednej firmy (także na drugą metodę)                                   |
+| `scripts/build.mjs`                          | Buduje `dist/chrome` (manifest bez sekcji `gecko`) i `dist/firefox` (`background.js` połączony przez esbuild w jeden skrypt, bo Firefox nie uruchamia service workera z modułami ES) oraz oba ZIP-y |
 
 ## KSeF API 2.0
 
@@ -53,13 +53,13 @@ Pobieranie przyrostowe według dokumentów MF (opis endpointu w OpenAPI i `pobie
 
 Pola według `InvoiceMetadata` w OpenAPI, takie same dla JDG i spółek.
 
-| Pole w rozszerzeniu | Pole w API | Uwagi |
-|---|---|---|
-| `id`, `ksefRef` | `ksefNumber` | |
-| `invoiceNumber` | `invoiceNumber` | numer nadany przez wystawcę; do 1.1.1 czytany z nieistniejącego `invoiceReferenceNumber` |
-| `issueDate` | `issueDate` | sama data; do 1.1.1 brana z `invoicingDate` (przyjęcie w KSeF) |
-| `sellerName`, `sellerNip` | `seller.name`, `seller.nip` | `name` może być puste, wtedy „Nieznany wystawca” |
-| `grossAmount`, `currency` | `grossAmount`, `currency` | |
+| Pole w rozszerzeniu       | Pole w API                  | Uwagi                                                                                    |
+| ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------- |
+| `id`, `ksefRef`           | `ksefNumber`                |                                                                                          |
+| `invoiceNumber`           | `invoiceNumber`             | numer nadany przez wystawcę; do 1.1.1 czytany z nieistniejącego `invoiceReferenceNumber` |
+| `issueDate`               | `issueDate`                 | sama data; do 1.1.1 brana z `invoicingDate` (przyjęcie w KSeF)                           |
+| `sellerName`, `sellerNip` | `seller.name`, `seller.nip` | `name` może być puste, wtedy „Nieznany wystawca”                                         |
+| `grossAmount`, `currency` | `grossAmount`, `currency`   |                                                                                          |
 
 Faktury zapisane przed 1.2.0 dostają poprawny numer i datę, gdy API zwróci je ponownie (pierwsze sprawdzenie po aktualizacji przegląda 100 dni).
 
@@ -127,15 +127,15 @@ Na jeden NIP działa jedno sprawdzenie naraz (`runPoll`), a zapisy do `accounts`
 
 ## Popup
 
-| Widok | Kiedy |
-|---|---|
-| `viewSetup` | brak NIP-ów |
-| `viewPin` | `needsPin` („Sesja wygasła”) albo blokada listy („Lista faktur jest zablokowana”): brak `contentUnlocked` w `storage.session` |
-| `viewNewToken` | token unieważniony (HTTP 450) |
-| `viewMain` | lista faktur aktywnego NIP-u, przełącznik NIP-ów od 2 kont |
-| `viewSettings` | NIP-y, interwał, próg „Nowe”, powiadomienia; zapis od razu po zmianie |
-| `viewLogs` | dziennik błędów |
-| `viewError` | błąd krytyczny |
+| Widok          | Kiedy                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `viewSetup`    | brak NIP-ów                                                                                                                   |
+| `viewPin`      | `needsPin` („Sesja wygasła”) albo blokada listy („Lista faktur jest zablokowana”): brak `contentUnlocked` w `storage.session` |
+| `viewNewToken` | token unieważniony (HTTP 450)                                                                                                 |
+| `viewMain`     | lista faktur aktywnego NIP-u, przełącznik NIP-ów od 2 kont                                                                    |
+| `viewSettings` | NIP-y, interwał, próg „Nowe”, powiadomienia; zapis od razu po zmianie                                                         |
+| `viewLogs`     | dziennik błędów                                                                                                               |
+| `viewError`    | błąd krytyczny                                                                                                                |
 
 Wysokość jest ograniczona do 600 px (limit Chrome). Wysokość listy liczy `renderMainView` ze stałych `HEADER`, `FOOTER`, `BTN_ROW`, `WRAP_FIXED` i wysokości przełącznika NIP-ów. Po zmianie odstępów trzeba zaktualizować stałe.
 

@@ -24,7 +24,9 @@ function storageArea() {
 			if (Array.isArray(keys)) {
 				return Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, clone(data[k])]));
 			}
-			return Object.fromEntries(Object.entries(keys).map(([k, fallback]) => [k, k in data ? clone(data[k]) : fallback]));
+			return Object.fromEntries(
+				Object.entries(keys).map(([k, fallback]) => [k, k in data ? clone(data[k]) : fallback]),
+			);
 		}),
 		set: dual((items) => void Object.assign(data, clone(items))),
 		remove: dual((keys) => {
@@ -37,7 +39,20 @@ function storageArea() {
 	};
 }
 
-const FIREFOX_NOTIFICATION_OPTIONS = new Set(['type', 'iconUrl', 'title', 'message', 'contextMessage', 'priority', 'eventTime', 'buttons', 'items', 'imageUrl', 'progress', 'isClickable']);
+const FIREFOX_NOTIFICATION_OPTIONS = new Set([
+	'type',
+	'iconUrl',
+	'title',
+	'message',
+	'contextMessage',
+	'priority',
+	'eventTime',
+	'buttons',
+	'items',
+	'imageUrl',
+	'progress',
+	'isClickable',
+]);
 
 export function installChrome({ firefox = false } = {}) {
 	const listeners = {};
@@ -90,7 +105,10 @@ export function installChrome({ firefox = false } = {}) {
 			create: async (id, options) => {
 				if (firefox) {
 					const unexpected = Object.keys(options).find((key) => !FIREFOX_NOTIFICATION_OPTIONS.has(key));
-					if (unexpected) throw new TypeError(`Type error for parameter options (Unexpected property "${unexpected}") for notifications.create.`);
+					if (unexpected)
+						throw new TypeError(
+							`Type error for parameter options (Unexpected property "${unexpected}") for notifications.create.`,
+						);
 				}
 				state.notifications.push({ id, ...options });
 				return id;

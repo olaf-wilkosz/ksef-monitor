@@ -105,4 +105,3 @@ Opis jak w Chrome Web Store. Sklepy są tylko po polsku (bez wersji angielskiej)
 ### Podsumowanie
 
 Monitoruj nowe faktury w KSeF bez logowania do portalu. Powiadomienie, gdy pojawi się nowa faktura.
-

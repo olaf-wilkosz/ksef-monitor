@@ -7,13 +7,19 @@ const fx = JSON.parse(readFileSync(new URL('./fixtures/ksef-certificates.json', 
 const CHALLENGE = '20250625-CR-20F5EE4000-DA48AE4124-46';
 const NIP = '5265877635';
 const b64 = (s) => Uint8Array.from(Buffer.from(s, 'base64'));
-const digest = async (text) => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).toString('base64');
+const digest = async (text) =>
+	Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).toString('base64');
 
 test('a certificate is read from PEM and from DER', () => {
 	for (const input of [fx.ecCertificate, b64(fx.ecCertificateDerBase64)]) {
 		const cert = readCertificate(input);
 		assert.equal(cert.keyType, 'EC');
-		assert.deepEqual(cert.subject, { givenName: 'Jan', surname: 'Testowy', serialNumber: 'TINPL-5265877635', commonName: 'Jan Testowy' });
+		assert.deepEqual(cert.subject, {
+			givenName: 'Jan',
+			surname: 'Testowy',
+			serialNumber: 'TINPL-5265877635',
+			commonName: 'Jan Testowy',
+		});
 		assert.ok(cert.notAfter > cert.notBefore);
 		assert.deepEqual(cert.der, b64(fx.ecCertificateDerBase64));
 	}
@@ -56,12 +62,18 @@ for (const kind of ['ec', 'rsa']) {
 	test(`the ${kind.toUpperCase()} signature covers the request and the signing certificate`, async () => {
 		const certificate = readCertificate(fx[`${kind}Certificate`]);
 		const privateKey = await readPrivateKey(fx[`${kind}Key`], fx.password);
-		const xml = await signAuthTokenRequest({ challenge: CHALLENGE, nip: NIP, certificate, privateKey, now: new Date('2026-12-18T10:00:00.123Z') });
+		const xml = await signAuthTokenRequest({
+			challenge: CHALLENGE,
+			nip: NIP,
+			certificate,
+			privateKey,
+			now: new Date('2026-12-18T10:00:00.123Z'),
+		});
 
 		const request = xml.replace(/<ds:Signature [\s\S]*<\/ds:Signature>/, '');
 		assert.equal(
 			request,
-			`<AuthTokenRequest xmlns="http://ksef.mf.gov.pl/auth/token/2.1"><Challenge>${CHALLENGE}</Challenge><ContextIdentifier><Nip>${NIP}</Nip></ContextIdentifier><SubjectIdentifierType>certificateSubject</SubjectIdentifierType></AuthTokenRequest>`
+			`<AuthTokenRequest xmlns="http://ksef.mf.gov.pl/auth/token/2.1"><Challenge>${CHALLENGE}</Challenge><ContextIdentifier><Nip>${NIP}</Nip></ContextIdentifier><SubjectIdentifierType>certificateSubject</SubjectIdentifierType></AuthTokenRequest>`,
 		);
 		const signedInfo = xml.match(/<ds:SignedInfo [\s\S]*<\/ds:SignedInfo>/)[0];
 		const properties = xml.match(/<xades:SignedProperties [\s\S]*<\/xades:SignedProperties>/)[0];
@@ -73,23 +85,47 @@ for (const kind of ['ec', 'rsa']) {
 		assert.ok(xml.includes(`<ds:X509Certificate>${Buffer.from(certificate.der).toString('base64')}<`));
 
 		const signature = b64(xml.match(/<ds:SignatureValue>([^<]+)</)[1]);
-		const spkiAlgorithm = kind === 'ec' ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+		const spkiAlgorithm =
+			kind === 'ec' ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
 		const verifyAlgorithm = kind === 'ec' ? { name: 'ECDSA', hash: 'SHA-256' } : 'RSASSA-PKCS1-v1_5';
-		const publicKey = await crypto.subtle.importKey('jwk', await exportPublic(privateKey, spkiAlgorithm), spkiAlgorithm, false, ['verify']);
+		const publicKey = await crypto.subtle.importKey(
+			'jwk',
+			await exportPublic(privateKey, spkiAlgorithm),
+			spkiAlgorithm,
+			false,
+			['verify'],
+		);
 		if (kind === 'ec') assert.equal(signature.length, 64, 'ECDSA as R||S');
-		assert.equal(await crypto.subtle.verify(verifyAlgorithm, publicKey, signature, new TextEncoder().encode(signedInfo)), true);
+		assert.equal(
+			await crypto.subtle.verify(verifyAlgorithm, publicKey, signature, new TextEncoder().encode(signedInfo)),
+			true,
+		);
 	});
 }
 
 test('values that do not fit the schema are not put into the XML', async () => {
 	const certificate = readCertificate(fx.ecCertificate);
 	const privateKey = await readPrivateKey(fx.ecKey, fx.password);
-	await assert.rejects(signAuthTokenRequest({ challenge: `${CHALLENGE}<x/>`, nip: NIP, certificate, privateKey }), TypeError);
-	await assert.rejects(signAuthTokenRequest({ challenge: CHALLENGE, nip: '526-587-76-35', certificate, privateKey }), TypeError);
+	await assert.rejects(
+		signAuthTokenRequest({ challenge: `${CHALLENGE}<x/>`, nip: NIP, certificate, privateKey }),
+		TypeError,
+	);
+	await assert.rejects(
+		signAuthTokenRequest({ challenge: CHALLENGE, nip: '526-587-76-35', certificate, privateKey }),
+		TypeError,
+	);
 });
 
 /** The public half of a private key, as a JWK the verify key can be made from. */
 async function exportPublic(pkcs8, algorithm) {
-	const { d: _d, p: _p, q: _q, dp: _dp, dq: _dq, qi: _qi, ...jwk } = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', pkcs8, algorithm, true, ['sign']));
+	const {
+		d: _d,
+		p: _p,
+		q: _q,
+		dp: _dp,
+		dq: _dq,
+		qi: _qi,
+		...jwk
+	} = await crypto.subtle.exportKey('jwk', await crypto.subtle.importKey('pkcs8', pkcs8, algorithm, true, ['sign']));
 	return { ...jwk, key_ops: ['verify'] };
 }

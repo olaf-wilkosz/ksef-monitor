@@ -82,7 +82,13 @@ test('the outage keeps its start time and ends with the next answer', async () =
 	await storage.recordKsefContact({ up: false, at: 2000, ms: 30000, failure: 'timeout' });
 	await storage.recordKsefContact({ up: false, at: 3000, ms: 5, failure: 'network' });
 	let status = await storage.getKsefStatus();
-	assert.deepEqual(status, { lastOkAt: 1000, lastOkMs: 120, failingSince: 2000, lastFailAt: 3000, lastFailure: 'network' });
+	assert.deepEqual(status, {
+		lastOkAt: 1000,
+		lastOkMs: 120,
+		failingSince: 2000,
+		lastFailAt: 3000,
+		lastFailure: 'network',
+	});
 
 	await storage.recordKsefContact({ up: true, at: 4000, ms: 200 });
 	status = await storage.getKsefStatus();

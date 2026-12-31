@@ -1354,74 +1354,80 @@
 					Wygeneruj nowy token w portalu KSeF, wklej go poniżej i potwierdź PIN-em.
 				</div>
 				<div id="newTokenForm">
-				<textarea
-					class="pin-input"
-					id="newTokenInput"
-					rows="3"
-					aria-label="Nowy token KSeF"
-					placeholder="Wklej nowy token KSeF..."
-					style="resize: none; font-size: 12px; line-height: 1.6; margin-bottom: 8px"
-				></textarea>
-				<div class="otp-row" role="group" aria-labelledby="newTokenPinGroupLabel" style="margin-bottom: 0">
-					<span id="newTokenPinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox0"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 1 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox1"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 2 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox2"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 3 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<input
-						type="password"
-						class="otp-box"
-						id="newTokenPinBox3"
-						maxlength="1"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-label="Cyfra 4 z 4"
-						aria-describedby="newTokenError"
-					/>
-					<button
-						type="button"
-						class="otp-toggle"
-						id="newTokenPinToggle"
-						aria-label="Pokaż PIN"
-						aria-pressed="false"
-					>
-						👁
-					</button>
-				</div>
-				<!-- One message room under the PIN: an error, or else the NIP check of the pasted token -->
-				<div id="newTokenMessages">
-					<div class="pin-error" id="newTokenError" role="alert" aria-live="polite" aria-atomic="true"></div>
-					<div id="newTokenNipConfirm" role="status"></div>
-				</div>
-				<div class="btn-row" style="margin-top: 0">
-					<button class="btn btn-primary" id="btnNewTokenConfirm">Zapisz nowy token</button>
-				</div>
+					<textarea
+						class="pin-input"
+						id="newTokenInput"
+						rows="3"
+						aria-label="Nowy token KSeF"
+						placeholder="Wklej nowy token KSeF..."
+						style="resize: none; font-size: 12px; line-height: 1.6; margin-bottom: 8px"
+					></textarea>
+					<div class="otp-row" role="group" aria-labelledby="newTokenPinGroupLabel" style="margin-bottom: 0">
+						<span id="newTokenPinGroupLabel" class="sr-only">4-cyfrowy PIN</span>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox0"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 1 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox1"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 2 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox2"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 3 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<input
+							type="password"
+							class="otp-box"
+							id="newTokenPinBox3"
+							maxlength="1"
+							inputmode="numeric"
+							autocomplete="off"
+							aria-label="Cyfra 4 z 4"
+							aria-describedby="newTokenError"
+						/>
+						<button
+							type="button"
+							class="otp-toggle"
+							id="newTokenPinToggle"
+							aria-label="Pokaż PIN"
+							aria-pressed="false"
+						>
+							👁
+						</button>
+					</div>
+					<!-- One message room under the PIN: an error, or else the NIP check of the pasted token -->
+					<div id="newTokenMessages">
+						<div
+							class="pin-error"
+							id="newTokenError"
+							role="alert"
+							aria-live="polite"
+							aria-atomic="true"
+						></div>
+						<div id="newTokenNipConfirm" role="status"></div>
+					</div>
+					<div class="btn-row" style="margin-top: 0">
+						<button class="btn btn-primary" id="btnNewTokenConfirm">Zapisz nowy token</button>
+					</div>
 				</div>
 				<!-- Certificate files are picked in the wizard window: a file dialog closes the popup in Firefox -->
 				<button class="btn btn-secondary" id="btnRenewLogin" style="width: 100%; margin-top: 10px">
@@ -1527,7 +1533,11 @@
 						>Blokuj listę PIN-em
 						<span class="setting-sub">Po bezczynności komputera</span>
 					</span>
-					<select class="setting-select" id="selectLockAfter" aria-label="Blokuj listę PIN-em po bezczynności">
+					<select
+						class="setting-select"
+						id="selectLockAfter"
+						aria-label="Blokuj listę PIN-em po bezczynności"
+					>
 						<option value="15">15 minut</option>
 						<option value="30">30 minut</option>
 						<option value="60">1 godzina</option>
@@ -1607,13 +1617,28 @@
 		<template id="tplLockIcon">
 			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
 				<path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6" />
-				<rect class="lock-body" x="3" y="7" width="10" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+				<rect
+					class="lock-body"
+					x="3"
+					y="7"
+					width="10"
+					height="7.5"
+					rx="1.5"
+					stroke="currentColor"
+					stroke-width="1.4"
+				/>
 				<text class="lock-mark" x="8" y="13.2" text-anchor="middle" font-size="6.5" font-weight="700">!</text>
 			</svg>
 		</template>
 		<template id="tplChevron">
 			<svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
-				<path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+				<path
+					d="M2 3.5L5 6.5L8 3.5"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/>
 			</svg>
 		</template>
 

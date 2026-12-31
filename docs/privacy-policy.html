@@ -51,17 +51,17 @@
 
 		<h2>1. Jakie dane są przechowywane</h2>
 		<p>
-			Dane są przechowywane wyłącznie lokalnie, w profilu przeglądarki użytkownika
-			(<code>storage.local</code>), a część tylko w pamięci do zamknięcia przeglądarki
-			(<code>storage.session</code>). Twórca rozszerzenia nie ma do nich dostępu.
+			Dane są przechowywane wyłącznie lokalnie, w profilu przeglądarki użytkownika (<code>storage.local</code>), a
+			część tylko w pamięci do zamknięcia przeglądarki (<code>storage.session</code>). Twórca rozszerzenia nie ma
+			do nich dostępu.
 		</p>
 		<ul>
 			<li>
 				<strong>Token KSeF</strong> – zapisany na dysku w postaci zaszyfrowanej algorytmem AES-256-GCM. Klucz
 				szyfrowania pochodzi z PIN-u ustawionego przez użytkownika; ani PIN, ani klucz nie są zapisywane. Po
 				wpisaniu PIN-u odszyfrowany token pozostaje w pamięci do zamknięcia przeglądarki, żeby rozszerzenie
-				mogło samo odnowić połączenie z KSeF. Bez szyfrowania zapisywana jest tylko data ważności tokenu,
-				jeśli token ją zawiera, żeby przypomnieć o jego końcu.
+				mogło samo odnowić połączenie z KSeF. Bez szyfrowania zapisywana jest tylko data ważności tokenu, jeśli
+				token ją zawiera, żeby przypomnieć o jego końcu.
 			</li>
 			<li>
 				<strong>Certyfikat KSeF z kluczem prywatnym</strong> (od wersji 2.0.0, jeśli wybierzesz go zamiast
@@ -78,8 +78,8 @@
 			<li>
 				<strong>Metadane faktur</strong> – numer faktury, data, nazwa i NIP wystawcy, kwota brutto, waluta.
 				Pobierane z KSeF API i przechowywane lokalnie, bez szyfrowania, jako lista do wyświetlenia. Przejrzane
-				faktury znikają z niej po ok. 3 miesiącach; numery KSeF już widzianych faktur zostają, żeby nie
-				zgłaszać ich ponownie. Treść faktur nie jest pobierana.
+				faktury znikają z niej po ok. 3 miesiącach; numery KSeF już widzianych faktur zostają, żeby nie zgłaszać
+				ich ponownie. Treść faktur nie jest pobierana.
 			</li>
 			<li>
 				<strong>Konfiguracja</strong> – NIP i nazwa firmy, interwał sprawdzania, preferencje powiadomień i
@@ -91,8 +91,8 @@
 			</li>
 		</ul>
 		<p>
-			PIN chroni listę faktur przed przypadkowym podglądem na komputerze użytkownika. Nie zabezpiecza danych
-			przed osobą lub programem, które mają dostęp do profilu przeglądarki na tym komputerze.
+			PIN chroni listę faktur przed przypadkowym podglądem na komputerze użytkownika. Nie zabezpiecza danych przed
+			osobą lub programem, które mają dostęp do profilu przeglądarki na tym komputerze.
 		</p>
 
 		<h2>2. Z jakimi serwerami komunikuje się rozszerzenie</h2>
@@ -100,8 +100,8 @@
 		<ul>
 			<li>
 				<code>api.ksef.mf.gov.pl</code> (KSeF API) – logowanie tokenem albo certyfikatem i pobieranie listy
-				faktur zakupowych. Przy logowaniu certyfikatem KSeF otrzymuje podpisany dokument z certyfikatem, tak
-				jak przy każdym logowaniu certyfikatem w KSeF.
+				faktur zakupowych. Przy logowaniu certyfikatem KSeF otrzymuje podpisany dokument z certyfikatem, tak jak
+				przy każdym logowaniu certyfikatem w KSeF.
 			</li>
 			<li>
 				<code>wykazpodatnikowvat.mf.gov.pl</code> (wykaz podatników VAT, tzw. Biała Lista; do wersji 1.1.1 pod
@@ -109,9 +109,7 @@
 				jest tylko ten NIP.
 			</li>
 		</ul>
-		<p>
-			Żadne dane nie są wysyłane do serwerów twórcy rozszerzenia, serwerów analitycznych ani innych podmiotów.
-		</p>
+		<p>Żadne dane nie są wysyłane do serwerów twórcy rozszerzenia, serwerów analitycznych ani innych podmiotów.</p>
 
 		<h2>3. Czego rozszerzenie nie robi</h2>
 		<ul>
@@ -134,17 +132,14 @@
 				zablokowany. Służy tylko do zablokowania listy faktur PIN-em; nie jest zapisywana ani nigdzie wysyłana.
 			</li>
 			<li><strong>notifications</strong> – opcjonalne powiadomienia systemowe o nowych fakturach.</li>
-			<li>
-				<strong>host_permissions</strong> (<code>api.ksef.mf.gov.pl</code>) – komunikacja z KSeF
-				API.
-			</li>
+			<li><strong>host_permissions</strong> (<code>api.ksef.mf.gov.pl</code>) – komunikacja z KSeF API.</li>
 		</ul>
 
 		<h2>5. Usuwanie danych</h2>
 		<p>
-			Wszystkie dane można usunąć w dowolnym momencie w ustawieniach rozszerzenia, usuwając wszystkie NIP-y
-			(ikona kosza przy NIP-ie). Powoduje to usunięcie zaszyfrowanego tokenu lub certyfikatu, listy faktur i całej konfiguracji z pamięci
-			przeglądarki. Odinstalowanie rozszerzenia również usuwa wszystkie dane.
+			Wszystkie dane można usunąć w dowolnym momencie w ustawieniach rozszerzenia, usuwając wszystkie NIP-y (ikona
+			kosza przy NIP-ie). Powoduje to usunięcie zaszyfrowanego tokenu lub certyfikatu, listy faktur i całej
+			konfiguracji z pamięci przeglądarki. Odinstalowanie rozszerzenia również usuwa wszystkie dane.
 		</p>
 
 		<h2>6. Kontakt</h2>

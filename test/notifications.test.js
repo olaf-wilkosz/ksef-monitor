@@ -11,7 +11,9 @@ const items = [
 test('Firefox gets a basic notification without requireInteraction, so it does not throw (#2)', async () => {
 	const chrome = installChrome({ firefox: true });
 	assert.equal(await showNotification('pin', { title: 'KSeF', message: 'Wprowadź PIN', sticky: true }), true);
-	assert.deepEqual(chrome.notifications, [{ id: 'pin', type: 'basic', iconUrl: 'icons/icon48.png', title: 'KSeF', message: 'Wprowadź PIN' }]);
+	assert.deepEqual(chrome.notifications, [
+		{ id: 'pin', type: 'basic', iconUrl: 'icons/icon48.png', title: 'KSeF', message: 'Wprowadź PIN' },
+	]);
 });
 
 test('Firefox shows the invoice list folded into the message', async () => {
@@ -38,8 +40,13 @@ test('a notification that cannot be shown does not throw', async () => {
 });
 
 test('the invoice count uses Polish plural forms', () => {
-	assert.deepEqual(
-		[1, 2, 4, 5, 12, 22, 25].map(newInvoicesText),
-		['1 nowa faktura', '2 nowe faktury', '4 nowe faktury', '5 nowych faktur', '12 nowych faktur', '22 nowe faktury', '25 nowych faktur'],
-	);
+	assert.deepEqual([1, 2, 4, 5, 12, 22, 25].map(newInvoicesText), [
+		'1 nowa faktura',
+		'2 nowe faktury',
+		'4 nowe faktury',
+		'5 nowych faktur',
+		'12 nowych faktur',
+		'22 nowe faktury',
+		'25 nowych faktur',
+	]);
 });

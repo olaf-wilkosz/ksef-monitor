@@ -88,7 +88,12 @@ async function apiRequest(baseUrl, path, options = {}) {
 			method: options.method || 'GET',
 			headers,
 			// A string is sent as is (the signed XML), an object as JSON
-			body: typeof options.body === 'string' ? options.body : options.body ? JSON.stringify(options.body) : undefined,
+			body:
+				typeof options.body === 'string'
+					? options.body
+					: options.body
+						? JSON.stringify(options.body)
+						: undefined,
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
 	} catch (netErr) {
@@ -97,12 +102,14 @@ async function apiRequest(baseUrl, path, options = {}) {
 		throw new KSeFError(
 			0,
 			'NETWORK_ERROR',
-			'Błąd sieci – sprawdź połączenie i dostępność serwera KSeF. Szczegóły: ' + netErr.message
+			'Błąd sieci – sprawdź połączenie i dostępność serwera KSeF. Szczegóły: ' + netErr.message,
 		);
 	}
 
 	const ms = Date.now() - started;
-	reportContact(res.status >= 500 ? { up: false, at: Date.now(), ms, failure: 'server' } : { up: true, at: Date.now(), ms });
+	reportContact(
+		res.status >= 500 ? { up: false, at: Date.now(), ms, failure: 'server' } : { up: true, at: Date.now(), ms },
+	);
 
 	if (!res.ok) {
 		const rawText = await res.text().catch(() => '');
@@ -150,7 +157,7 @@ export class KSeFClient {
 					'Nie można połączyć się z API KSeF (' +
 						this.baseUrl +
 						'). ' +
-						'Sprawdź środowisko i dostępność serwerów MF.'
+						'Sprawdź środowisko i dostępność serwerów MF.',
 				);
 			}
 			throw err;
@@ -186,7 +193,11 @@ export class KSeFClient {
 			}
 			if (statusCode >= 400) {
 				const reason = data?.status?.details?.join(' ') || data?.status?.description || String(statusCode);
-				const refused = new KSeFError(statusCode, 'AUTH_FAILED_' + statusCode, 'Autoryzacja odrzucona: ' + reason);
+				const refused = new KSeFError(
+					statusCode,
+					'AUTH_FAILED_' + statusCode,
+					'Autoryzacja odrzucona: ' + reason,
+				);
 				refused.reason = reason;
 				throw refused;
 			}
@@ -270,7 +281,11 @@ export class KSeFClient {
 		const byNumber = new Map();
 
 		for (let request = 0; request < MAX_REQUESTS_PER_QUERY; request++) {
-			const params = new URLSearchParams({ sortOrder: 'Asc', pageOffset: String(pageOffset), pageSize: String(PAGE_SIZE) });
+			const params = new URLSearchParams({
+				sortOrder: 'Asc',
+				pageOffset: String(pageOffset),
+				pageSize: String(PAGE_SIZE),
+			});
 			const data = await apiRequest(this.baseUrl, `/invoices/query/metadata?${params}`, {
 				method: 'POST',
 				headers: { Authorization: 'Bearer ' + accessToken },

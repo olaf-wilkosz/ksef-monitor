@@ -30,6 +30,7 @@ MV3 browser extension (Chrome, Brave, Firefox) that polls the Polish e-invoicing
 - `npm run store:images` captures the popup and wizard on made-up data and renders the store slides and tiles from `store/screenshots/*.html`.
 - `npm run test:popup` opens the real popup in a headless Brave with a throwaway profile and checks the lock. It is local only, not in CI. Run it after every change to `popup.js` views, the lock or the PIN: a popup opened as a tab gets no `focus` event at the same moment and hid a lock bypass.
 - Changes the maintainer is testing in the browsers are merged only after they confirm that the behaviour is right.
+- `npm run format` formats the repo with Prettier (`.prettierrc.json`: single quotes, 120 columns; tabs from `.editorconfig`); a husky pre-commit hook runs it on staged files through lint-staged, VS Code formats on save (`.vscode/settings.json`), and CI runs `npm run format:check`.
 - `npm run typecheck` (`tsc --checkJs` on background, API, storage and crypto modules; the UI scripts follow later), `npm run lint` (ESLint), `npm run check` (versions, CHANGELOG, store limits, permission allowlist). CI (`.github/workflows/ci.yml`) runs all of them, builds both packages and runs `web-ext lint` on every PR.
 - Release: a `v*` tag runs `.github/workflows/release.yml`, which builds both ZIPs, creates the GitHub release and signs on AMO. The Chrome Web Store upload is manual. Checklist: `docs/release.md`.
 

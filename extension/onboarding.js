@@ -252,7 +252,8 @@ function updateNip() {
 		pendingConfig.companyName = null;
 		document.getElementById('companyBadge').value = '';
 		// Renewing keeps the name the user gave this company, so it is shown instead of the White List one
-		if (nip && nip === renewNip) renewCompanyName.then((name) => (name ? setCompanyBadge(name) : lookupCompanyName(nip)));
+		if (nip && nip === renewNip)
+			renewCompanyName.then((name) => (name ? setCompanyBadge(name) : lookupCompanyName(nip)));
 		else if (nip) lookupCompanyName(nip);
 	}
 	renderSummary();
@@ -260,7 +261,9 @@ function updateNip() {
 }
 
 /** The saved name of the company whose login is renewed */
-const renewCompanyName = renewNip ? getAccount(renewNip).then((account) => account?.companyName ?? null) : Promise.resolve(null);
+const renewCompanyName = renewNip
+	? getAccount(renewNip).then((account) => account?.companyName ?? null)
+	: Promise.resolve(null);
 
 /** Companies already in the extension, so a second one is refused in step 1, not after the PIN */
 let knownNips = [];
@@ -277,7 +280,9 @@ function renderSummary() {
 	const c = method === 'certificate' ? readState.certificate : null;
 	const certInfo = document.getElementById('certInfo');
 	const expired = c ? c.notAfter < new Date() : false;
-	certInfo.textContent = c ? `${c.owner}, certyfikat ważny do ${formatDate(c.notAfter)}` + (expired ? ' – już wygasł' : '') : '';
+	certInfo.textContent = c
+		? `${c.owner}, certyfikat ważny do ${formatDate(c.notAfter)}` + (expired ? ' – już wygasł' : '')
+		: '';
 	certInfo.classList.toggle('warn', expired);
 
 	const nipInput = document.getElementById('inputNip');
@@ -291,7 +296,9 @@ function renderSummary() {
 
 	const note = document.getElementById('nipNote');
 	const typed = nipInput.value.replace(/[\s-]/g, '');
-	let text = typing ? 'Certyfikat nie zawiera NIP-u – wpisz NIP firmy, której faktury chcesz śledzić.' : 'NIP odczytamy z tokenu.';
+	let text = typing
+		? 'Certyfikat nie zawiera NIP-u – wpisz NIP firmy, której faktury chcesz śledzić.'
+		: 'NIP odczytamy z tokenu.';
 	if (t) text = 'NIP odczytany z tokenu.';
 	if (renewNip && method === 'certificate') text = 'Odnawiasz logowanie dla tej firmy.';
 	if (typing && typed.length >= 10 && !pendingConfig.nip) text = 'To nie jest poprawny NIP – sprawdź cyfry.';
@@ -594,7 +601,12 @@ async function runTokenTest() {
 				);
 			} else if (is450) {
 				const { advice, retry } = tokenRejectionAdvice(response.reason);
-				showError('KSeF odrzucił token', `Powód podany przez KSeF: ${response.reason}`, [advice], retry ? 'retry' : 'back');
+				showError(
+					'KSeF odrzucił token',
+					`Powód podany przez KSeF: ${response.reason}`,
+					[advice],
+					retry ? 'retry' : 'back',
+				);
 			} else {
 				showError(
 					'Autoryzacja nieudana',
@@ -603,7 +615,7 @@ async function runTokenTest() {
 						'Upewnij się, że token ma uprawnienie "przeglądanie faktur"',
 						'Sprawdź czy NIP odpowiada właścicielowi tokenu',
 					],
-					'back'
+					'back',
 				);
 			}
 		}
@@ -813,7 +825,10 @@ async function finishRenew(secret) {
 	});
 	pendingConfig.pin = '';
 	if (!response?.ok) {
-		errEl.textContent = response?.code === 'INVALID_PIN' ? 'Nieprawidłowy PIN.' : (response?.error ?? 'Nie udało się zapisać logowania.');
+		errEl.textContent =
+			response?.code === 'INVALID_PIN'
+				? 'Nieprawidłowy PIN.'
+				: (response?.error ?? 'Nie udało się zapisać logowania.');
 		return;
 	}
 	goToStep(3);
@@ -822,8 +837,15 @@ async function finishRenew(secret) {
 	setPanel('fetchPanel', 'loading', 'Sprawdzam faktury...', '');
 	await chrome.runtime.sendMessage({ type: 'CLEAR_BACKOFF', nip: renewNip }).catch(() => {});
 	const poll = await chrome.runtime.sendMessage({ type: 'POLL_NOW', nip: renewNip }).catch(() => null);
-	if (poll?.ok) setPanel('fetchPanel', 'success', 'Gotowe', 'Nowe faktury pojawią się na ikonie w pasku przeglądarki.');
-	else setPanel('fetchPanel', 'error', 'Logowanie zapisane, ale sprawdzenie się nie udało', poll?.error ?? 'Spróbuj „Odśwież” w popupie.');
+	if (poll?.ok)
+		setPanel('fetchPanel', 'success', 'Gotowe', 'Nowe faktury pojawią się na ikonie w pasku przeglądarki.');
+	else
+		setPanel(
+			'fetchPanel',
+			'error',
+			'Logowanie zapisane, ale sprawdzenie się nie udało',
+			poll?.error ?? 'Spróbuj „Odśwież” w popupie.',
+		);
 	document.getElementById('btnClose').style.display = 'inline-flex';
 }
 
@@ -844,7 +866,7 @@ async function runFetchInvoices() {
 				'fetchPanel',
 				'success',
 				`Pobrano ${count} ${pluralFaktury(count)}.`,
-				count > 0 ? `${count} nieprzejrzanych z bieżącego miesiąca.` : 'Brak faktur z bieżącego miesiąca.'
+				count > 0 ? `${count} nieprzejrzanych z bieżącego miesiąca.` : 'Brak faktur z bieżącego miesiąca.',
 			);
 			await chrome.runtime.sendMessage({
 				type: 'UPDATE_INTERVAL',
@@ -856,7 +878,7 @@ async function runFetchInvoices() {
 				'error',
 				'Nie udało się pobrać faktur',
 				(response?.error || 'Nieznany błąd') +
-					'\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach, kiedy będziesz gotowy.'
+					'\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach, kiedy będziesz gotowy.',
 			);
 		}
 	} catch {
@@ -864,7 +886,7 @@ async function runFetchInvoices() {
 			'fetchPanel',
 			'error',
 			'Błąd połączenia',
-			'Rozszerzenie zostało skonfigurowane. Spróbuj odświeżyć archiwum z poziomu ustawień.'
+			'Rozszerzenie zostało skonfigurowane. Spróbuj odświeżyć archiwum z poziomu ustawień.',
 		);
 	}
 

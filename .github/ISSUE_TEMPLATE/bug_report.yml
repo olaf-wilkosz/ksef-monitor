@@ -16,7 +16,7 @@ body:
       id: version
       attributes:
           label: Wersja rozszerzenia i przeglądarka
-          placeholder: "1.2.0, Chrome 143 na Windows 11"
+          placeholder: '1.2.0, Chrome 143 na Windows 11'
       validations:
           required: true
     - type: textarea

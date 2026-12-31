@@ -187,30 +187,42 @@ export async function hasAnyAccount() {
 }
 
 /** Dodaje nowe konto. Oblicza pollOffset na podstawie pozycji w kolejce. */
-export const addAccount = oneAtATime(async (nip, { encryptedToken, companyName, intervalMs, loginMethod = 'token', certificateValidTo = null, tokenValidTo = null }) => {
-	const accounts = await getAccounts();
-	const count = Object.keys(accounts).length;
-	const pollOffset = count * Math.floor(intervalMs / (count + 1));
+export const addAccount = oneAtATime(
+	async (
+		nip,
+		{
+			encryptedToken,
+			companyName,
+			intervalMs,
+			loginMethod = 'token',
+			certificateValidTo = null,
+			tokenValidTo = null,
+		},
+	) => {
+		const accounts = await getAccounts();
+		const count = Object.keys(accounts).length;
+		const pollOffset = count * Math.floor(intervalMs / (count + 1));
 
-	accounts[nip] = {
-		encryptedToken,
-		loginMethod,
-		...(loginMethod === 'certificate' ? { certificateValidTo } : { tokenValidTo }),
-		companyName: companyName ?? null,
-		pollOffset,
-		authState: { refreshToken: null, refreshTokenExpiry: 0 },
-		pollState: defaultPollState(),
-		invoiceState: defaultInvoiceState(),
-	};
+		accounts[nip] = {
+			encryptedToken,
+			loginMethod,
+			...(loginMethod === 'certificate' ? { certificateValidTo } : { tokenValidTo }),
+			companyName: companyName ?? null,
+			pollOffset,
+			authState: { refreshToken: null, refreshTokenExpiry: 0 },
+			pollState: defaultPollState(),
+			invoiceState: defaultInvoiceState(),
+		};
 
-	// Przelicz offsety wszystkich kont równomiernie
-	const nips = Object.keys(accounts);
-	nips.forEach((n, i) => {
-		accounts[n].pollOffset = i * Math.floor(intervalMs / nips.length);
-	});
+		// Przelicz offsety wszystkich kont równomiernie
+		const nips = Object.keys(accounts);
+		nips.forEach((n, i) => {
+			accounts[n].pollOffset = i * Math.floor(intervalMs / nips.length);
+		});
 
-	await saveAccounts(accounts);
-});
+		await saveAccounts(accounts);
+	},
+);
 
 /** Usuwa konto. Zwraca listę pozostałych NIP-ów. */
 export const removeAccount = oneAtATime(async (nip) => {
@@ -361,9 +373,14 @@ export const recordKsefContact = oneStatusChangeAtATime(
 		const cur = (await get(KEYS.KSEF_STATUS)) ?? {};
 		const next = contact.up
 			? { ...cur, lastOkAt: contact.at, lastOkMs: contact.ms, failingSince: null }
-			: { ...cur, failingSince: cur.failingSince ?? contact.at, lastFailAt: contact.at, lastFailure: contact.failure ?? 'network' };
+			: {
+					...cur,
+					failingSince: cur.failingSince ?? contact.at,
+					lastFailAt: contact.at,
+					lastFailure: contact.failure ?? 'network',
+				};
 		await set(KEYS.KSEF_STATUS, next);
-	}
+	},
 );
 
 export async function getKsefStatus() {
@@ -663,7 +680,7 @@ export const undoDismissArchive = oneInvoiceChangeAtATime(async (nip, invoiceId)
 	if (!undoBuffer || undoBuffer.invoice?.id !== invoiceId || undoBuffer.nip !== nip) return;
 	const state = await getInvoiceState(nip);
 	const merged = [undoBuffer.invoice, ...state.recentArchive].sort((a, b) =>
-		(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || '')
+		(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || ''),
 	);
 	await saveInvoiceState(nip, { ...state, recentArchive: merged });
 	await remove(KEYS.ARCHIVE_UNDO_BUFFER);

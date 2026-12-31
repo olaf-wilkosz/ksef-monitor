@@ -155,7 +155,9 @@ const FAILURE_TEXT = { timeout: 'przekroczony czas odpowiedzi', network: 'błąd
 function statusTime(ts) {
 	const d = new Date(ts);
 	const today = d.toDateString() === new Date().toDateString();
-	const opts = today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
+	const opts = today
+		? { hour: '2-digit', minute: '2-digit' }
+		: { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
 	return d.toLocaleString('pl-PL', /** @type {Intl.DateTimeFormatOptions} */ (opts));
 }
 
@@ -168,7 +170,12 @@ function renderKsefStatus(status) {
 		el.dataset.state = 'down';
 		text.textContent = 'Brak połączenia od ' + statusTime(status.failingSince);
 		const lastOk = status.lastOkAt ? '. Ostatnia odpowiedź ' + statusTime(status.lastOkAt) : '';
-		el.title = 'Ostatnia próba ' + statusTime(status.lastFailAt) + ': ' + (FAILURE_TEXT[status.lastFailure] ?? 'błąd') + lastOk;
+		el.title =
+			'Ostatnia próba ' +
+			statusTime(status.lastFailAt) +
+			': ' +
+			(FAILURE_TEXT[status.lastFailure] ?? 'błąd') +
+			lastOk;
 	} else if (status?.lastOkAt) {
 		el.dataset.state = 'up';
 		text.textContent = 'KSeF działa';
@@ -219,12 +226,18 @@ function renderNewLoginView() {
 	reasonEl.hidden = !reason;
 	reasonEl.textContent = reason ? `Powód podany przez KSeF: ${reason}` : '';
 
-	document.getElementById('newLoginTitle').textContent = certificate ? '⚠️ KSeF odrzucił certyfikat' : '⚠️ Token unieważniony';
+	document.getElementById('newLoginTitle').textContent = certificate
+		? '⚠️ KSeF odrzucił certyfikat'
+		: '⚠️ Token unieważniony';
 	document.getElementById('newLoginLastCheck').textContent = lastCheckText(account?.pollState ?? {});
 	// With several companies the switcher shows which one this is; the line names it otherwise
 	renderNipSelector('newLoginSelector');
 	document.getElementById('newLoginCompany').textContent =
-		accounts.length > 1 ? `NIP ${activeNip}` : account?.companyName ? `${account.companyName} · NIP ${activeNip}` : `NIP ${activeNip}`;
+		accounts.length > 1
+			? `NIP ${activeNip}`
+			: account?.companyName
+				? `${account.companyName} · NIP ${activeNip}`
+				: `NIP ${activeNip}`;
 	checkNewTokenNip();
 	document.getElementById('newTokenForm').hidden = certificate;
 	const hint = document.getElementById('newLoginHint');
@@ -265,7 +278,10 @@ function showView(id) {
 	// Auto-focus – kursor od razu w odpowiednim polu
 	const focusMap = {
 		viewPin: 'pinBox0',
-		viewNewToken: accounts.find((a) => a.nip === activeNip)?.loginMethod === 'certificate' ? 'btnRenewLogin' : 'newTokenInput',
+		viewNewToken:
+			accounts.find((a) => a.nip === activeNip)?.loginMethod === 'certificate'
+				? 'btnRenewLogin'
+				: 'newTokenInput',
 		viewSettings: 'settingsStart',
 	};
 	const targetId = focusMap[id];
@@ -298,7 +314,12 @@ function renderMainView() {
 	const countEl = document.getElementById('invoiceCount');
 	countEl.textContent = count;
 	countEl.className = 'counter-num' + (count === 0 ? ' zero' : '');
-	document.getElementById('counterSub').textContent = plural(count, 'nieprzejrzana', 'nieprzejrzane', 'nieprzejrzanych');
+	document.getElementById('counterSub').textContent = plural(
+		count,
+		'nieprzejrzana',
+		'nieprzejrzane',
+		'nieprzejrzanych',
+	);
 
 	// Czas ostatniego sprawdzenia
 	document.getElementById('lastCheck').textContent = lastCheckText(ps);
@@ -328,7 +349,12 @@ function lastCheckText(ps) {
 	const qt = ps.lastSuccessTime;
 	return qt
 		? 'Sprawdzono ' +
-				new Date(qt).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+				new Date(qt).toLocaleString('pl-PL', {
+					day: '2-digit',
+					month: '2-digit',
+					hour: '2-digit',
+					minute: '2-digit',
+				})
 		: 'Nigdy nie sprawdzono';
 }
 
@@ -375,9 +401,12 @@ function renderNipSelector(containerId = 'nipSelector') {
 			}
 			btn.setAttribute(
 				'aria-label',
-				`${name}, ${refused ? 'KSeF odrzucił logowanie' : newCountText(account.pendingCount)}${login && login.level !== 'ok' ? `. ${login.text}` : ''}`
+				`${name}, ${refused ? 'KSeF odrzucił logowanie' : newCountText(account.pendingCount)}${login && login.level !== 'ok' ? `. ${login.text}` : ''}`,
 			);
-			btn.setAttribute('title', login && login.level !== 'ok' ? `NIP ${account.nip}. ${login.text}` : account.nip);
+			btn.setAttribute(
+				'title',
+				login && login.level !== 'ok' ? `NIP ${account.nip}. ${login.text}` : account.nip,
+			);
 			btn.addEventListener('click', () => switchNip(account.nip));
 			container.appendChild(btn);
 		});
@@ -437,7 +466,10 @@ function renderStatusBadge() {
 		el.title = `KSeF przyjmuje tylko określoną liczbę zapytań na godzinę. Rozszerzenie sprawdzi faktury samo o ${at}.`;
 		el.classList.add('s-warn');
 		el.onclick = null;
-		_backoffTimer = setInterval(() => (until <= Date.now() ? renderStatusBadge() : updateCheckNowButton(until)), 1000);
+		_backoffTimer = setInterval(
+			() => (until <= Date.now() ? renderStatusBadge() : updateCheckNowButton(until)),
+			1000,
+		);
 	} else if ((ps.transientErrors ?? 0) > 0) {
 		el.textContent = 'Brak połączenia';
 		el.title = 'Rozszerzenie samo spróbuje ponownie.';
@@ -454,7 +486,9 @@ function renderStatusBadge() {
 		const validTo = new Date(loginValidTo(account));
 		const expired = validTo < new Date();
 		const what = certificate ? 'Certyfikat' : 'Token';
-		el.textContent = expired ? `${what} wygasł →` : `${what} do ${validTo.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} →`;
+		el.textContent = expired
+			? `${what} wygasł →`
+			: `${what} do ${validTo.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })} →`;
 		el.title = expired
 			? `${what} KSeF wygasł. Kliknij, aby podać nowy albo zmienić sposób logowania.`
 			: `${what} KSeF wygasa ${validTo.toLocaleDateString('pl-PL')}. Wygeneruj nowy w portalu KSeF i kliknij, aby go podać.`;
@@ -530,7 +564,7 @@ function makeSectionLabel(text, type, bodyEl, bodyId) {
 	if (bodyId) btnToggle.setAttribute('aria-controls', bodyId);
 	btnToggle.setAttribute(
 		'aria-label',
-		`${sectionCollapsed[type] ? 'Rozwiń' : 'Zwiń'} sekcję ${type === 'pending' ? 'Nowe' : 'Wcześniejsze'}`
+		`${sectionCollapsed[type] ? 'Rozwiń' : 'Zwiń'} sekcję ${type === 'pending' ? 'Nowe' : 'Wcześniejsze'}`,
 	);
 
 	const toggle = () => {
@@ -540,7 +574,7 @@ function makeSectionLabel(text, type, bodyEl, bodyId) {
 		btnToggle.setAttribute('aria-expanded', sectionCollapsed[type] ? 'false' : 'true');
 		btnToggle.setAttribute(
 			'aria-label',
-			`${sectionCollapsed[type] ? 'Rozwiń' : 'Zwiń'} sekcję ${type === 'pending' ? 'Nowe' : 'Wcześniejsze'}`
+			`${sectionCollapsed[type] ? 'Rozwiń' : 'Zwiń'} sekcję ${type === 'pending' ? 'Nowe' : 'Wcześniejsze'}`,
 		);
 	};
 	btnToggle.addEventListener('click', toggle);
@@ -575,7 +609,7 @@ function renderInvoiceList(pending, archive) {
 
 	if (hasPending) {
 		const sorted = [...pending].sort((a, b) =>
-			(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || '')
+			(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || ''),
 		);
 		const visible = sorted.slice(0, renderedPendingCount);
 		const remaining = sorted.length - visible.length;
@@ -640,7 +674,7 @@ function renderInvoiceList(pending, archive) {
 
 	if (hasArchive) {
 		const sorted = [...archive].sort((a, b) =>
-			(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || '')
+			(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || ''),
 		);
 		const visible = sorted.slice(0, renderedArchiveCount);
 		const remaining = sorted.length - visible.length;
@@ -851,8 +885,7 @@ function showBulkToast(snapshot) {
 	toastInvoiceType = 'bulk';
 	toastBulkSnapshot = snapshot;
 	const n = snapshot.length;
-	document.getElementById('toastMsg').textContent =
-		`✓ Oznaczono ${n} ${plural(n, 'fakturę', 'faktury', 'faktur')}`;
+	document.getElementById('toastMsg').textContent = `✓ Oznaczono ${n} ${plural(n, 'fakturę', 'faktury', 'faktur')}`;
 	document.getElementById('toastUndo').style.display = '';
 	document.getElementById('toast').classList.add('visible');
 	toastTimer = setTimeout(dismissToast, 4000);
@@ -880,7 +913,7 @@ async function handleUndoNoticed() {
 		if (acc) {
 			acc.invoiceState.pendingInvoices = [...(snapshot ?? []), ...(acc.invoiceState.pendingInvoices ?? [])];
 			acc.invoiceState.recentArchive = (acc.invoiceState.recentArchive ?? []).filter(
-				(inv) => !(snapshot ?? []).find((s) => s.id === inv.id)
+				(inv) => !(snapshot ?? []).find((s) => s.id === inv.id),
 			);
 			acc.pendingCount = acc.invoiceState.pendingInvoices.length;
 		}
@@ -891,7 +924,7 @@ async function handleUndoNoticed() {
 			const restored = acc.invoiceState._lastDismissed;
 			if (restored) {
 				acc.invoiceState.recentArchive = [restored, ...(acc.invoiceState.recentArchive ?? [])].sort((a, b) =>
-					(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || '')
+					(b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || ''),
 				);
 				delete acc.invoiceState._lastDismissed;
 			} else {
@@ -938,7 +971,7 @@ function bindEvents() {
 	initPopupOtp(
 		['newTokenPinBox0', 'newTokenPinBox1', 'newTokenPinBox2', 'newTokenPinBox3'],
 		'newTokenPinToggle',
-		handleNewTokenConfirm
+		handleNewTokenConfirm,
 	);
 
 	document.getElementById('btnCheckNow').addEventListener('click', handleCheckNow);
@@ -1442,9 +1475,11 @@ function loginStatus(account) {
 	const validTo = loginValidTo(account) ? new Date(loginValidTo(account)) : null;
 	const method = account.loginMethod === 'certificate' ? 'Certyfikat KSeF' : 'Token KSeF';
 	if (account.pollState?.needsNewToken) return { level: 'error', text: `${method}: KSeF odrzucił logowanie` };
-	if (validTo && validTo <= Date.now()) return { level: 'error', text: `${method}: wygasł ${validTo.toLocaleDateString('pl-PL')}` };
+	if (validTo && validTo <= Date.now())
+		return { level: 'error', text: `${method}: wygasł ${validTo.toLocaleDateString('pl-PL')}` };
 	const date = validTo ? `, ważny do ${validTo.toLocaleDateString('pl-PL')}` : '';
-	if (validTo && validTo - Date.now() <= LOGIN_WARNING_MS) return { level: 'warn', text: `${method}${date} (${endsWhen(validTo)})` };
+	if (validTo && validTo - Date.now() <= LOGIN_WARNING_MS)
+		return { level: 'warn', text: `${method}${date} (${endsWhen(validTo)})` };
 	return { level: 'ok', text: method + date };
 }
 
@@ -1455,7 +1490,8 @@ function endsWhen(time) {
 		return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 	};
 	const days = Math.round((day(time) - day(Date.now())) / 86_400_000);
-	if (days === 0) return `dziś o ${new Date(time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+	if (days === 0)
+		return `dziś o ${new Date(time).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
 	return days === 1 ? 'jutro' : `za ${days} dni`;
 }
 
@@ -1496,9 +1532,11 @@ function bindTooltip(target, text) {
 		tip.hidden = false;
 		const r = target.getBoundingClientRect();
 		const width = tip.offsetWidth;
-		tip.style.left = Math.max(8, Math.min(r.right - width, document.documentElement.clientWidth - width - 8)) + 'px';
+		tip.style.left =
+			Math.max(8, Math.min(r.right - width, document.documentElement.clientWidth - width - 8)) + 'px';
 		const below = r.bottom + 6;
-		tip.style.top = (below + tip.offsetHeight > window.innerHeight - 8 ? r.top - tip.offsetHeight - 6 : below) + 'px';
+		tip.style.top =
+			(below + tip.offsetHeight > window.innerHeight - 8 ? r.top - tip.offsetHeight - 6 : below) + 'px';
 	};
 	const hide = () => (tip.hidden = true);
 	target.addEventListener('mouseenter', show);

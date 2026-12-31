@@ -7,7 +7,7 @@ updates:
           interval: weekly
       groups:
           actions:
-              patterns: ["*"]
+              patterns: ['*']
 
     # Dev dependencies only (tests, lint, build); the extension itself ships no dependencies
     - package-ecosystem: npm
@@ -16,4 +16,4 @@ updates:
           interval: weekly
       groups:
           dev-dependencies:
-              patterns: ["*"]
+              patterns: ['*']

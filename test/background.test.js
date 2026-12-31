@@ -14,7 +14,11 @@ const chrome = installChrome();
 const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 const storage = await import('../extension/storage.js');
 const { encryptToken } = await import('../extension/crypto-utils.js');
-await storage.addAccount(NIP, { encryptedToken: await encryptToken(TOKEN, PIN), companyName: 'Test', intervalMs: HOUR });
+await storage.addAccount(NIP, {
+	encryptedToken: await encryptToken(TOKEN, PIN),
+	companyName: 'Test',
+	intervalMs: HOUR,
+});
 await import('../extension/background.js');
 
 const send = (message) => new Promise((resolve) => chrome.listeners.message(message, {}, resolve));
@@ -80,9 +84,17 @@ test('when the session has ended the badge says PIN, and the PIN starts a new 7-
 
 test('sessions of two companies ending together ask for the PIN once', async () => {
 	const other = '7777777777';
-	await storage.addAccount(other, { encryptedToken: await encryptToken(TOKEN, PIN), companyName: 'Druga', intervalMs: HOUR });
+	await storage.addAccount(other, {
+		encryptedToken: await encryptToken(TOKEN, PIN),
+		companyName: 'Druga',
+		intervalMs: HOUR,
+	});
 	await restartBrowser();
-	await storage.saveAuthState(NIP, { ...(await storage.getAuthState(NIP)), accessToken: null, refreshTokenExpiry: 0 });
+	await storage.saveAuthState(NIP, {
+		...(await storage.getAuthState(NIP)),
+		accessToken: null,
+		refreshTokenExpiry: 0,
+	});
 	const asked = () => chrome.notifications.filter((n) => n.id.startsWith('ksef-needs-pin')).length;
 	const before = asked();
 	await Promise.all([NIP, other].map((nip) => chrome.listeners.alarm({ name: `ksef-poll-${nip}` })));
@@ -189,7 +201,10 @@ test('after a 429 the next poll waits for Retry-After only, and neither a click 
 	assert.ok(new Date(ps.backoffUntil) > new Date(), 'the wait is recorded');
 	const alarm = chrome.alarms.get(`ksef-poll-${NIP}`);
 	const waitMs = alarm.when - Date.now();
-	assert.ok(waitMs > 119_000 && waitMs <= 121_000, `Retry-After of 120 s, not the hour of the interval (${waitMs} ms)`);
+	assert.ok(
+		waitMs > 119_000 && waitMs <= 121_000,
+		`Retry-After of 120 s, not the hour of the interval (${waitMs} ms)`,
+	);
 	assert.equal(alarm.periodInMinutes, 60);
 
 	await send({ type: 'CLEAR_BACKOFF', nip: NIP });
@@ -199,7 +214,10 @@ test('after a 429 the next poll waits for Retry-After only, and neither a click 
 	assert.equal(server.calls.length, calls, 'no request to KSeF before the wait is over');
 
 	// The wait is over
-	await storage.savePollState(NIP, { ...(await pollState()), backoffUntil: new Date(Date.now() - 1000).toISOString() });
+	await storage.savePollState(NIP, {
+		...(await pollState()),
+		backoffUntil: new Date(Date.now() - 1000).toISOString(),
+	});
 	await poll();
 	assert.ok(server.calls.length > calls);
 	assert.equal((await pollState()).backoffUntil, null);
@@ -222,7 +240,10 @@ test('a token KSeF rejects shows "!" at once and polling waits for a new token',
 test('a refused new token says why, in the wizard and in the popup', async () => {
 	server.tokenRefusal = 'Token poza okresem ważności';
 	const tested = await send({ type: 'TEST_TOKEN_PLAIN', token: TOKEN, nip: NIP });
-	assert.deepEqual([tested.ok, tested.code, tested.reason], [false, 'AUTH_FAILED_450', 'Token poza okresem ważności']);
+	assert.deepEqual(
+		[tested.ok, tested.code, tested.reason],
+		[false, 'AUTH_FAILED_450', 'Token poza okresem ważności'],
+	);
 	const updated = await send({ type: 'UPDATE_TOKEN', token: TOKEN, pin: PIN, nip: NIP });
 	assert.equal(updated.ok, false);
 	assert.match(updated.error, /^KSeF odrzucił ten token: Token poza okresem ważności\. Termin tokenu/);

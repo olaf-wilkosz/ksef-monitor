@@ -20,7 +20,15 @@ async function launch(port, args) {
 	const profile = mkdtempSync(join(tmpdir(), 'ksef-store-'));
 	const browser = spawn(
 		BROWSER,
-		['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--lang=pl', ...args, 'about:blank'],
+		[
+			'--headless=new',
+			`--remote-debugging-port=${port}`,
+			`--user-data-dir=${profile}`,
+			'--no-first-run',
+			'--lang=pl',
+			...args,
+			'about:blank',
+		],
 		{ stdio: 'ignore' },
 	);
 	const origin = `http://127.0.0.1:${port}`;
@@ -61,7 +69,8 @@ async function launch(port, args) {
 				awaitPromise: true,
 				returnByValue: true,
 			});
-			if (result?.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+			if (result?.exceptionDetails)
+				throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
 			return result?.result?.value;
 		};
 		await call('Emulation.setDeviceMetricsOverride', {
@@ -180,7 +189,9 @@ async function capture() {
 		for (let i = 0; i < 80 && !id; i++) {
 			await sleep(250);
 			const targets = await (await fetch(`${b.origin}/json`)).json().catch(() => []);
-			id = targets.find((t) => t.url.startsWith('chrome-extension://') && t.url.endsWith('background.js'))?.url.split('/')[2];
+			id = targets
+				.find((t) => t.url.startsWith('chrome-extension://') && t.url.endsWith('background.js'))
+				?.url.split('/')[2];
 		}
 		if (!id) throw new Error('The extension service worker did not start');
 		await sleep(3000); // the first poll after install fails without network; the seed overwrites its result
@@ -197,7 +208,9 @@ async function capture() {
 		popup = await page('popup.html', 380, 600);
 		await popup.run(`document.getElementById('btnSettings').click()`);
 		await sleep(600);
-		await popup.run(`const lock = document.querySelector('.nip-list-login'); lock.focus(); lock.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));`);
+		await popup.run(
+			`const lock = document.querySelector('.nip-list-login'); lock.focus(); lock.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));`,
+		);
 		await popup.shot(join(CAPTURES, 'popup-settings.png'));
 		await popup.close();
 		await control.close();

@@ -12,7 +12,13 @@ const HWM_LAG_MS = 60_000;
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/test-certificate.json', import.meta.url), 'utf8'));
 const fromB64 = (b64) => Uint8Array.from(Buffer.from(b64, 'base64'));
 
-const privateKey = await crypto.subtle.importKey('pkcs8', fromB64(fixture.privateKeyPkcs8Base64), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+const privateKey = await crypto.subtle.importKey(
+	'pkcs8',
+	fromB64(fixture.privateKeyPkcs8Base64),
+	{ name: 'RSA-OAEP', hash: 'SHA-256' },
+	false,
+	['decrypt'],
+);
 
 /** Unsigned JWT with an `exp` claim, enough for the extension to read the expiry. */
 function jwt(kind, lifetimeMs) {
@@ -21,19 +27,39 @@ function jwt(kind, lifetimeMs) {
 	return `${part({ alg: 'none' })}.${part({ typ: kind, exp, jti: crypto.randomUUID() })}.sig`;
 }
 
-const tokenInfo = (kind, lifetimeMs) => ({ token: jwt(kind, lifetimeMs), validUntil: new Date(Date.now() + lifetimeMs).toISOString() });
+const tokenInfo = (kind, lifetimeMs) => ({
+	token: jwt(kind, lifetimeMs),
+	validUntil: new Date(Date.now() + lifetimeMs).toISOString(),
+});
 
 const json = (status, body, headers = {}) =>
-	new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
+	new Response(body === undefined ? null : JSON.stringify(body), {
+		status,
+		headers: { 'Content-Type': 'application/json', ...headers },
+	});
 
 const exception = (status, code, description) =>
-	json(status, { exception: { exceptionDetailList: [{ exceptionCode: code, exceptionDescription: description }], serviceCode: 'test', timestamp: new Date().toISOString() } });
+	json(status, {
+		exception: {
+			exceptionDetailList: [{ exceptionCode: code, exceptionDescription: description }],
+			serviceCode: 'test',
+			timestamp: new Date().toISOString(),
+		},
+	});
 
 const SUCCESS = { code: 200, description: 'Uwierzytelnianie zakończone sukcesem' };
 /** Refusals of a certificate login, as the status table in the OpenAPI lists them */
 export const CERTIFICATE_REFUSALS = {
-	noPermissions: { code: 415, description: 'Uwierzytelnianie zakończone niepowodzeniem', details: ['Brak przypisanych uprawnień'] },
-	revoked: { code: 460, description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędu certyfikatu', details: ['Certyfikat odwołany'] },
+	noPermissions: {
+		code: 415,
+		description: 'Uwierzytelnianie zakończone niepowodzeniem',
+		details: ['Brak przypisanych uprawnień'],
+	},
+	revoked: {
+		code: 460,
+		description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędu certyfikatu',
+		details: ['Certyfikat odwołany'],
+	},
 };
 
 const sha256 = (text) => createHash('sha256').update(text).digest('base64');
@@ -55,7 +81,12 @@ function readSignedRequest(xml) {
 	if (digests[0] !== sha256(xml.replace(signature, '')) || digests[1] !== sha256(properties)) return null;
 	const cert = new X509Certificate(Buffer.from(certificate, 'base64'));
 	const ec = cert.publicKey.asymmetricKeyType === 'ec';
-	const valid = verifySignature('sha256', Buffer.from(signedInfo), { key: cert.publicKey, dsaEncoding: ec ? 'ieee-p1363' : undefined }, Buffer.from(value, 'base64'));
+	const valid = verifySignature(
+		'sha256',
+		Buffer.from(signedInfo),
+		{ key: cert.publicKey, dsaEncoding: ec ? 'ieee-p1363' : undefined },
+		Buffer.from(value, 'base64'),
+	);
 	return valid ? { challenge: pick(/<Challenge>([^<]+)</), nip: pick(/<Nip>([^<]+)</), subject: cert.subject } : null;
 }
 
@@ -106,37 +137,70 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 			const challenge = `${new Date().toISOString().slice(0, 10).replaceAll('-', '')}-CR-${hex.slice(0, 10)}-${hex.slice(10, 20)}-${hex.slice(20, 22)}`;
 			const timestampMs = Date.now();
 			state.challenges.set(challenge, timestampMs);
-			return json(200, { challenge, timestamp: new Date(timestampMs).toISOString(), timestampMs, clientIp: '127.0.0.1' });
+			return json(200, {
+				challenge,
+				timestamp: new Date(timestampMs).toISOString(),
+				timestampMs,
+				clientIp: '127.0.0.1',
+			});
 		},
 
 		'POST /auth/ksef-token': async (_req, body) => {
 			const { challenge, contextIdentifier, encryptedToken } = body ?? {};
-			if (!challenge || !contextIdentifier?.type || !contextIdentifier?.value || !encryptedToken) return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
+			if (!challenge || !contextIdentifier?.type || !contextIdentifier?.value || !encryptedToken)
+				return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
 			let plain = '';
 			try {
-				plain = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, fromB64(encryptedToken)));
+				plain = new TextDecoder().decode(
+					await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, fromB64(encryptedToken)),
+				);
 			} catch {
 				/* the status check reports it */
 			}
-			const ok = !state.tokenRevoked && state.challenges.has(challenge) && plain === `${ksefToken}|${state.challenges.get(challenge)}` && contextIdentifier.value === nip;
+			const ok =
+				!state.tokenRevoked &&
+				state.challenges.has(challenge) &&
+				plain === `${ksefToken}|${state.challenges.get(challenge)}` &&
+				contextIdentifier.value === nip;
 			const referenceNumber = `20260101-AU-${crypto.randomUUID().slice(0, 18).toUpperCase()}`;
 			const authenticationToken = tokenInfo('OperationToken', 15 * 60_000);
-			const status = ok ? SUCCESS : { code: 450, description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędnego tokenu', details: [state.tokenRefusal] };
-			state.authOperations.set(referenceNumber, { status, method: 'Token', token: authenticationToken.token, contextType: contextIdentifier.type, redeemed: false });
+			const status = ok
+				? SUCCESS
+				: {
+						code: 450,
+						description: 'Uwierzytelnianie zakończone niepowodzeniem z powodu błędnego tokenu',
+						details: [state.tokenRefusal],
+					};
+			state.authOperations.set(referenceNumber, {
+				status,
+				method: 'Token',
+				token: authenticationToken.token,
+				contextType: contextIdentifier.type,
+				redeemed: false,
+			});
 			return json(202, { referenceNumber, authenticationToken });
 		},
 
 		'POST /auth/xades-signature': (req, body) => {
-			if (!req.headers.get('Content-Type')?.startsWith('application/xml') || typeof body !== 'string') return exception(400, 21001, 'Nieczytelna treść.');
+			if (!req.headers.get('Content-Type')?.startsWith('application/xml') || typeof body !== 'string')
+				return exception(400, 21001, 'Nieczytelna treść.');
 			const signed = readSignedRequest(body);
 			if (!signed) return exception(400, 9105, 'Nieprawidłowy podpis.');
-			if (!state.challenges.has(signed.challenge)) return exception(400, 21111, 'Nieprawidłowe wyzwanie autoryzacyjne.');
+			if (!state.challenges.has(signed.challenge))
+				return exception(400, 21111, 'Nieprawidłowe wyzwanie autoryzacyjne.');
 			state.challenges.delete(signed.challenge);
 			// The fake grants the certificate owner permissions in the NIP the server was made for
-			const status = state.certificateRefusal ?? (signed.nip === nip ? SUCCESS : CERTIFICATE_REFUSALS.noPermissions);
+			const status =
+				state.certificateRefusal ?? (signed.nip === nip ? SUCCESS : CERTIFICATE_REFUSALS.noPermissions);
 			const referenceNumber = `20260101-AU-${crypto.randomUUID().slice(0, 18).toUpperCase()}`;
 			const authenticationToken = tokenInfo('OperationToken', 15 * 60_000);
-			state.authOperations.set(referenceNumber, { status, method: 'InternalCertificate', token: authenticationToken.token, contextType: 'Nip', redeemed: false });
+			state.authOperations.set(referenceNumber, {
+				status,
+				method: 'InternalCertificate',
+				token: authenticationToken.token,
+				contextType: 'Nip',
+				redeemed: false,
+			});
 			return json(202, { referenceNumber, authenticationToken });
 		},
 
@@ -164,15 +228,21 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 			const pageOffset = Number(url.searchParams.get('pageOffset') ?? 0);
 			const pageSize = Number(url.searchParams.get('pageSize') ?? 10);
 			const sortOrder = url.searchParams.get('sortOrder') ?? 'Asc';
-			if (pageSize < 10 || pageSize > 250 || pageOffset < 0) return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
+			if (pageSize < 10 || pageSize > 250 || pageOffset < 0)
+				return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
 			const { subjectType, dateRange } = body ?? {};
 			const field = DATE_FIELD[dateRange?.dateType];
-			if (!subjectType || !field || !dateRange.from) return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
+			if (!subjectType || !field || !dateRange.from)
+				return exception(400, 21405, 'Błąd walidacji danych wejściowych.');
 			const from = new Date(dateRange.from);
 			const to = dateRange.to ? new Date(dateRange.to) : new Date();
-			if (to - from > RANGE_LIMIT_DAYS * 24 * 3_600_000) return exception(400, 21405, `'dateRange' must not exceed ${RANGE_LIMIT_DAYS} days.`);
+			if (to - from > RANGE_LIMIT_DAYS * 24 * 3_600_000)
+				return exception(400, 21405, `'dateRange' must not exceed ${RANGE_LIMIT_DAYS} days.`);
 
-			const hwm = dateRange.dateType === 'PermanentStorage' ? new Date(Math.min(to.getTime(), Date.now() - HWM_LAG_MS)).toISOString() : null;
+			const hwm =
+				dateRange.dateType === 'PermanentStorage'
+					? new Date(Math.min(to.getTime(), Date.now() - HWM_LAG_MS)).toISOString()
+					: null;
 			const matching = state.invoices
 				.filter((inv) => subjectType !== 'Subject2' || inv.buyer.identifier.value === nip)
 				.filter((inv) => new Date(inv[field]) >= from && new Date(inv[field]) <= to)
@@ -193,11 +263,18 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 		const req = new Request(input, init);
 		const url = new URL(req.url);
 		const path = url.pathname.replace(/^\/v2/, '');
-		const body = typeof init.body === 'string' && req.headers.get('Content-Type')?.includes('json') ? JSON.parse(init.body) : init.body;
+		const body =
+			typeof init.body === 'string' && req.headers.get('Content-Type')?.includes('json')
+				? JSON.parse(init.body)
+				: init.body;
 		state.calls.push({ method: req.method, path, query: Object.fromEntries(url.searchParams), body });
 		if (state.offline) throw new TypeError('Failed to fetch');
 		// The proxy in front of KSeF answers with a web page, not JSON
-		if (state.unavailable) return new Response('<html><head><META NAME="ROBOTS"></head></html>', { status: 503, headers: { 'Content-Type': 'text/html' } });
+		if (state.unavailable)
+			return new Response('<html><head><META NAME="ROBOTS"></head></html>', {
+				status: 503,
+				headers: { 'Content-Type': 'text/html' },
+			});
 		if (!req.url.startsWith(BASE)) return json(404, { error: 'unknown host' });
 		const statusMatch = path.match(/^\/auth\/([^/]+)$/);
 		if (req.method === 'GET' && statusMatch && state.authOperations.has(statusMatch[1])) {
@@ -218,7 +295,15 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 let counter = 0;
 
 /** An InvoiceMetadata object with every field the OpenAPI marks as required. */
-export function invoice({ nip, sellerNip = '5260250274', sellerName = 'Dostawca Sp. z o.o.', issueDate, invoicingDate, permanentStorageDate, number } = {}) {
+export function invoice({
+	nip,
+	sellerNip = '5260250274',
+	sellerName = 'Dostawca Sp. z o.o.',
+	issueDate,
+	invoicingDate,
+	permanentStorageDate,
+	number,
+} = {}) {
 	counter += 1;
 	const issued = issueDate ?? '2026-12-01';
 	const received = invoicingDate ?? `${issued}T10:00:00.000Z`;

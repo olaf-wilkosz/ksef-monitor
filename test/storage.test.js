@@ -25,19 +25,28 @@ test('the invoice number comes from invoiceNumber, the field the OpenAPI defines
 });
 
 test('the invoice date is the issue date, not the date KSeF received it', () => {
-	const inv = storage.normalizeInvoice(invoice({ nip: NIP, issueDate: '2026-11-28', invoicingDate: '2026-12-02T08:00:00Z' }));
+	const inv = storage.normalizeInvoice(
+		invoice({ nip: NIP, issueDate: '2026-11-28', invoicingDate: '2026-12-02T08:00:00Z' }),
+	);
 	assert.equal(inv.issueDate, '2026-11-28');
 });
 
 test('a poll counts only invoices it has not seen before', async () => {
-	await storage.addAccount(NIP, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Test', intervalMs: 3_600_000 });
+	await storage.addAccount(NIP, {
+		encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' },
+		companyName: 'Test',
+		intervalMs: 3_600_000,
+	});
 	const first = invoice({ nip: NIP });
 	const second = invoice({ nip: NIP });
 	assert.equal(await storage.updateInvoices(NIP, [first]), 1);
 	assert.equal(await storage.updateInvoices(NIP, [first, second]), 1);
 	assert.equal(await storage.updateInvoices(NIP, [first, second]), 0);
 	const state = await storage.getInvoiceState(NIP);
-	assert.deepEqual(state.pendingInvoices.map((i) => i.id), [first.ksefNumber, second.ksefNumber]);
+	assert.deepEqual(
+		state.pendingInvoices.map((i) => i.id),
+		[first.ksefNumber, second.ksefNumber],
+	);
 });
 
 test('marking an invoice as noticed moves it to the archive and undo brings it back', async () => {
@@ -61,10 +70,29 @@ test('a poll stores the HWM as the next start and keeps the old one when the que
 
 test('invoices saved before the field fix get their number and issue date on the next poll', async () => {
 	const nip = '5555555555';
-	await storage.addAccount(nip, { encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' }, companyName: 'Stara', intervalMs: 3_600_000 });
-	const raw = invoice({ nip, number: 'FV/1/12/2026', issueDate: '2026-11-28', invoicingDate: '2026-12-02T08:00:00Z' });
-	const saved = { ...storage.normalizeInvoice(raw), invoiceNumber: '', issueDate: '2026-12-02T08:00:00Z', fetchedAt: '2026-12-02T09:00:00.000Z' };
-	await storage.saveInvoiceState(nip, { allSeenIds: [saved.id], pendingInvoices: [saved], recentArchive: [], lastQueryTime: null });
+	await storage.addAccount(nip, {
+		encryptedToken: { ciphertext: 'x', iv: 'y', salt: 'z' },
+		companyName: 'Stara',
+		intervalMs: 3_600_000,
+	});
+	const raw = invoice({
+		nip,
+		number: 'FV/1/12/2026',
+		issueDate: '2026-11-28',
+		invoicingDate: '2026-12-02T08:00:00Z',
+	});
+	const saved = {
+		...storage.normalizeInvoice(raw),
+		invoiceNumber: '',
+		issueDate: '2026-12-02T08:00:00Z',
+		fetchedAt: '2026-12-02T09:00:00.000Z',
+	};
+	await storage.saveInvoiceState(nip, {
+		allSeenIds: [saved.id],
+		pendingInvoices: [saved],
+		recentArchive: [],
+		lastQueryTime: null,
+	});
 	assert.equal(await storage.updateInvoices(nip, [raw]), 0);
 	const [inv] = (await storage.getInvoiceState(nip)).pendingInvoices;
 	assert.equal(inv.invoiceNumber, 'FV/1/12/2026');
@@ -111,8 +139,14 @@ test('changes made at the same time do not overwrite each other', async () => {
 		storage.recordPollSuccess(nip),
 	]);
 	const state = await storage.getInvoiceState(nip);
-	assert.deepEqual(state.pendingInvoices.map((i) => i.id), [b.ksefNumber]);
-	assert.deepEqual(state.recentArchive.map((i) => i.id), [a.ksefNumber]);
+	assert.deepEqual(
+		state.pendingInvoices.map((i) => i.id),
+		[b.ksefNumber],
+	);
+	assert.deepEqual(
+		state.recentArchive.map((i) => i.id),
+		[a.ksefNumber],
+	);
 	assert.equal((await storage.getAccount(nip)).companyName, 'Nowa nazwa');
 	assert.ok((await storage.getPollState(nip)).lastSuccessTime);
 });
@@ -127,13 +161,20 @@ test('a new NIP shows as new the invoices of this month, whatever an older confi
 	const nip = '6666666666';
 	await storage.saveConfig({ ...(await storage.getConfig()), pendingDaysThreshold: 7 });
 	await storage.addAccount(nip, { encryptedToken: null, companyName: 'Nowa', intervalMs: 3_600_000 });
-	const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	const day = (d) =>
+		`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	const now = new Date();
 	const first = invoice({ nip, issueDate: day(new Date(now.getFullYear(), now.getMonth(), 1)) });
 	const lastMonth = invoice({ nip, issueDate: day(new Date(now.getFullYear(), now.getMonth(), 0)) });
 	assert.equal(await storage.initializeArchive(nip, [first, lastMonth]), 1);
 	const state = await storage.getInvoiceState(nip);
-	assert.deepEqual(state.pendingInvoices.map((inv) => inv.id), [first.ksefNumber]);
-	assert.deepEqual(state.recentArchive.map((inv) => inv.id), [lastMonth.ksefNumber]);
+	assert.deepEqual(
+		state.pendingInvoices.map((inv) => inv.id),
+		[first.ksefNumber],
+	);
+	assert.deepEqual(
+		state.recentArchive.map((inv) => inv.id),
+		[lastMonth.ksefNumber],
+	);
 	await storage.removeAccount(nip);
 });

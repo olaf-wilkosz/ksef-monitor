@@ -46,12 +46,21 @@ export function tokenValidUntil(token) {
  */
 export function tokenRejectionAdvice(reason) {
 	if (/poza okresem ważności/i.test(reason))
-		return { advice: 'Termin tokenu minął albo jeszcze się nie zaczął. Użyj ważnego tokenu z portalu KSeF.', retry: false };
-	if (/unieważniony|nieaktywny/i.test(reason)) return { advice: 'Wygeneruj nowy token w portalu KSeF.', retry: false };
+		return {
+			advice: 'Termin tokenu minął albo jeszcze się nie zaczął. Użyj ważnego tokenu z portalu KSeF.',
+			retry: false,
+		};
+	if (/unieważniony|nieaktywny/i.test(reason))
+		return { advice: 'Wygeneruj nowy token w portalu KSeF.', retry: false };
 	if (/nie został znaleziony|nieprawidłowy token|kodowanie/i.test(reason))
-		return { advice: 'Skopiuj token jeszcze raz, w całości. Jeśli to nie pomoże, wygeneruj nowy w portalu KSeF.', retry: false };
-	if (/w kontekście/i.test(reason)) return { advice: 'Wygeneruj token po zalogowaniu do portalu KSeF w kontekście tej firmy.', retry: false };
-	if (/czas token|wyzwanie|szyfrowanie/i.test(reason)) return { advice: 'Token może być poprawny. Spróbuj ponownie.', retry: true };
+		return {
+			advice: 'Skopiuj token jeszcze raz, w całości. Jeśli to nie pomoże, wygeneruj nowy w portalu KSeF.',
+			retry: false,
+		};
+	if (/w kontekście/i.test(reason))
+		return { advice: 'Wygeneruj token po zalogowaniu do portalu KSeF w kontekście tej firmy.', retry: false };
+	if (/czas token|wyzwanie|szyfrowanie/i.test(reason))
+		return { advice: 'Token może być poprawny. Spróbuj ponownie.', retry: true };
 	return { advice: 'Sprawdź token w portalu KSeF albo wygeneruj nowy.', retry: false };
 }
 
@@ -63,13 +72,19 @@ export function tokenRejectionAdvice(reason) {
  */
 export function certificateRejectionAdvice(status) {
 	if (status === 415)
-		return { advice: 'Właściciel certyfikatu nie ma uprawnień w tej firmie. Sprawdź NIP albo uprawnienia w portalu KSeF.', retry: false };
+		return {
+			advice: 'Właściciel certyfikatu nie ma uprawnień w tej firmie. Sprawdź NIP albo uprawnienia w portalu KSeF.',
+			retry: false,
+		};
 	if (status === 460)
 		return {
 			advice: 'Certyfikat jest nieważny, odwołany albo nie służy do logowania. Wygeneruj nowy w portalu KSeF z przeznaczeniem „Uwierzytelnienie w systemie KSeF".',
 			retry: false,
 		};
 	if (status === 400)
-		return { advice: 'Sprawdź, czy certyfikat ma przeznaczenie „Uwierzytelnienie w systemie KSeF", a nie „Podpis linku".', retry: false };
+		return {
+			advice: 'Sprawdź, czy certyfikat ma przeznaczenie „Uwierzytelnienie w systemie KSeF", a nie „Podpis linku".',
+			retry: false,
+		};
 	return { advice: 'Sprawdź certyfikat w portalu KSeF albo spróbuj ponownie.', retry: true };
 }

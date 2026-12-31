@@ -31,6 +31,8 @@ jobs:
               run: npm run typecheck
             - name: Lint (ESLint)
               run: npm run lint
+            - name: Formatting (Prettier)
+              run: npm run format:check
             - name: Release checks (versions, CHANGELOG, store limits, permissions)
               run: npm run check
             - name: Build store packages

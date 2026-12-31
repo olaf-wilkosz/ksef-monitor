@@ -15,7 +15,10 @@ test('the company name comes from the White List at its current address', async 
 		return Response.json({ result: { subject: { name: 'MINISTERSTWO FINANSÓW', nip: '5260250274' } } });
 	};
 	assert.equal(await fetchCompanyName('5260250274'), 'MINISTERSTWO FINANSÓW');
-	assert.equal(requested.origin + requested.pathname, 'https://wykazpodatnikowvat.mf.gov.pl/api/search/nip/5260250274');
+	assert.equal(
+		requested.origin + requested.pathname,
+		'https://wykazpodatnikowvat.mf.gov.pl/api/search/nip/5260250274',
+	);
 	assert.match(requested.searchParams.get('date'), /^\d{4}-\d{2}-\d{2}$/);
 });
 
