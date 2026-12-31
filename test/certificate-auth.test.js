@@ -25,7 +25,10 @@ for (const kind of ['ec', 'rsa']) {
 		assert.ok(days > 6.9 && days <= 7, `refresh token valid for ${days} days`);
 		const sent = server.calls.find((c) => c.path === '/auth/xades-signature');
 		assert.match(sent.body, /^<AuthTokenRequest xmlns="http:\/\/ksef\.mf\.gov\.pl\/auth\/token\/2\.1">/);
-		assert.ok(!server.calls.some((c) => c.path === '/security/public-key-certificates'), 'no MF public key is needed');
+		assert.ok(
+			!server.calls.some((c) => c.path === '/security/public-key-certificates'),
+			'no MF public key is needed',
+		);
 
 		const { invoices } = await new KSeFClient().queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - DAY));
 		assert.deepEqual(invoices, []);

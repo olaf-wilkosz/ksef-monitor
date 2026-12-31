@@ -29,7 +29,12 @@ const OID = {
 	pbes2: '2a864886f70d01050d',
 	pbkdf2: '2a864886f70d01050c',
 };
-const PRF = { '2a864886f70d0207': 'SHA-1', '2a864886f70d0209': 'SHA-256', '2a864886f70d020a': 'SHA-384', '2a864886f70d020b': 'SHA-512' };
+const PRF = {
+	'2a864886f70d0207': 'SHA-1',
+	'2a864886f70d0209': 'SHA-256',
+	'2a864886f70d020a': 'SHA-384',
+	'2a864886f70d020b': 'SHA-512',
+};
 const AES_CBC = { '60864801650304012a': 256, '608648016503040116': 192, '608648016503040102': 128 };
 const NAME = {
 	550403: 'commonName',
@@ -93,7 +98,9 @@ function toDer(/** @type {string | ArrayBuffer | Uint8Array} */ input) {
 function derTime(/** @type {Der} */ node) {
 	const s = new TextDecoder().decode(node.value);
 	const full = node.tag === 0x17 ? (Number(s.slice(0, 2)) < 50 ? '20' : '19') + s : s;
-	return new Date(`${full.slice(0, 4)}-${full.slice(4, 6)}-${full.slice(6, 8)}T${full.slice(8, 10)}:${full.slice(10, 12)}:${full.slice(12, 14)}Z`);
+	return new Date(
+		`${full.slice(0, 4)}-${full.slice(4, 6)}-${full.slice(6, 8)}T${full.slice(8, 10)}:${full.slice(10, 12)}:${full.slice(12, 14)}Z`,
+	);
 }
 
 // ── Certificate ───────────────────────────────────────────────────────────────
@@ -161,10 +168,12 @@ export async function readPrivateKey(input, password) {
 	if (first?.tag !== 0x30 || second?.tag !== 0x04) throw new CertificateError('NOT_A_KEY');
 
 	const [scheme, params] = children(first);
-	if (hex(scheme.value) !== OID.pbes2) throw new CertificateError('UNSUPPORTED_KEY', 'encryption ' + hex(scheme.value));
+	if (hex(scheme.value) !== OID.pbes2)
+		throw new CertificateError('UNSUPPORTED_KEY', 'encryption ' + hex(scheme.value));
 	const [kdf, cipher] = children(params);
 	const [kdfOid, kdfParams] = children(kdf);
-	if (hex(kdfOid.value) !== OID.pbkdf2) throw new CertificateError('UNSUPPORTED_KEY', 'key derivation ' + hex(kdfOid.value));
+	if (hex(kdfOid.value) !== OID.pbkdf2)
+		throw new CertificateError('UNSUPPORTED_KEY', 'key derivation ' + hex(kdfOid.value));
 	const [salt, iterations, ...rest] = children(kdfParams);
 	const prf = rest.find((node) => node.tag === 0x30);
 	const hash = prf ? PRF[hex(children(prf)[0].value)] : 'SHA-1';
@@ -172,7 +181,9 @@ export async function readPrivateKey(input, password) {
 	const length = AES_CBC[hex(cipherOid.value)];
 	if (!hash || !length) throw new CertificateError('UNSUPPORTED_KEY', 'cipher ' + hex(cipherOid.value));
 
-	const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+	const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, [
+		'deriveKey',
+	]);
 	const aes = await crypto.subtle.deriveKey(
 		{ name: 'PBKDF2', salt: salt.value, iterations: parseInt(hex(iterations.value), 16), hash },
 		base,
@@ -194,7 +205,8 @@ async function importSigningKey(pkcs8, extractable) {
 		const [, keyAlgorithm] = children(der(pkcs8));
 		const [oid, curve] = children(keyAlgorithm);
 		if (hex(oid.value) === OID.rsa) algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
-		else if (hex(oid.value) === OID.ec && curve && hex(curve.value) === OID.p256) algorithm = { name: 'ECDSA', namedCurve: 'P-256' };
+		else if (hex(oid.value) === OID.ec && curve && hex(curve.value) === OID.p256)
+			algorithm = { name: 'ECDSA', namedCurve: 'P-256' };
 	} catch {}
 	if (!algorithm) throw new CertificateError('UNSUPPORTED_KEY', 'only RSA and EC P-256 keys');
 	return crypto.subtle.importKey('pkcs8', pkcs8, algorithm, extractable, ['sign']);
@@ -208,7 +220,10 @@ async function importSigningKey(pkcs8, extractable) {
 export async function keyMatchesCertificate(pkcs8, certificate) {
 	const privateJwk = await crypto.subtle.exportKey('jwk', await importSigningKey(pkcs8, true));
 	const { spki } = certificateParts(certificate.der);
-	const publicAlgorithm = certificate.keyType === 'RSA' ? { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } : { name: 'ECDSA', namedCurve: 'P-256' };
+	const publicAlgorithm =
+		certificate.keyType === 'RSA'
+			? { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
+			: { name: 'ECDSA', namedCurve: 'P-256' };
 	const publicKey = await crypto.subtle.importKey('spki', spki.raw, publicAlgorithm, true, ['verify']);
 	const publicJwk = await crypto.subtle.exportKey('jwk', publicKey);
 	return certificate.keyType === 'RSA'
@@ -243,7 +258,11 @@ export async function signAuthTokenRequest({ challenge, nip, certificate, privat
 		`<ds:DigestMethod xmlns:ds="${DS}" Algorithm="${SHA256}"></ds:DigestMethod><ds:DigestValue xmlns:ds="${DS}">${await sha256(certificate.der)}</ds:DigestValue>` +
 		`</xades:CertDigest></xades:Cert></xades:SigningCertificateV2></xades:SignedSignatureProperties></xades:SignedProperties>`;
 
-	const reference = (/** @type {string} */ attributes, /** @type {string[]} */ transforms, /** @type {string} */ digest) =>
+	const reference = (
+		/** @type {string} */ attributes,
+		/** @type {string[]} */ transforms,
+		/** @type {string} */ digest,
+	) =>
 		`<ds:Reference ${attributes}><ds:Transforms>${transforms.map((t) => `<ds:Transform Algorithm="${t}"></ds:Transform>`).join('')}</ds:Transforms>` +
 		`<ds:DigestMethod Algorithm="${SHA256}"></ds:DigestMethod><ds:DigestValue>${digest}</ds:DigestValue></ds:Reference>`;
 
@@ -252,11 +271,19 @@ export async function signAuthTokenRequest({ challenge, nip, certificate, privat
 		`<ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#${ecdsa ? 'ecdsa' : 'rsa'}-sha256"></ds:SignatureMethod>` +
 		// The enveloped-signature transform removes the signature, so the digest is over the request without it
 		reference('URI=""', [DS + 'enveloped-signature', EXC_C14N], await sha256(request(''))) +
-		reference('Type="http://uri.etsi.org/01903#SignedProperties" URI="#SignedProperties"', [EXC_C14N], await sha256(signedProperties)) +
+		reference(
+			'Type="http://uri.etsi.org/01903#SignedProperties" URI="#SignedProperties"',
+			[EXC_C14N],
+			await sha256(signedProperties),
+		) +
 		'</ds:SignedInfo>';
 
 	// WebCrypto gives ECDSA as R||S, the form XML Signature 1.1 requires
-	const value = await crypto.subtle.sign(ecdsa ? { name: 'ECDSA', hash: 'SHA-256' } : 'RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(signedInfo));
+	const value = await crypto.subtle.sign(
+		ecdsa ? { name: 'ECDSA', hash: 'SHA-256' } : 'RSASSA-PKCS1-v1_5',
+		key,
+		new TextEncoder().encode(signedInfo),
+	);
 
 	return request(
 		`<ds:Signature xmlns:ds="${DS}" Id="Signature">${signedInfo}<ds:SignatureValue>${bufToB64(value)}</ds:SignatureValue>` +

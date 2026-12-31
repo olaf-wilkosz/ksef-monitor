@@ -88,17 +88,28 @@ async function apiRequest(baseUrl, path, options = {}) {
 			method: options.method || 'GET',
 			headers,
 			// A string is sent as is (the signed XML), an object as JSON
-			body: typeof options.body === 'string' ? options.body : options.body ? JSON.stringify(options.body) : undefined,
+			body:
+				typeof options.body === 'string'
+					? options.body
+					: options.body
+						? JSON.stringify(options.body)
+						: undefined,
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
 	} catch (netErr) {
 		const failure = netErr?.name === 'TimeoutError' ? 'timeout' : 'network';
 		reportContact({ up: false, at: Date.now(), ms: Date.now() - started, failure });
-		throw new KSeFError(0, 'NETWORK_ERROR', 'Błąd sieci – sprawdź połączenie i dostępność serwera KSeF. Szczegóły: ' + netErr.message);
+		throw new KSeFError(
+			0,
+			'NETWORK_ERROR',
+			'Błąd sieci – sprawdź połączenie i dostępność serwera KSeF. Szczegóły: ' + netErr.message,
+		);
 	}
 
 	const ms = Date.now() - started;
-	reportContact(res.status >= 500 ? { up: false, at: Date.now(), ms, failure: 'server' } : { up: true, at: Date.now(), ms });
+	reportContact(
+		res.status >= 500 ? { up: false, at: Date.now(), ms, failure: 'server' } : { up: true, at: Date.now(), ms },
+	);
 
 	if (!res.ok) {
 		const rawText = await res.text().catch(() => '');
@@ -140,7 +151,14 @@ export class KSeFClient {
 			data = await apiRequest(this.baseUrl, '/security/public-key-certificates');
 		} catch (err) {
 			if (err.code === 'NETWORK_ERROR') {
-				throw new KSeFError(0, 'NO_KEY', 'Nie można połączyć się z API KSeF (' + this.baseUrl + '). ' + 'Sprawdź środowisko i dostępność serwerów MF.');
+				throw new KSeFError(
+					0,
+					'NO_KEY',
+					'Nie można połączyć się z API KSeF (' +
+						this.baseUrl +
+						'). ' +
+						'Sprawdź środowisko i dostępność serwerów MF.',
+				);
 			}
 			throw err;
 		}
@@ -175,7 +193,11 @@ export class KSeFClient {
 			}
 			if (statusCode >= 400) {
 				const reason = data?.status?.details?.join(' ') || data?.status?.description || String(statusCode);
-				const refused = new KSeFError(statusCode, 'AUTH_FAILED_' + statusCode, 'Autoryzacja odrzucona: ' + reason);
+				const refused = new KSeFError(
+					statusCode,
+					'AUTH_FAILED_' + statusCode,
+					'Autoryzacja odrzucona: ' + reason,
+				);
 				refused.reason = reason;
 				throw refused;
 			}
@@ -207,7 +229,9 @@ export class KSeFClient {
 			accessToken: access,
 			refreshToken: refresh,
 			accessTokenExpiry: getJWTExpiry(access),
-			refreshTokenExpiry: data.refreshToken?.validUntil ? new Date(data.refreshToken.validUntil).getTime() : Date.now() + 86_400_000,
+			refreshTokenExpiry: data.refreshToken?.validUntil
+				? new Date(data.refreshToken.validUntil).getTime()
+				: Date.now() + 86_400_000,
 		};
 	}
 
@@ -257,7 +281,11 @@ export class KSeFClient {
 		const byNumber = new Map();
 
 		for (let request = 0; request < MAX_REQUESTS_PER_QUERY; request++) {
-			const params = new URLSearchParams({ sortOrder: 'Asc', pageOffset: String(pageOffset), pageSize: String(PAGE_SIZE) });
+			const params = new URLSearchParams({
+				sortOrder: 'Asc',
+				pageOffset: String(pageOffset),
+				pageSize: String(PAGE_SIZE),
+			});
 			const data = await apiRequest(this.baseUrl, `/invoices/query/metadata?${params}`, {
 				method: 'POST',
 				headers: { Authorization: 'Bearer ' + accessToken },
@@ -369,7 +397,10 @@ export const isLoginRefusal = (err) => err instanceof KSeFError && [415, 450, 46
 /** Steps 5 and 6, common to every login method. */
 async function finishLogin(client, authResponse) {
 	const authTokenObj = authResponse.authenticationToken || authResponse.authToken;
-	const authToken = authTokenObj && typeof authTokenObj === 'object' ? authTokenObj.token || authTokenObj.value || String(authTokenObj) : authTokenObj;
+	const authToken =
+		authTokenObj && typeof authTokenObj === 'object'
+			? authTokenObj.token || authTokenObj.value || String(authTokenObj)
+			: authTokenObj;
 	const refNo = authResponse.referenceNumber;
 
 	const waitResult = await client.waitForAuth(refNo, authToken);

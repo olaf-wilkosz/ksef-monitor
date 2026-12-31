@@ -188,7 +188,17 @@ export async function hasAnyAccount() {
 
 /** Dodaje nowe konto. Oblicza pollOffset na podstawie pozycji w kolejce. */
 export const addAccount = oneAtATime(
-	async (nip, { encryptedToken, companyName, intervalMs, loginMethod = 'token', certificateValidTo = null, tokenValidTo = null }) => {
+	async (
+		nip,
+		{
+			encryptedToken,
+			companyName,
+			intervalMs,
+			loginMethod = 'token',
+			certificateValidTo = null,
+			tokenValidTo = null,
+		},
+	) => {
 		const accounts = await getAccounts();
 		const count = Object.keys(accounts).length;
 		const pollOffset = count * Math.floor(intervalMs / (count + 1));
@@ -363,7 +373,12 @@ export const recordKsefContact = oneStatusChangeAtATime(
 		const cur = (await get(KEYS.KSEF_STATUS)) ?? {};
 		const next = contact.up
 			? { ...cur, lastOkAt: contact.at, lastOkMs: contact.ms, failingSince: null }
-			: { ...cur, failingSince: cur.failingSince ?? contact.at, lastFailAt: contact.at, lastFailure: contact.failure ?? 'network' };
+			: {
+					...cur,
+					failingSince: cur.failingSince ?? contact.at,
+					lastFailAt: contact.at,
+					lastFailure: contact.failure ?? 'network',
+				};
 		await set(KEYS.KSEF_STATUS, next);
 	},
 );
@@ -563,7 +578,8 @@ export const initializeArchive = oneInvoiceChangeAtATime(async (nip, rawInvoices
 	const returned = new Set(normalized.map((inv) => inv.id));
 	// What KSeF no longer returns (older than the query window) stays where it was
 	const kept = (list) => list.filter((inv) => !returned.has(inv.id));
-	const isPending = (inv) => stillPending.has(inv.id) || (!seen.has(inv.id) && Boolean(inv.issueDate) && new Date(inv.issueDate) >= cutoff);
+	const isPending = (inv) =>
+		stillPending.has(inv.id) || (!seen.has(inv.id) && Boolean(inv.issueDate) && new Date(inv.issueDate) >= cutoff);
 	const newestFirst = (a, b) => (b.issueDate || b.fetchedAt || '').localeCompare(a.issueDate || a.fetchedAt || '');
 
 	const pending = [...normalized.filter(isPending), ...kept(state.pendingInvoices)].sort(newestFirst);
@@ -605,7 +621,9 @@ export const updateInvoices = oneInvoiceChangeAtATime(async (nip, rawInvoices, s
 	};
 
 	const cutoff = Date.now() - ARCHIVE_TTL_MS;
-	const prunedArchive = state.recentArchive.filter((inv) => new Date(inv.fetchedAt || inv.issueDate || 0).getTime() > cutoff).map(refresh);
+	const prunedArchive = state.recentArchive
+		.filter((inv) => new Date(inv.fetchedAt || inv.issueDate || 0).getTime() > cutoff)
+		.map(refresh);
 
 	await saveInvoiceState(nip, {
 		allSeenIds: newAllIds,

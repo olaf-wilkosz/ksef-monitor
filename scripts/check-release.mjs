@@ -25,14 +25,25 @@ const check = (ok, message) => ok || problems.push(message);
 const version = manifest.version;
 
 // Versions
-check(/^\d+\.\d+\.\d+$/.test(version), `manifest version "${version}" must be X.Y.Z (stores accept digits and dots only)`);
+check(
+	/^\d+\.\d+\.\d+$/.test(version),
+	`manifest version "${version}" must be X.Y.Z (stores accept digits and dots only)`,
+);
 check(pkg.version === version, `package.json version ${pkg.version} differs from manifest ${version}`);
-check(lock.version === version, `package-lock.json version ${lock.version} differs from manifest ${version} (run npm install)`);
-const released = changelog.match(new RegExp(`^## \\[${version.replaceAll('.', '\\.')}\\] - (\\d{4}-\\d{2}-\\d{2})$`, 'm'));
+check(
+	lock.version === version,
+	`package-lock.json version ${lock.version} differs from manifest ${version} (run npm install)`,
+);
+const released = changelog.match(
+	new RegExp(`^## \\[${version.replaceAll('.', '\\.')}\\] - (\\d{4}-\\d{2}-\\d{2})$`, 'm'),
+);
 check(released, `CHANGELOG.md has no "## [${version}] - YYYY-MM-DD" section for the manifest version`);
 if (tag) {
 	check(tag === `v${version}`, `tag ${tag} does not match manifest version ${version}`);
-	check(!/^## \[Niewydane\]\s*\n+### /m.test(changelog), 'CHANGELOG.md still has entries under [Niewydane]; move them to the release section');
+	check(
+		!/^## \[Niewydane\]\s*\n+### /m.test(changelog),
+		'CHANGELOG.md still has entries under [Niewydane]; move them to the release section',
+	);
 }
 
 // Store limits (Chrome Web Store)
@@ -46,7 +57,8 @@ const referenced = [
 	...Object.values(manifest.icons ?? {}),
 	...Object.values(manifest.action?.default_icon ?? {}),
 ].filter(Boolean);
-for (const file of referenced) check(existsSync(join(ROOT, 'extension', file)), `manifest points to extension/${file}, which does not exist`);
+for (const file of referenced)
+	check(existsSync(join(ROOT, 'extension', file)), `manifest points to extension/${file}, which does not exist`);
 
 // Permissions
 for (const permission of manifest.permissions ?? []) {
@@ -56,29 +68,44 @@ for (const permission of manifest.permissions ?? []) {
 	);
 }
 for (const host of manifest.host_permissions ?? []) {
-	check(ALLOWED_HOSTS.includes(host), `host permission "${host}" is new: update the privacy policy, the store privacy tabs and ALLOWED_HOSTS`);
+	check(
+		ALLOWED_HOSTS.includes(host),
+		`host permission "${host}" is new: update the privacy policy, the store privacy tabs and ALLOWED_HOSTS`,
+	);
 }
 
 // Claims in user-facing texts
 for (const file of ['README.md', 'store/listing.md']) {
 	const minimum = manifest.minimum_chrome_version;
 	const claims = [...read(file).matchAll(/Chrome[^\n\d]{0,40}?(\d{2,3})(?:\+|%2B)/g)].map((m) => m[1]);
-	check(claims.length && claims.every((v) => v === minimum), `${file} states Chrome ${claims.join(', ') || '(nothing)'}, the manifest requires ${minimum}`);
+	check(
+		claims.length && claims.every((v) => v === minimum),
+		`${file} states Chrome ${claims.join(', ') || '(nothing)'}, the manifest requires ${minimum}`,
+	);
 }
 // Every server the code talks to must be named in the privacy policy
 const policy = read('docs/privacy-policy.html');
-for (const host of ['api.ksef.mf.gov.pl', new URL(read('extension/company-lookup.js').match(/WHITE_LIST_URL = '([^']+)'/)[1]).host]) {
+for (const host of [
+	'api.ksef.mf.gov.pl',
+	new URL(read('extension/company-lookup.js').match(/WHITE_LIST_URL = '([^']+)'/)[1]).host,
+]) {
 	check(policy.includes(host), `docs/privacy-policy.html does not mention ${host}`);
 }
 for (const permission of manifest.permissions ?? []) {
-	check(policy.includes(`<strong>${permission}</strong>`), `docs/privacy-policy.html does not explain the "${permission}" permission`);
+	check(
+		policy.includes(`<strong>${permission}</strong>`),
+		`docs/privacy-policy.html does not explain the "${permission}" permission`,
+	);
 }
 
 // Firefox (AMO)
 const gecko = manifest.browser_specific_settings?.gecko;
 check(gecko?.id, 'browser_specific_settings.gecko.id is missing (AMO needs a stable id)');
 check(gecko?.strict_min_version, 'browser_specific_settings.gecko.strict_min_version is missing');
-check(gecko?.data_collection_permissions?.required?.length, 'gecko.data_collection_permissions.required is missing (AMO rejects the package)');
+check(
+	gecko?.data_collection_permissions?.required?.length,
+	'gecko.data_collection_permissions.required is missing (AMO rejects the package)',
+);
 
 if (problems.length) {
 	console.error(`check-release: ${problems.length} problem(s)\n${problems.map((p) => `  - ${p}`).join('\n')}`);

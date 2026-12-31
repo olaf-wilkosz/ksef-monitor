@@ -21,10 +21,13 @@
 export async function deriveKey(pin, salt) {
 	const enc = new TextEncoder();
 	const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
-	return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200_000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, [
-		'encrypt',
-		'decrypt',
-	]);
+	return crypto.subtle.deriveKey(
+		{ name: 'PBKDF2', salt, iterations: 200_000, hash: 'SHA-256' },
+		base,
+		{ name: 'AES-GCM', length: 256 },
+		false,
+		['encrypt', 'decrypt'],
+	);
 }
 
 export async function encryptToken(plaintext, pin) {
@@ -38,7 +41,11 @@ export async function encryptToken(plaintext, pin) {
 export async function decryptToken(stored, pin) {
 	const key = await deriveKey(pin, b64ToBuf(stored.salt));
 	try {
-		const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(stored.iv) }, key, b64ToBuf(stored.ciphertext));
+		const plain = await crypto.subtle.decrypt(
+			{ name: 'AES-GCM', iv: b64ToBuf(stored.iv) },
+			key,
+			b64ToBuf(stored.ciphertext),
+		);
 		return new TextDecoder().decode(plain);
 	} catch {
 		throw new Error('INVALID_PIN');
@@ -65,7 +72,9 @@ export async function encryptForKSeF(ksefToken, keyMaterial, timestamp) {
 
 	let publicKey;
 	try {
-		publicKey = await crypto.subtle.importKey('spki', spkiBytes, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+		publicKey = await crypto.subtle.importKey('spki', spkiBytes, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, [
+			'encrypt',
+		]);
 	} catch (e) {
 		const hex = bufToHex(spkiBytes, 32);
 		throw new Error(`importKey SPKI nieudany: ${e.message} | hex[:32]: ${hex}`, { cause: e });
@@ -220,7 +229,11 @@ function extractSPKIFromCertDER(derBuffer) {
 		}
 	}
 
-	throw new Error('Nie można wyodrębnić SPKI z certyfikatu. ' + 'Pierwsze bajty (hex): ' + bufToHex(new Uint8Array(derBuffer), 16));
+	throw new Error(
+		'Nie można wyodrębnić SPKI z certyfikatu. ' +
+			'Pierwsze bajty (hex): ' +
+			bufToHex(new Uint8Array(derBuffer), 16),
+	);
 }
 
 // ─── Pomocnicze ──────────────────────────────────────────────────────────────

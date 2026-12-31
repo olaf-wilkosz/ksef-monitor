@@ -26,7 +26,13 @@ test('every encryption uses a fresh salt and IV', async () => {
 
 test('the KSeF token is RSA-OAEP encrypted as "token|timestampMs" with the key from an X.509 certificate', async () => {
 	const encrypted = await encryptForKSeF('my-ksef-token', fixture.certificateDerBase64, '1765700000000');
-	const key = await crypto.subtle.importKey('pkcs8', fromB64(fixture.privateKeyPkcs8Base64), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+	const key = await crypto.subtle.importKey(
+		'pkcs8',
+		fromB64(fixture.privateKeyPkcs8Base64),
+		{ name: 'RSA-OAEP', hash: 'SHA-256' },
+		false,
+		['decrypt'],
+	);
 	const plain = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, key, fromB64(encrypted)));
 	assert.equal(plain, 'my-ksef-token|1765700000000');
 });

@@ -23,7 +23,9 @@ export async function showNotification(id, { title, message, items = [], sticky 
 		type: 'basic',
 		iconUrl: ICON,
 		title,
-		message: list ? items.map((item) => [item.title, item.message].filter(Boolean).join(' – ')).join('\n') : message,
+		message: list
+			? items.map((item) => [item.title, item.message].filter(Boolean).join(' – ')).join('\n')
+			: message,
 	};
 	/** @type {chrome.notifications.NotificationCreateOptions} */
 	const rich = {

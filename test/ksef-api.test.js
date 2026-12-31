@@ -70,7 +70,11 @@ test('a rate-limited query fails with RATE_LIMIT and the Retry-After seconds', a
 	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	const { auth, client } = await login();
 	server.rateLimited = true;
-	await assert.rejects(client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 7 * DAY)), { status: 429, code: 'RATE_LIMIT', retryAfter: 120 });
+	await assert.rejects(client.queryInvoiceMetadata(auth.accessToken, new Date(Date.now() - 7 * DAY)), {
+		status: 429,
+		code: 'RATE_LIMIT',
+		retryAfter: 120,
+	});
 });
 
 test('no network gives NETWORK_ERROR', async () => {
@@ -140,7 +144,11 @@ test('incremental polling filters by PermanentStorage date and returns the HWM t
 
 test('an invoice issued days ago but sent to KSeF after the last poll is found', async () => {
 	const lastPoll = new Date(Date.now() - 3_600_000);
-	const late = invoice({ nip: NIP, issueDate: daysAgo(5), invoicingDate: new Date(Date.now() - 600_000).toISOString() });
+	const late = invoice({
+		nip: NIP,
+		issueDate: daysAgo(5),
+		invoicingDate: new Date(Date.now() - 600_000).toISOString(),
+	});
 	installKsefServer({ ksefToken: TOKEN, nip: NIP, invoices: [late] });
 	const { auth, client } = await login();
 	const { invoices } = await client.queryInvoiceMetadata(auth.accessToken, lastPoll);
@@ -153,7 +161,11 @@ test('an invoice issued days ago but sent to KSeF after the last poll is found',
 test('an error page instead of JSON gives only the status, a KSeF error gives its code and details', async () => {
 	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	const { client } = await login();
-	await assert.rejects(client.queryInvoiceMetadata('bad token', new Date()), { status: 401, code: 401, message: 'Wymagane jest uwierzytelnienie.' });
+	await assert.rejects(client.queryInvoiceMetadata('bad token', new Date()), {
+		status: 401,
+		code: 401,
+		message: 'Wymagane jest uwierzytelnienie.',
+	});
 	server.unavailable = true;
 	await assert.rejects(client.getChallenge(), { status: 503, code: 'HTTP_503', message: 'Błąd HTTP 503' });
 });

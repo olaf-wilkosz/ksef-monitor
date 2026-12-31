@@ -11,7 +11,9 @@ const items = [
 test('Firefox gets a basic notification without requireInteraction, so it does not throw (#2)', async () => {
 	const chrome = installChrome({ firefox: true });
 	assert.equal(await showNotification('pin', { title: 'KSeF', message: 'Wprowadź PIN', sticky: true }), true);
-	assert.deepEqual(chrome.notifications, [{ id: 'pin', type: 'basic', iconUrl: 'icons/icon48.png', title: 'KSeF', message: 'Wprowadź PIN' }]);
+	assert.deepEqual(chrome.notifications, [
+		{ id: 'pin', type: 'basic', iconUrl: 'icons/icon48.png', title: 'KSeF', message: 'Wprowadź PIN' },
+	]);
 });
 
 test('Firefox shows the invoice list folded into the message', async () => {

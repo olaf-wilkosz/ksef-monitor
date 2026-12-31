@@ -191,7 +191,8 @@ function applyAddModeUI() {
 	const title1 = document.getElementById('step1title');
 	if (title1) title1.textContent = renewNip ? '🔑 Nowe logowanie do KSeF' : '🔑 Dodaj kolejną firmę';
 	// The company stays in the title whichever method is chosen
-	if (title1 && renewNip) renewCompanyName.then((name) => (title1.textContent = `🔑 Nowe logowanie: ${name ?? `NIP ${renewNip}`}`));
+	if (title1 && renewNip)
+		renewCompanyName.then((name) => (title1.textContent = `🔑 Nowe logowanie: ${name ?? `NIP ${renewNip}`}`));
 	const sub1 = document.getElementById('step1subtitle');
 	if (sub1)
 		sub1.textContent = renewNip
@@ -219,13 +220,16 @@ function selectMethod(method) {
 	document.getElementById('methodChosen').hidden = !method;
 	document.getElementById('panelToken').hidden = method !== 'token';
 	document.getElementById('panelCertificate').hidden = method !== 'certificate';
-	document.getElementById('methodName').textContent = method === 'certificate' ? '📄 Certyfikat KSeF' : method === 'token' ? '🔑 Token KSeF' : '';
+	document.getElementById('methodName').textContent =
+		method === 'certificate' ? '📄 Certyfikat KSeF' : method === 'token' ? '🔑 Token KSeF' : '';
 	if (method === 'certificate') document.getElementById('inputNip').value = certificateNip;
 	const subtitle = document.getElementById('step1subtitle');
 	subtitle.dataset.choice ??= subtitle.textContent;
 	subtitle.textContent =
 		{
-			token: renewNip ? `Wklej nowy token tej firmy (NIP ${renewNip}) z portalu KSeF.` : 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
+			token: renewNip
+				? `Wklej nowy token tej firmy (NIP ${renewNip}) z portalu KSeF.`
+				: 'Wklej token z portalu KSeF – NIP odczytamy z niego sam.',
 			certificate: renewNip
 				? 'Wskaż nowe pliki z portalu KSeF i hasło do klucza (nie zapisujemy go).'
 				: 'Wskaż pliki z portalu KSeF, hasło do klucza (nie zapisujemy go) i NIP.',
@@ -248,7 +252,8 @@ function updateNip() {
 		pendingConfig.companyName = null;
 		document.getElementById('companyBadge').value = '';
 		// Renewing keeps the name the user gave this company, so it is shown instead of the White List one
-		if (nip && nip === renewNip) renewCompanyName.then((name) => (name ? setCompanyBadge(name) : lookupCompanyName(nip)));
+		if (nip && nip === renewNip)
+			renewCompanyName.then((name) => (name ? setCompanyBadge(name) : lookupCompanyName(nip)));
 		else if (nip) lookupCompanyName(nip);
 	}
 	renderSummary();
@@ -256,7 +261,9 @@ function updateNip() {
 }
 
 /** The saved name of the company whose login is renewed */
-const renewCompanyName = renewNip ? getAccount(renewNip).then((account) => account?.companyName ?? null) : Promise.resolve(null);
+const renewCompanyName = renewNip
+	? getAccount(renewNip).then((account) => account?.companyName ?? null)
+	: Promise.resolve(null);
 
 /** Companies already in the extension, so a second one is refused in step 1, not after the PIN */
 let knownNips = [];
@@ -266,12 +273,16 @@ getNipList().then((nips) => (knownNips = nips));
 function renderSummary() {
 	const method = pendingConfig.method;
 	const t = method === 'token' ? readState.token : null;
-	document.getElementById('tokenInfo').textContent = t ? `Token wygenerowany ${t.createdAt}` + (t.validTo ? `, ważny do ${t.validTo}` : '') : '';
+	document.getElementById('tokenInfo').textContent = t
+		? `Token wygenerowany ${t.createdAt}` + (t.validTo ? `, ważny do ${t.validTo}` : '')
+		: '';
 
 	const c = method === 'certificate' ? readState.certificate : null;
 	const certInfo = document.getElementById('certInfo');
 	const expired = c ? c.notAfter < new Date() : false;
-	certInfo.textContent = c ? `${c.owner}, certyfikat ważny do ${formatDate(c.notAfter)}` + (expired ? ' – już wygasł' : '') : '';
+	certInfo.textContent = c
+		? `${c.owner}, certyfikat ważny do ${formatDate(c.notAfter)}` + (expired ? ' – już wygasł' : '')
+		: '';
 	certInfo.classList.toggle('warn', expired);
 
 	const nipInput = document.getElementById('inputNip');
@@ -285,7 +296,9 @@ function renderSummary() {
 
 	const note = document.getElementById('nipNote');
 	const typed = nipInput.value.replace(/[\s-]/g, '');
-	let text = typing ? 'Certyfikat nie zawiera NIP-u – wpisz NIP firmy, której faktury chcesz śledzić.' : 'NIP odczytamy z tokenu.';
+	let text = typing
+		? 'Certyfikat nie zawiera NIP-u – wpisz NIP firmy, której faktury chcesz śledzić.'
+		: 'NIP odczytamy z tokenu.';
 	if (t) text = 'NIP odczytany z tokenu.';
 	if (renewNip && method === 'certificate') text = 'Odnawiasz logowanie dla tej firmy.';
 	if (typing && typed.length >= 10 && !pendingConfig.nip) text = 'To nie jest poprawny NIP – sprawdź cyfry.';
@@ -374,7 +387,8 @@ async function onCertificateFile() {
 	if (file) {
 		try {
 			const cert = readCertificate(await file.arrayBuffer());
-			const owner = cert.subject.commonName ?? [cert.subject.givenName, cert.subject.surname].filter(Boolean).join(' ');
+			const owner =
+				cert.subject.commonName ?? [cert.subject.givenName, cert.subject.surname].filter(Boolean).join(' ');
 			readState.certificate = { owner: owner || 'Certyfikat', notAfter: cert.notAfter };
 		} catch {
 			errorEl.textContent = 'To nie jest plik certyfikatu (.crt) z portalu KSeF.';
@@ -519,8 +533,12 @@ function resetTestUI() {
 	const backBtn = document.getElementById('btn2Back');
 	if (backBtn) backBtn.style.display = '';
 	const certificate = pendingConfig.method === 'certificate';
-	document.getElementById('labelAuth').textContent = certificate ? 'Logowanie certyfikatem (podpis XAdES)' : 'Logowanie tokenem';
-	document.getElementById('step2title').textContent = certificate ? '🔌 Weryfikacja certyfikatu' : '🔌 Weryfikacja tokenu';
+	document.getElementById('labelAuth').textContent = certificate
+		? 'Logowanie certyfikatem (podpis XAdES)'
+		: 'Logowanie tokenem';
+	document.getElementById('step2title').textContent = certificate
+		? '🔌 Weryfikacja certyfikatu'
+		: '🔌 Weryfikacja tokenu';
 	setPanel('testPanel', 'loading', 'Łączę z KSeF API...', '');
 	setIcon('iconKey', '⏳');
 	setIcon('iconAuth', '⏳');
@@ -575,29 +593,49 @@ async function runTokenTest() {
 			if (certificate) {
 				const { advice, retry } = certificateRejectionAdvice(response?.status);
 				const reason = response?.reason ?? response?.error ?? 'Błąd logowania';
-				showError('KSeF odrzucił certyfikat', `Powód podany przez KSeF: ${reason}`, [advice], retry ? 'retry' : 'back');
+				showError(
+					'KSeF odrzucił certyfikat',
+					`Powód podany przez KSeF: ${reason}`,
+					[advice],
+					retry ? 'retry' : 'back',
+				);
 			} else if (is450) {
 				const { advice, retry } = tokenRejectionAdvice(response.reason);
-				showError('KSeF odrzucił token', `Powód podany przez KSeF: ${response.reason}`, [advice], retry ? 'retry' : 'back');
+				showError(
+					'KSeF odrzucił token',
+					`Powód podany przez KSeF: ${response.reason}`,
+					[advice],
+					retry ? 'retry' : 'back',
+				);
 			} else {
 				showError(
 					'Autoryzacja nieudana',
 					response?.error || 'Błąd autoryzacji',
-					['Upewnij się, że token ma uprawnienie "przeglądanie faktur"', 'Sprawdź czy NIP odpowiada właścicielowi tokenu'],
+					[
+						'Upewnij się, że token ma uprawnienie "przeglądanie faktur"',
+						'Sprawdź czy NIP odpowiada właścicielowi tokenu',
+					],
 					'back',
 				);
 			}
 		}
 	} catch (err) {
 		setIcon('iconAuth', '❌');
-		showError('Błąd komunikacji z rozszerzeniem', err.message, ['Spróbuj ponownie – to może być chwilowy błąd service workera']);
+		showError('Błąd komunikacji z rozszerzeniem', err.message, [
+			'Spróbuj ponownie – to może być chwilowy błąd service workera',
+		]);
 	}
 }
 
 function onTokenTestSuccess() {
 	const certificate = pendingConfig.method === 'certificate';
 	const what = certificate ? 'certyfikat z kluczem' : 'token';
-	setPanel('testPanel', 'success', certificate ? '✅ Logowanie certyfikatem działa!' : '✅ Token zweryfikowany!', 'Możesz teraz ustawić PIN.');
+	setPanel(
+		'testPanel',
+		'success',
+		certificate ? '✅ Logowanie certyfikatem działa!' : '✅ Token zweryfikowany!',
+		'Możesz teraz ustawić PIN.',
+	);
 
 	// W trybie add – "Potwierdź PIN", w normalnym – "Ustaw PIN"
 	document.getElementById('step2title').textContent = isAddMode ? '🔒 Potwierdź PIN' : '🔒 Ustaw PIN';
@@ -787,7 +825,10 @@ async function finishRenew(secret) {
 	});
 	pendingConfig.pin = '';
 	if (!response?.ok) {
-		errEl.textContent = response?.code === 'INVALID_PIN' ? 'Nieprawidłowy PIN.' : (response?.error ?? 'Nie udało się zapisać logowania.');
+		errEl.textContent =
+			response?.code === 'INVALID_PIN'
+				? 'Nieprawidłowy PIN.'
+				: (response?.error ?? 'Nie udało się zapisać logowania.');
 		return;
 	}
 	goToStep(3);
@@ -796,8 +837,15 @@ async function finishRenew(secret) {
 	setPanel('fetchPanel', 'loading', 'Sprawdzam faktury...', '');
 	await chrome.runtime.sendMessage({ type: 'CLEAR_BACKOFF', nip: renewNip }).catch(() => {});
 	const poll = await chrome.runtime.sendMessage({ type: 'POLL_NOW', nip: renewNip }).catch(() => null);
-	if (poll?.ok) setPanel('fetchPanel', 'success', 'Gotowe', 'Nowe faktury pojawią się na ikonie w pasku przeglądarki.');
-	else setPanel('fetchPanel', 'error', 'Logowanie zapisane, ale sprawdzenie się nie udało', poll?.error ?? 'Spróbuj „Odśwież” w popupie.');
+	if (poll?.ok)
+		setPanel('fetchPanel', 'success', 'Gotowe', 'Nowe faktury pojawią się na ikonie w pasku przeglądarki.');
+	else
+		setPanel(
+			'fetchPanel',
+			'error',
+			'Logowanie zapisane, ale sprawdzenie się nie udało',
+			poll?.error ?? 'Spróbuj „Odśwież” w popupie.',
+		);
 	document.getElementById('btnClose').style.display = 'inline-flex';
 }
 
@@ -829,11 +877,17 @@ async function runFetchInvoices() {
 				'fetchPanel',
 				'error',
 				'Nie udało się pobrać faktur',
-				(response?.error || 'Nieznany błąd') + '\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach, kiedy będziesz gotowy.',
+				(response?.error || 'Nieznany błąd') +
+					'\n\nRozszerzenie zostało skonfigurowane. Użyj Odśwież archiwum w ustawieniach, kiedy będziesz gotowy.',
 			);
 		}
 	} catch {
-		setPanel('fetchPanel', 'error', 'Błąd połączenia', 'Rozszerzenie zostało skonfigurowane. Spróbuj odświeżyć archiwum z poziomu ustawień.');
+		setPanel(
+			'fetchPanel',
+			'error',
+			'Błąd połączenia',
+			'Rozszerzenie zostało skonfigurowane. Spróbuj odświeżyć archiwum z poziomu ustawień.',
+		);
 	}
 
 	const summary = document.getElementById('finalSummary');

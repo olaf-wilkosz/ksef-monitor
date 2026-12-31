@@ -30,7 +30,10 @@ const certificateLogins = () => server.calls.filter((c) => c.path === '/auth/xad
 const restartBrowser = () => globalThis.chrome.storage.session.clear();
 
 test('the wizard check logs in with the packed certificate and passes on why KSeF refused it', async () => {
-	assert.deepEqual(await send({ type: 'TEST_TOKEN_PLAIN', token: secret, nip: NIP }), { ok: true, message: 'Token prawidłowy. Możesz ustawić PIN.' });
+	assert.deepEqual(await send({ type: 'TEST_TOKEN_PLAIN', token: secret, nip: NIP }), {
+		ok: true,
+		message: 'Token prawidłowy. Możesz ustawić PIN.',
+	});
 	const refused = await send({ type: 'TEST_TOKEN_PLAIN', token: secret, nip: '1234567890' });
 	assert.equal(refused.ok, false);
 	assert.equal(refused.status, 415);
@@ -111,7 +114,13 @@ test('a certificate KSeF refuses stops polling until a new one is given, with th
 });
 
 test('a new certificate from the wizard in renew mode replaces the refused one and polling resumes', async () => {
-	const wrongPin = await send({ type: 'UPDATE_TOKEN', token: secret, pin: '0000', nip: NIP, loginMethod: 'certificate' });
+	const wrongPin = await send({
+		type: 'UPDATE_TOKEN',
+		token: secret,
+		pin: '0000',
+		nip: NIP,
+		loginMethod: 'certificate',
+	});
 	assert.equal(wrongPin.code, 'INVALID_PIN', 'a single company still checks the PIN against its refused secret');
 
 	server.certificateRefusal = CERTIFICATE_REFUSALS.noPermissions;
@@ -122,7 +131,14 @@ test('a new certificate from the wizard in renew mode replaces the refused one a
 	server.certificateRefusal = null;
 
 	const validTo = certificate.notAfter.getTime();
-	const renewed = await send({ type: 'UPDATE_TOKEN', token: secret, pin: PIN, nip: NIP, loginMethod: 'certificate', certificateValidTo: validTo });
+	const renewed = await send({
+		type: 'UPDATE_TOKEN',
+		token: secret,
+		pin: PIN,
+		nip: NIP,
+		loginMethod: 'certificate',
+		certificateValidTo: validTo,
+	});
 	assert.deepEqual(renewed, { ok: true });
 	const account = await storage.getAccount(NIP);
 	assert.equal(account.loginMethod, 'certificate');
