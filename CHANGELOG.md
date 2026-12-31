@@ -4,6 +4,17 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ## [Niewydane]
 
+### Dodane
+
+- W ustawieniach nowa sekcja „Pomoc” z przyciskami „Logi błędów” i „Pytania i pomysły”. Drugi otwiera Discussions na GitHubie, gdzie można zadać pytanie albo zaproponować funkcję, a odpowiedzi zostają widoczne dla innych.
+- W stopce popupu widać numer wersji rozszerzenia.
+
+### Zmienione
+
+- „Logi błędów” przeniesione ze stopki do ustawień; „Wróć” w logach wraca do ustawień. Logi mają tę samą wysokość co lista i ustawienia, a „Wróć” stoi zawsze na dole.
+- Listy wyboru w ustawieniach mają jedną szerokość i strzałkę odsuniętą od krawędzi, tak samo w Chrome i Firefoksie.
+- Przyciski popupu mają jedną wysokość, jednakowe odstępy i ten sam margines od krawędzi okna na każdym ekranie, także w Firefoksie, gdzie pasek przewijania nie zajmuje miejsca.
+
 ## [2.0.0] - 2026-12-30
 
 Aktualizacja z 1.x zachowuje firmy, PIN, faktury i ich oznaczenia; logowanie tokenem działa jak dotąd. Uprawnienia się nie zmieniły.

@@ -618,8 +618,13 @@
 			}
 
 			/* ── Logs view ── */
+			/* 600 - header(42) - footer(30), like the list and the settings */
+			#viewLogs.active {
+				height: 528px;
+			}
+			/* 10 px at the bottom, like .settings-actions, so both "Wróć" buttons sit at the same height */
 			.logs-wrap {
-				padding: 14px;
+				padding: 14px 14px 10px;
 				display: flex;
 				flex-direction: column;
 				height: 100%;
@@ -658,6 +663,9 @@
 				gap: 6px;
 				scrollbar-width: thin;
 				scrollbar-color: #b0c8e0 transparent;
+				scrollbar-gutter: stable;
+				min-height: 0;
+				/* margin-right is set in popup.js from the measured scrollbar width */
 			}
 			.log-entry {
 				font-size: 11px;
@@ -684,6 +692,7 @@
 				word-break: break-word;
 			}
 			.logs-empty {
+				flex: 1;
 				text-align: center;
 				color: #aaa;
 				font-size: 12px;
@@ -752,6 +761,8 @@
 				cursor: pointer;
 				font-size: 13px;
 				font-weight: 500;
+				/* Fixed line height, so an emoji in the label (🔄) does not make the button taller than the others */
+				line-height: 15px;
 				transition:
 					opacity 0.15s,
 					background 0.15s;
@@ -812,7 +823,8 @@
 
 			/* ── Settings ── */
 			.settings-wrap {
-				padding: 14px 6px 14px 14px;
+				/* 4 px + the 10 px scrollbar gutter = 14 px, like the left side */
+				padding: 14px 4px 14px 14px;
 				overflow-y: auto;
 				scrollbar-width: thin;
 				scrollbar-color: #b0c8e0 transparent;
@@ -823,12 +835,12 @@
 			#reinitError:empty {
 				display: none;
 			}
+			/* Not a scroll container, so no gutter here: 14 px on both sides, like the list view */
 			.settings-actions {
-				padding: 8px 6px 10px 14px;
+				padding: 8px 14px 10px 14px;
 				background: #fff;
 				border-top: 1px solid #eee;
 				flex-shrink: 0;
-				scrollbar-gutter: stable;
 			}
 			#viewSettings {
 				display: none;
@@ -893,12 +905,21 @@
 				color: #999;
 				display: block;
 			}
+			/* Selects take the right half of the row, like the right button under Pomoc; own arrow with the same
+			   inset as the text, since the native one sits on the edge */
 			.setting-select {
+				flex: 0 0 calc(50% - 4px);
+				appearance: none;
 				border: 1.5px solid #ddd;
 				border-radius: 6px;
-				padding: 5px 8px;
+				padding: 5px 26px 5px 8px;
 				font-size: 12px;
-				background: white;
+				font-family: inherit;
+				color: #333;
+				background: white
+					url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23333' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+					no-repeat right 8px center;
+				cursor: pointer;
 			}
 			.toggle {
 				position: relative;
@@ -948,6 +969,18 @@
 				text-align: center;
 			}
 
+			/* Two equal buttons in the Help section of the settings */
+			.help-row {
+				display: flex;
+				gap: 8px;
+			}
+			.help-row .btn {
+				flex: 1;
+			}
+			.footer-version {
+				font-size: 11px;
+				color: #999;
+			}
 			/* ── Footer ── */
 			.footer {
 				padding: 7px 14px;
@@ -1486,7 +1519,7 @@
 				</div>
 			</div>
 
-			<div class="btn-row" style="padding: 8px 12px 12px">
+			<div class="btn-row" style="padding: 10px 14px">
 				<button class="btn btn-primary" id="btnCheckNow">🔄 Sprawdź teraz</button>
 				<button
 					class="btn btn-primary btn-icon"
@@ -1557,10 +1590,17 @@
 						<span class="toggle-slider"></span>
 					</label>
 				</div>
+
+				<hr class="sep" />
+				<div class="section-title">Pomoc</div>
+				<div class="help-row">
+					<button class="btn btn-secondary" id="lnkLogs">Logi błędów</button>
+					<button class="btn btn-secondary" id="lnkDiscussions">Pytania i pomysły ↗</button>
+				</div>
 			</div>
 			<!-- Wszystkie przyciski akcji przyklejone do dołu, poza scrollowalnym settings-wrap -->
 			<div class="settings-actions">
-				<button class="btn btn-primary" id="btnReinitArchive" style="width: 100%; margin-bottom: 6px">
+				<button class="btn btn-primary" id="btnReinitArchive" style="width: 100%; margin-bottom: 8px">
 					🔄 Odśwież archiwum faktur
 				</button>
 				<div
@@ -1570,7 +1610,7 @@
 					style="
 						font-size: 11px;
 						color: #c62828;
-						margin-bottom: 6px;
+						margin-bottom: 8px;
 						padding: 6px 8px;
 						background: #ffebee;
 						border-radius: 6px;
@@ -1608,8 +1648,8 @@
 		</div>
 
 		<div class="footer">
-			<button class="footer-link" id="lnkLogs">Logi błędów</button>
-			<button class="footer-link" id="lnkContact">Kontakt</button>
+			<button class="footer-link" id="lnkContact">✉ Kontakt</button>
+			<span class="footer-version" id="footerVersion"></span>
 			<a href="https://ksef.podatki.gov.pl" target="_blank" rel="noopener noreferrer">Portal KSeF ↗</a>
 		</div>
 

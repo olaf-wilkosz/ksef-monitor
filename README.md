@@ -151,9 +151,11 @@ Tak, od wersji 1.0.3 KSeF Monitor jest dostępny również w Firefox Add-ons.
 
 ## Zgłaszanie błędów
 
-Jeśli coś nie działa, przed zgłoszeniem sprawdź **Logi błędów** (link w stopce rozszerzenia) – tam znajdziesz szczegóły ostatnich błędów komunikacji z KSeF.
+Jeśli coś nie działa, przed zgłoszeniem sprawdź **Logi błędów** (Ustawienia ⚙️ → Pomoc) – tam znajdziesz szczegóły ostatnich błędów komunikacji z KSeF.
 
 Zgłoszenia przyjmujemy przez [Issues na GitHubie](https://github.com/olaf-wilkosz/ksef-monitor/issues) lub e-mailem na [ksef-monitor@pm.me](mailto:ksef-monitor@pm.me).
+
+Pytania o instalację i działanie oraz pomysły na nowe funkcje zadawaj w [Discussions na GitHubie](https://github.com/olaf-wilkosz/ksef-monitor/discussions) (Ustawienia ⚙️ → Pomoc). Odpowiedzi zostają widoczne dla innych użytkowników.
 
 ---
 
