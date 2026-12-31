@@ -22,6 +22,8 @@ async function launch(port, args) {
 		BROWSER,
 		[
 			'--headless=new',
+			// GPU raster differs slightly between launches; software raster gives the same PNG every run
+			'--disable-gpu',
 			`--remote-debugging-port=${port}`,
 			`--user-data-dir=${profile}`,
 			'--no-first-run',
