@@ -332,7 +332,7 @@ function renderMainView() {
 	{
 		const HEADER = 42,
 			FOOTER = 30,
-			BTN_ROW = 53,
+			BTN_ROW = 51,
 			WRAP_FIXED = 90,
 			MAX_H = 600;
 		const nipSel = document.getElementById('nipSelector');
@@ -1377,6 +1377,14 @@ async function handleReinitArchive() {
 
 // ─── Ustawienia ───────────────────────────────────────────────────────────────
 
+// Scrollbars differ: Chrome reserves a gutter, Firefox on Windows 11 overlays the bar (0 px). Measure the gutter
+// and size the right side so the content always ends 14 px from the edge, like the list view.
+function fitRightEdge(el, prop, value) {
+	el.style[prop] = '';
+	const gutter = el.offsetWidth - el.clientWidth - el.clientLeft * 2;
+	el.style[prop] = value(gutter) + 'px';
+}
+
 function showSettingsView() {
 	document.getElementById('selectInterval').value = String(config.pollIntervalMinutes ?? 60);
 	document.getElementById('selectLockAfter').value = String(config.lockAfterMinutes ?? 30);
@@ -1384,6 +1392,7 @@ function showSettingsView() {
 	renderNipList();
 
 	showView('viewSettings');
+	fitRightEdge(document.querySelector('.settings-wrap'), 'paddingRight', (g) => Math.max(0, 14 - g));
 }
 
 function renderNipList() {
@@ -1651,6 +1660,7 @@ async function showErrorLogs() {
 	const result = await chrome.storage.local.get('errorLog');
 	renderLogsList(result.errorLog ?? []);
 	showView('viewLogs');
+	fitRightEdge(document.getElementById('logsList'), 'marginRight', (g) => -g);
 }
 
 function renderLogsList(logs) {

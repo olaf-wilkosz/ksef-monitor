@@ -13,6 +13,7 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 - „Logi błędów” przeniesione ze stopki do ustawień; „Wróć” w logach wraca do ustawień. Logi mają tę samą wysokość co lista i ustawienia, a „Wróć” stoi zawsze na dole.
 - Listy wyboru w ustawieniach mają jedną szerokość i strzałkę odsuniętą od krawędzi, tak samo w Chrome i Firefoksie.
+- Przyciski popupu mają jedną wysokość, jednakowe odstępy i ten sam margines od krawędzi okna na każdym ekranie, także w Firefoksie, gdzie pasek przewijania nie zajmuje miejsca.
 
 ## [2.0.0] - 2026-12-30
 

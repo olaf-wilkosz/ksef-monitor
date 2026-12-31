@@ -622,8 +622,9 @@
 			#viewLogs.active {
 				height: 528px;
 			}
+			/* 10 px at the bottom, like .settings-actions, so both "Wróć" buttons sit at the same height */
 			.logs-wrap {
-				padding: 14px;
+				padding: 14px 14px 10px;
 				display: flex;
 				flex-direction: column;
 				height: 100%;
@@ -664,8 +665,7 @@
 				scrollbar-color: #b0c8e0 transparent;
 				scrollbar-gutter: stable;
 				min-height: 0;
-				/* The scrollbar sits in the padding, so the entries line up with the header and the button */
-				margin-right: -8px;
+				/* margin-right is set in popup.js from the measured scrollbar width */
 			}
 			.log-entry {
 				font-size: 11px;
@@ -761,6 +761,8 @@
 				cursor: pointer;
 				font-size: 13px;
 				font-weight: 500;
+				/* Fixed line height, so an emoji in the label (🔄) does not make the button taller than the others */
+				line-height: 15px;
 				transition:
 					opacity 0.15s,
 					background 0.15s;
@@ -1517,7 +1519,7 @@
 				</div>
 			</div>
 
-			<div class="btn-row" style="padding: 8px 12px 12px">
+			<div class="btn-row" style="padding: 10px 14px">
 				<button class="btn btn-primary" id="btnCheckNow">🔄 Sprawdź teraz</button>
 				<button
 					class="btn btn-primary btn-icon"
@@ -1598,7 +1600,7 @@
 			</div>
 			<!-- Wszystkie przyciski akcji przyklejone do dołu, poza scrollowalnym settings-wrap -->
 			<div class="settings-actions">
-				<button class="btn btn-primary" id="btnReinitArchive" style="width: 100%; margin-bottom: 6px">
+				<button class="btn btn-primary" id="btnReinitArchive" style="width: 100%; margin-bottom: 8px">
 					🔄 Odśwież archiwum faktur
 				</button>
 				<div
@@ -1608,7 +1610,7 @@
 					style="
 						font-size: 11px;
 						color: #c62828;
-						margin-bottom: 6px;
+						margin-bottom: 8px;
 						padding: 6px 8px;
 						background: #ffebee;
 						border-radius: 6px;
