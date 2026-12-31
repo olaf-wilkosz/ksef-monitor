@@ -821,7 +821,8 @@
 
 			/* ── Settings ── */
 			.settings-wrap {
-				padding: 14px 6px 14px 14px;
+				/* 4 px + the 10 px scrollbar gutter = 14 px, like the left side */
+				padding: 14px 4px 14px 14px;
 				overflow-y: auto;
 				scrollbar-width: thin;
 				scrollbar-color: #b0c8e0 transparent;
@@ -832,12 +833,12 @@
 			#reinitError:empty {
 				display: none;
 			}
+			/* Not a scroll container, so no gutter here: 14 px on both sides, like the list view */
 			.settings-actions {
-				padding: 8px 6px 10px 14px;
+				padding: 8px 14px 10px 14px;
 				background: #fff;
 				border-top: 1px solid #eee;
 				flex-shrink: 0;
-				scrollbar-gutter: stable;
 			}
 			#viewSettings {
 				display: none;
