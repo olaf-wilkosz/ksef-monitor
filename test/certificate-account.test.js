@@ -163,12 +163,19 @@ test('the end of the certificate is reminded 30, 7 and 1 day before, once each',
 	await storage.saveConfig({ ...(await storage.getConfig()), notificationsEnabled: true });
 	const reminders = () => chrome.notifications.filter((n) => n.id.startsWith(`ksef-login-ending-${NIP}-`));
 	const endIn = (ms) => storage.saveAccount(NIP, { certificateValidTo: Date.now() + ms });
+	// Noon in `days` calendar days: days × 24 h ends a day later when the clock changes in between
+	const endInDays = (days) => {
+		const end = new Date();
+		end.setDate(end.getDate() + days);
+		end.setHours(12, 0, 0, 0);
+		return endIn(end - Date.now());
+	};
 
 	await endIn(40 * 24 * HOUR);
 	await poll();
 	assert.equal(reminders().length, 0, 'no reminder more than 30 days ahead');
 
-	await endIn(25 * 24 * HOUR);
+	await endInDays(25);
 	await poll();
 	await poll();
 	assert.equal(reminders().length, 1);
