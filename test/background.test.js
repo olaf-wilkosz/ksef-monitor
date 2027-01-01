@@ -184,7 +184,11 @@ test('a token saved before 2.0.0 gets its end from the token text, and its end i
 	assert.equal((await storage.getAccount(NIP)).tokenValidTo, null, 'this token has no exp segment');
 
 	const reminders = () => chrome.notifications.filter((n) => n.id.startsWith(`ksef-login-ending-${NIP}-`));
-	await storage.saveAccount(NIP, { tokenValidTo: Date.now() + 6 * 24 * HOUR });
+	// Noon in 6 days: 6 × 24 h ends a day later when the clock changes in between and it runs after 23:00
+	const inSixDays = new Date();
+	inSixDays.setDate(inSixDays.getDate() + 6);
+	inSixDays.setHours(12, 0, 0, 0);
+	await storage.saveAccount(NIP, { tokenValidTo: inSixDays.getTime() });
 	await poll();
 	assert.equal(reminders().length, 1);
 	assert.match(reminders()[0].title, /token wygasa za 6 dni/);
