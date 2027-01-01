@@ -29,7 +29,7 @@ Adres bazowy: `https://api.ksef.mf.gov.pl/v2`. Obsługiwana jest tylko produkcja
 2. `POST /auth/challenge`: `challenge` i `timestampMs`.
 3. RSA-OAEP (SHA-256) z tekstu `token|timestampMs`, gdzie timestamp to liczba milisekund.
 4. `POST /auth/ksef-token` z `contextIdentifier` (`nip`), zaszyfrowanym tokenem i `challenge`. Zwraca `referenceNumber` i `authenticationToken`.
-5. `GET /auth/{referenceNumber}` z nagłówkiem Bearer `authenticationToken`, ponawiane do skutku (status 200, błąd od 400).
+5. `GET /auth/rev2/{referenceNumber}` z nagłówkiem Bearer `authenticationToken`, ponawiane do skutku (status 200, błąd od 400). Poprzednia rewizja `GET /auth/{referenceNumber}` działa do 15.06.2027, potem zwraca 410.
 6. `POST /auth/token/redeem`: `accessToken` i `refreshToken`, oba jako `{token, validUntil}`.
 
 Odświeżenie sesji: `POST /auth/token/refresh` z refreshTokenem w nagłówku `Authorization: Bearer`. Odpowiedź zawiera tylko nowy `accessToken`. **refreshToken nie jest odnawiany** i wygasa najpóźniej 7 dni po pełnym logowaniu. accessToken żyje około 15 minut.

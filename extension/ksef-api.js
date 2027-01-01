@@ -180,10 +180,11 @@ export class KSeFClient {
 		return await apiRequest(this.baseUrl, '/auth/challenge', { method: 'POST' });
 	}
 
-	// 5. Polling statusu autoryzacji
+	// 5. Polling statusu autoryzacji. The rev2 revision (API 2.10.0) has the same statuses as GET
+	// /auth/{referenceNumber}, which MF switches off on 15.06.2027
 	async waitForAuth(referenceNumber, authToken, maxAttempts = 12) {
 		for (let i = 0; i < maxAttempts; i++) {
-			const data = await apiRequest(this.baseUrl, '/auth/' + referenceNumber, {
+			const data = await apiRequest(this.baseUrl, '/auth/rev2/' + referenceNumber, {
 				headers: { Authorization: 'Bearer ' + authToken },
 			});
 			const statusCode = data?.status?.code || data?.statusCode || data?.processingCode;

@@ -37,6 +37,17 @@ test('a wrong KSeF token ends in AUTH_FAILED_450', async () => {
 	});
 });
 
+test('the login status comes from GET /auth/rev2, not the revision MF switches off on 15.06.2027', async () => {
+	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
+	await login();
+	const statusCalls = server.calls.filter((c) => c.method === 'GET' && c.path.startsWith('/auth/'));
+	assert.ok(statusCalls.length > 0);
+	assert.ok(
+		statusCalls.every((c) => c.path.startsWith('/auth/rev2/')),
+		statusCalls.map((c) => c.path).join(', '),
+	);
+});
+
 test('the context identifier type uses the spelling from the OpenAPI enum ("Nip")', async () => {
 	const server = installKsefServer({ ksefToken: TOKEN, nip: NIP });
 	await login();

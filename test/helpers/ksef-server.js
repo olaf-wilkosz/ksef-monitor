@@ -10,6 +10,21 @@ const RANGE_LIMIT_DAYS = 100;
 // HWM trails the current time: invoices stored in the last moment may still be written
 const HWM_LAG_MS = 60_000;
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/test-certificate.json', import.meta.url), 'utf8'));
+// authenticationMethodInfo of the rev2 login status. The categories come from the OpenAPI table;
+// the method codes under them are not listed there (only xades.qualified-seal in an example), and the
+// extension does not read them
+const METHOD_INFO = {
+	Token: {
+		category: { code: 'Token', rawCode: 'Token', displayName: 'Token' },
+		code: 'token',
+		displayName: 'Token KSeF',
+	},
+	InternalCertificate: {
+		category: { code: 'XadesSignature', rawCode: 'XadesSignature', displayName: 'Podpis XAdES' },
+		code: 'xades.ksef-certificate',
+		displayName: 'Certyfikat KSeF',
+	},
+};
 const fromB64 = (b64) => Uint8Array.from(Buffer.from(b64, 'base64'));
 
 const privateKey = await crypto.subtle.importKey(
@@ -276,15 +291,20 @@ export function installKsefServer({ ksefToken, nip, invoices = [], truncateAt = 
 				headers: { 'Content-Type': 'text/html' },
 			});
 		if (!req.url.startsWith(BASE)) return json(404, { error: 'unknown host' });
-		const statusMatch = path.match(/^\/auth\/([^/]+)$/);
-		if (req.method === 'GET' && statusMatch && state.authOperations.has(statusMatch[1])) {
-			const op = state.authOperations.get(statusMatch[1]);
+		// Login status: GET /auth/rev2/{referenceNumber} since API 2.10.0. The first revision is
+		// deprecated and answers until 15.06.2027 (Sunset header), then 410 Gone.
+		const statusMatch = path.match(/^\/auth\/(rev2\/)?([^/]+)$/);
+		if (req.method === 'GET' && statusMatch && state.authOperations.has(statusMatch[2])) {
+			const op = state.authOperations.get(statusMatch[2]);
 			if (bearer(req) !== op.token) return exception(401, 401, 'Wymagane jest uwierzytelnienie.');
-			return json(200, {
-				startDate: new Date().toISOString(),
-				authenticationMethod: op.method,
-				status: op.status,
-			});
+			const startDate = new Date().toISOString();
+			if (statusMatch[1])
+				return json(200, { startDate, authenticationMethodInfo: METHOD_INFO[op.method], status: op.status });
+			return json(
+				200,
+				{ startDate, authenticationMethod: op.method, status: op.status },
+				{ Sunset: 'Mon, 14 Jun 2027 22:00:00 GMT' },
+			);
 		}
 		const route = routes[`${req.method} ${path}`];
 		return route ? route(req, body, url) : json(404, { error: `no route ${req.method} ${path}` });
