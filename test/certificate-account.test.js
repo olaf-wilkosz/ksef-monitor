@@ -41,7 +41,14 @@ test('the wizard check logs in with the packed certificate and passes on why KSe
 });
 
 test('the wizard adds a company with a certificate and its last step logs in with it', async () => {
-	server.invoices.push(invoice({ nip: NIP, invoicingDate: new Date(Date.now() - HOUR).toISOString() }));
+	// Issued today, so it is new whatever the month: the fake's default issue date is fixed
+	const now = new Date();
+	const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+		.map((n) => String(n).padStart(2, '0'))
+		.join('-');
+	server.invoices.push(
+		invoice({ nip: NIP, issueDate: today, invoicingDate: new Date(now.getTime() - HOUR).toISOString() }),
+	);
 	const added = await send({
 		type: 'ADD_ACCOUNT',
 		nip: NIP,
