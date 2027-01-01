@@ -6,6 +6,7 @@ Lista kroków do każdego wydania. Punkty oznaczone (auto) sprawdza `npm run che
 
 - [ ] (auto) Ta sama wersja w `extension/manifest.json`, `package.json` i nagłówku `CHANGELOG.md`.
 - [ ] (auto) Sekcja `[Niewydane]` w CHANGELOG zamieniona na `[X.Y.Z] - RRRR-MM-DD`, a link porównania na dole zaktualizowany.
+- [ ] Zmiany API MF od poprzedniego wydania: przejrzeć [api-changelog.md](https://github.com/CIRFMF/ksef-docs/blob/main/api-changelog.md) i sprawdzić, czy coś dotyczy rozszerzenia (wycofywane adresy, nowe pola, limity).
 - [ ] README: wymagania, minimalne wersje przeglądarek, FAQ, zrzuty, jeśli zmienił się UI albo zachowanie.
 - [ ] Polityka prywatności (`docs/privacy-policy.html`), jeśli zmieniły się uprawnienia, hosty, przechowywane dane albo ich zabezpieczenie.
 - [ ] `store/listing.md`, jeśli zmieniły się funkcje.
@@ -36,7 +37,7 @@ Panel dewelopera, Pakiet, Prześlij nowy pakiet, wybrać ZIP Chrome z wydania na
 - [ ] Opis z `store/listing.md`, jeśli zmieniły się funkcje.
 - [ ] Zakładka Prywatność: uzasadnienia uprawnień i deklaracje danych, jeśli zmieniły się uprawnienia albo dane.
 - [ ] Grafiki, jeśli zmienił się UI: `npm run store:images` robi zrzuty popupu i kreatora na przykładowych danych i renderuje slajdy (źródła HTML w `store/screenshots/`). Do sklepów idą pliki `*-store.png`: zrzuty 1280×800, kafelki 440×280 i 1400×560, 24 bity bez kanału alfa.
-- [ ] Wysłać do recenzji. Trwa zwykle 1–7 dni, w święta dłużej. Póki wersja jest w recenzji, nie da się wgrać kolejnej (można ją wycofać z recenzji).
+- [ ] Wysłać do recenzji. Trwa zwykle 1–7 dni, w święta dłużej. Póki wersja jest w recenzji, nie da się wgrać kolejnej. Można ją wycofać z recenzji, ale czekamy, chyba że trzeba pilnie wydać poprawkę.
 
 Czasy recenzji w CWS (od wysłania do publikacji):
 
