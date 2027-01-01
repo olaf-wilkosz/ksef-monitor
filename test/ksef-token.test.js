@@ -49,7 +49,8 @@ test('an incomplete token and a token of an internal identifier are refused', ()
 for (const [reason, expected, retry] of [
 	['Token poza okresem ważności', /Termin tokenu/, false],
 	['Token unieważniony', /Wygeneruj nowy token/, false],
-	['Token nieaktywny', /Wygeneruj nowy token/, false],
+	// Awaiting approval and approval expired give the same reason (TEST, 2.01.2027)
+	['Token nieaktywny', /czeka na zatwierdzenie.*wygeneruj nowy/s, false],
 	['Nieprawidłowy token', /w całości/, false],
 	['Nieprawidłowe kodowanie tokena', /w całości/, false],
 	['Token nie może być użyty w kontekście 5265877635', /tej firmy/, false],

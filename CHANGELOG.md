@@ -11,6 +11,7 @@ Wersje według [Semantic Versioning](https://semver.org/lang/pl/). Datą wydania
 
 ### Zmienione
 
+- Przy odrzuconym tokenie z powodem „Token nieaktywny” rozszerzenie podpowiada, że token czeka na zatwierdzenie w portalu KSeF (24 godziny), zamiast od razu radzić wygenerowanie nowego. Od 1 stycznia 2027 r. token wygenerowany po zalogowaniu do portalu tokenem trzeba zatwierdzić, zanim zacznie działać.
 - Logowanie sprawdza stan w nowej wersji API KSeF. Ministerstwo Finansów wyłącza poprzednią 15 czerwca 2027 r., więc rozszerzenie będzie działać także po tej dacie.
 - „Logi błędów” przeniesione ze stopki do ustawień; „Wróć” w logach wraca do ustawień. Logi mają tę samą wysokość co lista i ustawienia, a „Wróć” stoi zawsze na dole.
 - Listy wyboru w ustawieniach mają jedną szerokość i strzałkę odsuniętą od krawędzi, tak samo w Chrome i Firefoksie.
