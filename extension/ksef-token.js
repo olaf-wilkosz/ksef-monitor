@@ -50,8 +50,14 @@ export function tokenRejectionAdvice(reason) {
 			advice: 'Termin tokenu minął albo jeszcze się nie zaczął. Użyj ważnego tokenu z portalu KSeF.',
 			retry: false,
 		};
-	if (/unieważniony|nieaktywny/i.test(reason))
-		return { advice: 'Wygeneruj nowy token w portalu KSeF.', retry: false };
+	if (/unieważniony/i.test(reason)) return { advice: 'Wygeneruj nowy token w portalu KSeF.', retry: false };
+	// A rev2 token generated in a portal session opened with a KSeF token awaits approval for 24 h;
+	// KSeF says "Token nieaktywny" both then and once that time ran out (checked on TEST 2.01.2027)
+	if (/nieaktywny/i.test(reason))
+		return {
+			advice: 'Token czeka na zatwierdzenie w portalu KSeF (masz na to 24 godziny od wygenerowania). Jeśli ten czas minął, wygeneruj nowy po zalogowaniu do portalu przez login.gov.pl albo certyfikatem: taki token działa od razu.',
+			retry: false,
+		};
 	if (/nie został znaleziony|nieprawidłowy token|kodowanie/i.test(reason))
 		return {
 			advice: 'Skopiuj token jeszcze raz, w całości. Jeśli to nie pomoże, wygeneruj nowy w portalu KSeF.',
