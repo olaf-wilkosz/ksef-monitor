@@ -91,6 +91,14 @@ Ustalenia o API zostały sprawdzone 14.12.2026 z oficjalnym OpenAPI i dokumentac
 - Wersja w manifeście to same cyfry i kropki, bez `-rc1`. Podnosimy ją tuż przed wydaniem, a nie przy każdej zmianie (2026-03-07, 2026-03-31).
 - Odrzucono Google Analytics w CWS (2026-04-12). Odrzucono też odznaki z shields.io zamiast oficjalnych grafik sklepów, które trzymamy lokalnie (2026-03-18, 2026-04-20).
 - Opisy w sklepach są tylko po polsku. Rozszerzenie jest dla polskich przedsiębiorców, a AMO bez angielskiej wersji pokazuje polską; nieużywane teksty angielskie usunięto ze `store/listing.md` (2026-12-31).
+- Numer wersji: poprawka podnosi ostatnią liczbę (2.1.9 → 2.1.10), nowa funkcja środkową, a pierwszą tylko zmiana, która wymaga czegoś od użytkownika, np. ponownego logowania (2027-01-01).
+- Wydajemy małymi porcjami, bo recenzja CWS trwała dotąd poniżej doby. Gdy CWS sprawdza jeszcze poprzednią wersję, czekamy zamiast wycofywać ją z recenzji, żeby oba sklepy miały tę samą, pełną historię wersji. Wyjątek: pilna poprawka (2027-01-01).
+- Zmian API MF nie śledzimy przez subskrypcję repozytoriów CIRFMF. Przy każdym wydaniu przeglądamy changelog API od poprzedniego wydania (krok w `docs/release.md`) (2027-01-01).
+
+## Kod
+
+- Zostajemy przy JavaScripcie z typami w komentarzach JSDoc, sprawdzanymi przez `tsc --checkJs`, zamiast przechodzić na TypeScript. Kontrola typów jest ta sama, a Chrome i Brave dalej ładują `extension/` bez budowania. Sprawdzanie obejmie też popup i kreator, a potem stopniowo tryb `strict` (2027-01-01).
+- Formatowanie: Prettier z tabami o szerokości 4, pojedynczymi cudzysłowami i wierszem do 120 znaków; formatuje hak przed commitem i edytor przy zapisie, a CI sprawdza (2026-12-31).
 
 ## Historia wersji (do CHANGELOG)
 
